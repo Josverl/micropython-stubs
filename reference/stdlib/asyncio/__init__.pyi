@@ -22,6 +22,8 @@ from .streams import StreamReader as StreamReader, StreamReaderProtocol as Strea
 if sys.platform != "win32":
     from .streams import open_unix_connection as open_unix_connection, start_unix_server as start_unix_server
 
+from . import core as core
+
 # from .subprocess import *
 from .tasks import (
     ALL_COMPLETED as ALL_COMPLETED,
