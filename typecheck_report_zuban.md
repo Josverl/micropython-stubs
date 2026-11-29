@@ -57,11 +57,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-esp32-esp32-zuban]
 
 ```text
-zuban found 1437 errors and 0 warnings in 64 files.
-assert 1437 == 0
+zuban found 1436 errors and 0 warnings in 63 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-93a71b4768a5"></a>
 ## v1.29.0 esp32 espnow - XFAIL
@@ -96,11 +96,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-esp32-micropython-zuban]
 
 ```text
-zuban found 1443 errors and 0 warnings in 63 files.
-assert 1443 == 0
+zuban found 1435 errors and 0 warnings in 62 files.
+assert 1435 == 0
 ```
 
-1443 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1435 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-cb9a7ed70102"></a>
 ## v1.29.0 esp32 networking - XFAIL
@@ -161,11 +161,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-esp32-esp32_generic_c6-esp32-zuban]
 
 ```text
-zuban found 1440 errors and 0 warnings in 66 files.
-assert 1437 == 0
+zuban found 1439 errors and 0 warnings in 65 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-5d4572238d6e"></a>
 ## v1.29.0 esp32-esp32_generic_c6 espnow - XFAIL
@@ -200,11 +200,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-esp32-esp32_generic_c6-micropython-zuban]
 
 ```text
-zuban found 1443 errors and 0 warnings in 63 files.
-assert 1443 == 0
+zuban found 1435 errors and 0 warnings in 62 files.
+assert 1435 == 0
 ```
 
-1443 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1435 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-a552e0bf377e"></a>
 ## v1.29.0 esp32-esp32_generic_c6 networking - XFAIL
@@ -265,11 +265,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-esp32-esp32_generic_s3-esp32-zuban]
 
 ```text
-zuban found 1438 errors and 0 warnings in 65 files.
-assert 1437 == 0
+zuban found 1437 errors and 0 warnings in 64 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-695f60dd6c44"></a>
 ## v1.29.0 esp32-esp32_generic_s3 espnow - XFAIL
@@ -304,11 +304,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-esp32-esp32_generic_s3-micropython-zuban]
 
 ```text
-zuban found 1443 errors and 0 warnings in 63 files.
-assert 1443 == 0
+zuban found 1435 errors and 0 warnings in 62 files.
+assert 1435 == 0
 ```
 
-1443 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1435 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-d93c55005444"></a>
 ## v1.29.0 esp32-esp32_generic_s3 networking - XFAIL
@@ -369,11 +369,11 @@ assert 1420 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-esp8266-micropython-zuban]
 
 ```text
-zuban found 1428 errors and 0 warnings in 61 files.
-assert 1428 == 0
+zuban found 1420 errors and 0 warnings in 60 files.
+assert 1420 == 0
 ```
 
-1428 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1420 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-8aa078f4bc81"></a>
 ## v1.29.0 esp8266 networking - XFAIL
@@ -447,11 +447,11 @@ assert 1438 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-micropython-zuban]
 
 ```text
-zuban found 1446 errors and 0 warnings in 63 files.
-assert 1446 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1446 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-f50e61aa1002"></a>
 ## v1.29.0 rp2 rp2 - XFAIL
@@ -460,11 +460,11 @@ assert 1446 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rp2-zuban]
 
 ```text
-zuban found 1439 errors and 0 warnings in 63 files.
-assert 1439 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1439 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-6443ad734d11"></a>
 ## v1.29.0 rp2 stdlib - XFAIL
@@ -525,11 +525,11 @@ assert 1411 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico-micropython-zuban]
 
 ```text
-zuban found 1419 errors and 0 warnings in 63 files.
-assert 1419 == 0
+zuban found 1411 errors and 0 warnings in 62 files.
+assert 1411 == 0
 ```
 
-1419 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1411 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-a5d61dea5bbb"></a>
 ## v1.29.0 rp2-rpi_pico rp2 - XFAIL
@@ -538,11 +538,11 @@ assert 1419 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico-rp2-zuban]
 
 ```text
-zuban found 1412 errors and 0 warnings in 63 files.
-assert 1412 == 0
+zuban found 1411 errors and 0 warnings in 62 files.
+assert 1411 == 0
 ```
 
-1412 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1411 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-1a80e0aa3a1c"></a>
 ## v1.29.0 rp2-rpi_pico stdlib - XFAIL
@@ -603,11 +603,11 @@ assert 1411 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico2-micropython-zuban]
 
 ```text
-zuban found 1419 errors and 0 warnings in 63 files.
-assert 1419 == 0
+zuban found 1411 errors and 0 warnings in 62 files.
+assert 1411 == 0
 ```
 
-1419 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1411 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-479fb4b50687"></a>
 ## v1.29.0 rp2-rpi_pico2 rp2 - XFAIL
@@ -616,11 +616,11 @@ assert 1419 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico2-rp2-zuban]
 
 ```text
-zuban found 1412 errors and 0 warnings in 63 files.
-assert 1412 == 0
+zuban found 1411 errors and 0 warnings in 62 files.
+assert 1411 == 0
 ```
 
-1412 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1411 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-6c8f767f89c7"></a>
 ## v1.29.0 rp2-rpi_pico2 stdlib - XFAIL
@@ -642,11 +642,11 @@ assert 1416 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico2_w-aioble-zuban]
 
 ```text
-zuban found 1441 errors and 0 warnings in 63 files.
-assert 1441 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1441 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-cfb6b5091b55"></a>
 ## v1.29.0 rp2-rpi_pico2_w asm_pio - XFAIL
@@ -707,11 +707,11 @@ assert 1438 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico2_w-micropython-zuban]
 
 ```text
-zuban found 1446 errors and 0 warnings in 63 files.
-assert 1446 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1446 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-d88afde133fd"></a>
 ## v1.29.0 rp2-rpi_pico2_w networking - XFAIL
@@ -733,11 +733,11 @@ assert 1438 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico2_w-rp2-zuban]
 
 ```text
-zuban found 1439 errors and 0 warnings in 63 files.
-assert 1439 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1439 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-be5c23de5987"></a>
 ## v1.29.0 rp2-rpi_pico2_w stdlib - XFAIL
@@ -759,11 +759,11 @@ assert 1443 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico_w-aioble-zuban]
 
 ```text
-zuban found 1441 errors and 0 warnings in 63 files.
-assert 1441 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1441 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-9c03f445da3f"></a>
 ## v1.29.0 rp2-rpi_pico_w asm_pio - XFAIL
@@ -824,11 +824,11 @@ assert 1438 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico_w-micropython-zuban]
 
 ```text
-zuban found 1446 errors and 0 warnings in 63 files.
-assert 1446 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1446 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-9ee6368cf56a"></a>
 ## v1.29.0 rp2-rpi_pico_w networking - XFAIL
@@ -850,11 +850,11 @@ assert 1438 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-rp2-rpi_pico_w-rp2-zuban]
 
 ```text
-zuban found 1439 errors and 0 warnings in 63 files.
-assert 1439 == 0
+zuban found 1438 errors and 0 warnings in 62 files.
+assert 1438 == 0
 ```
 
-1439 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1438 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-9279f7f05325"></a>
 ## v1.29.0 rp2-rpi_pico_w stdlib - XFAIL
@@ -902,11 +902,11 @@ assert 1401 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-samd-micropython-zuban]
 
 ```text
-zuban found 1409 errors and 0 warnings in 59 files.
-assert 1409 == 0
+zuban found 1401 errors and 0 warnings in 58 files.
+assert 1401 == 0
 ```
 
-1409 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1401 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-729f28aa71da"></a>
 ## v1.29.0 samd samd - XFAIL
@@ -967,11 +967,11 @@ assert 1401 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-samd-seeed_wio_terminal-micropython-zuban]
 
 ```text
-zuban found 1409 errors and 0 warnings in 59 files.
-assert 1409 == 0
+zuban found 1401 errors and 0 warnings in 58 files.
+assert 1401 == 0
 ```
 
-1409 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1401 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-fd08e4b0f0d0"></a>
 ## v1.29.0 samd-seeed_wio_terminal samd - XFAIL
@@ -1032,11 +1032,11 @@ assert 1419 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-stm32-micropython-zuban]
 
 ```text
-zuban found 1427 errors and 0 warnings in 62 files.
-assert 1427 == 0
+zuban found 1419 errors and 0 warnings in 61 files.
+assert 1419 == 0
 ```
 
-1427 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1419 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-9a026cfb77a2"></a>
 ## v1.29.0 stm32 stdlib - XFAIL
@@ -1097,11 +1097,11 @@ assert 1419 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-stm32-pybv11-micropython-zuban]
 
 ```text
-zuban found 1427 errors and 0 warnings in 62 files.
-assert 1427 == 0
+zuban found 1419 errors and 0 warnings in 61 files.
+assert 1419 == 0
 ```
 
-1427 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1419 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-e6270e8be47e"></a>
 ## v1.29.0 stm32-pybv11 stdlib - XFAIL
@@ -1149,11 +1149,11 @@ assert 1427 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-unix-micropython-zuban]
 
 ```text
-zuban found 1435 errors and 0 warnings in 62 files.
-assert 1434 == 0
+zuban found 1427 errors and 0 warnings in 61 files.
+assert 1426 == 0
 ```
 
-1434 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1426 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-7d27edb32ff1"></a>
 ## v1.29.0 unix stdlib - XFAIL
@@ -1188,11 +1188,11 @@ assert 1426 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-webassembly-micropython-zuban]
 
 ```text
-zuban found 1415 errors and 0 warnings in 70 files.
-assert 1414 == 0
+zuban found 1406 errors and 0 warnings in 68 files.
+assert 1405 == 0
 ```
 
-1414 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1405 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-330ec99c4357"></a>
 ## v1.29.0 webassembly stdlib - XFAIL
@@ -1201,11 +1201,11 @@ assert 1414 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-webassembly-stdlib-zuban]
 
 ```text
-zuban found 1411 errors and 0 warnings in 72 files.
-assert 1411 == 0
+zuban found 1410 errors and 0 warnings in 71 files.
+assert 1410 == 0
 ```
 
-1411 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1410 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-4d6943f5b1c5"></a>
 ## v1.29.0 webassembly webassembly - XFAIL
@@ -1214,11 +1214,11 @@ assert 1411 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-webassembly-webassembly-zuban]
 
 ```text
-zuban found 1406 errors and 0 warnings in 68 files.
-assert 1406 == 0
+zuban found 1405 errors and 0 warnings in 67 files.
+assert 1405 == 0
 ```
 
-1406 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1405 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-747f239f5b4a"></a>
 ## v1.29.0 windows asyncio - XFAIL
@@ -1240,11 +1240,11 @@ assert 1397 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.29.0-windows-micropython-zuban]
 
 ```text
-zuban found 1405 errors and 0 warnings in 60 files.
-assert 1404 == 0
+zuban found 1397 errors and 0 warnings in 59 files.
+assert 1396 == 0
 ```
 
-1404 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1396 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-33a8518a6455"></a>
 ## v1.29.0 windows stdlib - XFAIL
@@ -1305,11 +1305,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-esp32-esp32-zuban]
 
 ```text
-zuban found 1439 errors and 0 warnings in 65 files.
-assert 1437 == 0
+zuban found 1438 errors and 0 warnings in 64 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-45b7f6e5dc4b"></a>
 ## v1.28.0 esp32 espnow - XFAIL
@@ -1344,11 +1344,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-esp32-micropython-zuban]
 
 ```text
-zuban found 1452 errors and 0 warnings in 64 files.
-assert 1452 == 0
+zuban found 1444 errors and 0 warnings in 63 files.
+assert 1444 == 0
 ```
 
-1452 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1444 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-b95f639659ce"></a>
 ## v1.28.0 esp32 networking - XFAIL
@@ -1409,11 +1409,11 @@ assert 1440 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-esp32-esp32_generic_c6-esp32-zuban]
 
 ```text
-zuban found 1447 errors and 0 warnings in 68 files.
-assert 1442 == 0
+zuban found 1446 errors and 0 warnings in 67 files.
+assert 1441 == 0
 ```
 
-1442 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1441 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-56dfc6aea101"></a>
 ## v1.28.0 esp32-esp32_generic_c6 espnow - XFAIL
@@ -1448,11 +1448,11 @@ assert 1440 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-esp32-esp32_generic_c6-micropython-zuban]
 
 ```text
-zuban found 1457 errors and 0 warnings in 65 files.
-assert 1457 == 0
+zuban found 1449 errors and 0 warnings in 64 files.
+assert 1449 == 0
 ```
 
-1457 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1449 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-0ed07348da5d"></a>
 ## v1.28.0 esp32-esp32_generic_c6 networking - XFAIL
@@ -1513,11 +1513,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-esp32-esp32_generic_s3-esp32-zuban]
 
 ```text
-zuban found 1440 errors and 0 warnings in 66 files.
-assert 1437 == 0
+zuban found 1439 errors and 0 warnings in 65 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-9b3b97465f5f"></a>
 ## v1.28.0 esp32-esp32_generic_s3 espnow - XFAIL
@@ -1552,11 +1552,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-esp32-esp32_generic_s3-micropython-zuban]
 
 ```text
-zuban found 1452 errors and 0 warnings in 64 files.
-assert 1452 == 0
+zuban found 1444 errors and 0 warnings in 63 files.
+assert 1444 == 0
 ```
 
-1452 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1444 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-7cd39ff8bea3"></a>
 ## v1.28.0 esp32-esp32_generic_s3 networking - XFAIL
@@ -1695,11 +1695,11 @@ assert 1454 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-micropython-zuban]
 
 ```text
-zuban found 1471 errors and 0 warnings in 64 files.
-assert 1471 == 0
+zuban found 1463 errors and 0 warnings in 63 files.
+assert 1463 == 0
 ```
 
-1471 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1463 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-0eda88cdd2dc"></a>
 ## v1.28.0 rp2 rp2 - XFAIL
@@ -1708,11 +1708,11 @@ assert 1471 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rp2-zuban]
 
 ```text
-zuban found 1455 errors and 0 warnings in 63 files.
-assert 1455 == 0
+zuban found 1454 errors and 0 warnings in 62 files.
+assert 1454 == 0
 ```
 
-1455 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1454 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-0f476ff8a49d"></a>
 ## v1.28.0 rp2 stdlib - XFAIL
@@ -1773,11 +1773,11 @@ assert 1427 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico-micropython-zuban]
 
 ```text
-zuban found 1444 errors and 0 warnings in 64 files.
-assert 1444 == 0
+zuban found 1436 errors and 0 warnings in 63 files.
+assert 1436 == 0
 ```
 
-1444 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-c9d7fcfe6903"></a>
 ## v1.28.0 rp2-rpi_pico rp2 - XFAIL
@@ -1786,11 +1786,11 @@ assert 1444 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico-rp2-zuban]
 
 ```text
-zuban found 1428 errors and 0 warnings in 63 files.
-assert 1428 == 0
+zuban found 1427 errors and 0 warnings in 62 files.
+assert 1427 == 0
 ```
 
-1428 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1427 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-b971504c0324"></a>
 ## v1.28.0 rp2-rpi_pico stdlib - XFAIL
@@ -1851,11 +1851,11 @@ assert 1427 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico2-micropython-zuban]
 
 ```text
-zuban found 1444 errors and 0 warnings in 64 files.
-assert 1444 == 0
+zuban found 1436 errors and 0 warnings in 63 files.
+assert 1436 == 0
 ```
 
-1444 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-69e250fb8a4d"></a>
 ## v1.28.0 rp2-rpi_pico2 rp2 - XFAIL
@@ -1864,11 +1864,11 @@ assert 1444 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico2-rp2-zuban]
 
 ```text
-zuban found 1428 errors and 0 warnings in 63 files.
-assert 1428 == 0
+zuban found 1427 errors and 0 warnings in 62 files.
+assert 1427 == 0
 ```
 
-1428 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1427 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-02cd47f5ad2f"></a>
 ## v1.28.0 rp2-rpi_pico2 stdlib - XFAIL
@@ -1890,11 +1890,11 @@ assert 1432 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico2_w-aioble-zuban]
 
 ```text
-zuban found 1457 errors and 0 warnings in 63 files.
-assert 1457 == 0
+zuban found 1454 errors and 0 warnings in 62 files.
+assert 1454 == 0
 ```
 
-1457 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1454 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-e516f493f196"></a>
 ## v1.28.0 rp2-rpi_pico2_w asm_pio - XFAIL
@@ -1955,11 +1955,11 @@ assert 1454 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico2_w-micropython-zuban]
 
 ```text
-zuban found 1471 errors and 0 warnings in 64 files.
-assert 1471 == 0
+zuban found 1463 errors and 0 warnings in 63 files.
+assert 1463 == 0
 ```
 
-1471 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1463 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-c5d2900e085d"></a>
 ## v1.28.0 rp2-rpi_pico2_w networking - XFAIL
@@ -1981,11 +1981,11 @@ assert 1454 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico2_w-rp2-zuban]
 
 ```text
-zuban found 1455 errors and 0 warnings in 63 files.
-assert 1455 == 0
+zuban found 1454 errors and 0 warnings in 62 files.
+assert 1454 == 0
 ```
 
-1455 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1454 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-266dfe70e235"></a>
 ## v1.28.0 rp2-rpi_pico2_w stdlib - XFAIL
@@ -2007,11 +2007,11 @@ assert 1459 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico_w-aioble-zuban]
 
 ```text
-zuban found 1457 errors and 0 warnings in 63 files.
-assert 1457 == 0
+zuban found 1454 errors and 0 warnings in 62 files.
+assert 1454 == 0
 ```
 
-1457 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1454 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-28210905e35d"></a>
 ## v1.28.0 rp2-rpi_pico_w asm_pio - XFAIL
@@ -2072,11 +2072,11 @@ assert 1454 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico_w-micropython-zuban]
 
 ```text
-zuban found 1471 errors and 0 warnings in 64 files.
-assert 1471 == 0
+zuban found 1463 errors and 0 warnings in 63 files.
+assert 1463 == 0
 ```
 
-1471 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1463 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-4f9f5fdb31f8"></a>
 ## v1.28.0 rp2-rpi_pico_w networking - XFAIL
@@ -2098,11 +2098,11 @@ assert 1454 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-rp2-rpi_pico_w-rp2-zuban]
 
 ```text
-zuban found 1455 errors and 0 warnings in 63 files.
-assert 1455 == 0
+zuban found 1454 errors and 0 warnings in 62 files.
+assert 1454 == 0
 ```
 
-1455 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1454 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-cdc5c54c0bc0"></a>
 ## v1.28.0 rp2-rpi_pico_w stdlib - XFAIL
@@ -2150,11 +2150,11 @@ assert 1400 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-samd-micropython-zuban]
 
 ```text
-zuban found 1417 errors and 0 warnings in 60 files.
-assert 1417 == 0
+zuban found 1409 errors and 0 warnings in 59 files.
+assert 1409 == 0
 ```
 
-1417 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1409 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-bf3aea81d794"></a>
 ## v1.28.0 samd samd - XFAIL
@@ -2215,11 +2215,11 @@ assert 1400 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-samd-seeed_wio_terminal-micropython-zuban]
 
 ```text
-zuban found 1417 errors and 0 warnings in 60 files.
-assert 1417 == 0
+zuban found 1409 errors and 0 warnings in 59 files.
+assert 1409 == 0
 ```
 
-1417 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1409 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-bef68f641628"></a>
 ## v1.28.0 samd-seeed_wio_terminal samd - XFAIL
@@ -2280,11 +2280,11 @@ assert 1415 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-stm32-micropython-zuban]
 
 ```text
-zuban found 1432 errors and 0 warnings in 63 files.
-assert 1432 == 0
+zuban found 1424 errors and 0 warnings in 62 files.
+assert 1424 == 0
 ```
 
-1432 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1424 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-98c999e81047"></a>
 ## v1.28.0 stm32 stdlib - XFAIL
@@ -2345,11 +2345,11 @@ assert 1415 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-stm32-pybv11-micropython-zuban]
 
 ```text
-zuban found 1432 errors and 0 warnings in 63 files.
-assert 1432 == 0
+zuban found 1424 errors and 0 warnings in 62 files.
+assert 1424 == 0
 ```
 
-1432 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1424 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-17f89b327b71"></a>
 ## v1.28.0 stm32-pybv11 stdlib - XFAIL
@@ -2397,11 +2397,11 @@ assert 1426 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-unix-micropython-zuban]
 
 ```text
-zuban found 1443 errors and 0 warnings in 63 files.
-assert 1442 == 0
+zuban found 1435 errors and 0 warnings in 62 files.
+assert 1434 == 0
 ```
 
-1442 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1434 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-6c39dbcfe35a"></a>
 ## v1.28.0 unix stdlib - XFAIL
@@ -2436,11 +2436,11 @@ assert 1425 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-webassembly-micropython-zuban]
 
 ```text
-zuban found 1422 errors and 0 warnings in 71 files.
-assert 1421 == 0
+zuban found 1413 errors and 0 warnings in 69 files.
+assert 1412 == 0
 ```
 
-1421 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1412 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-2c1755af47b9"></a>
 ## v1.28.0 webassembly stdlib - XFAIL
@@ -2449,11 +2449,11 @@ assert 1421 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-webassembly-stdlib-zuban]
 
 ```text
-zuban found 1409 errors and 0 warnings in 72 files.
-assert 1409 == 0
+zuban found 1408 errors and 0 warnings in 71 files.
+assert 1408 == 0
 ```
 
-1409 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1408 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-13564aa52ba1"></a>
 ## v1.28.0 webassembly webassembly - XFAIL
@@ -2462,8 +2462,8 @@ assert 1409 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-webassembly-webassembly-zuban]
 
 ```text
-zuban found 1410 errors and 0 warnings in 72 files.
-assert 1410 == 0
+zuban found 1409 errors and 0 warnings in 71 files.
+assert 1409 == 0
 
 "check_pyscript/check_config.py"(3,14): Cannot find implementation or library stub for module named "pyscript.context"
 "check_pyscript/check_ffi_storage.py"(22,60): Argument 2 to "storage" has incompatible type "type[Preferences]"; expected "type[Storage]"
@@ -2473,7 +2473,7 @@ assert 1410 == 0
 "check_pyscript/check_web.py"(55,0): "Classes" has no attribute "discard"
 ```
 
-1404 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1403 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-9ca5fb1e8716"></a>
 ## v1.28.0 windows asyncio - XFAIL
@@ -2495,11 +2495,11 @@ assert 1397 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.28.0-windows-micropython-zuban]
 
 ```text
-zuban found 1414 errors and 0 warnings in 61 files.
-assert 1413 == 0
+zuban found 1406 errors and 0 warnings in 60 files.
+assert 1405 == 0
 ```
 
-1413 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1405 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-00cc71b7c3b5"></a>
 ## v1.28.0 windows stdlib - XFAIL
@@ -2560,11 +2560,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-esp32-esp32-zuban]
 
 ```text
-zuban found 1439 errors and 0 warnings in 64 files.
-assert 1437 == 0
+zuban found 1438 errors and 0 warnings in 63 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-0b8dbfc7be30"></a>
 ## v1.27.0 esp32 espnow - XFAIL
@@ -2599,11 +2599,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-esp32-micropython-zuban]
 
 ```text
-zuban found 1452 errors and 0 warnings in 63 files.
-assert 1452 == 0
+zuban found 1444 errors and 0 warnings in 62 files.
+assert 1444 == 0
 ```
 
-1452 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1444 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-84092ddc62e0"></a>
 ## v1.27.0 esp32 networking - XFAIL
@@ -2664,11 +2664,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-esp32-esp32_generic_c6-esp32-zuban]
 
 ```text
-zuban found 1442 errors and 0 warnings in 66 files.
-assert 1437 == 0
+zuban found 1441 errors and 0 warnings in 65 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-5cb50ef4f25a"></a>
 ## v1.27.0 esp32-esp32_generic_c6 espnow - XFAIL
@@ -2703,11 +2703,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-esp32-esp32_generic_c6-micropython-zuban]
 
 ```text
-zuban found 1452 errors and 0 warnings in 63 files.
-assert 1452 == 0
+zuban found 1444 errors and 0 warnings in 62 files.
+assert 1444 == 0
 ```
 
-1452 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1444 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-255320df2dbc"></a>
 ## v1.27.0 esp32-esp32_generic_c6 networking - XFAIL
@@ -2768,11 +2768,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-esp32-esp32_generic_s3-esp32-zuban]
 
 ```text
-zuban found 1440 errors and 0 warnings in 65 files.
-assert 1437 == 0
+zuban found 1439 errors and 0 warnings in 64 files.
+assert 1436 == 0
 ```
 
-1437 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1436 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-93c15cee2810"></a>
 ## v1.27.0 esp32-esp32_generic_s3 espnow - XFAIL
@@ -2807,11 +2807,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-esp32-esp32_generic_s3-micropython-zuban]
 
 ```text
-zuban found 1452 errors and 0 warnings in 63 files.
-assert 1452 == 0
+zuban found 1444 errors and 0 warnings in 62 files.
+assert 1444 == 0
 ```
 
-1452 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1444 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-37470adfce6c"></a>
 ## v1.27.0 esp32-esp32_generic_s3 networking - XFAIL
@@ -2950,11 +2950,11 @@ assert 1418 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico2-micropython-zuban]
 
 ```text
-zuban found 1435 errors and 0 warnings in 64 files.
-assert 1435 == 0
+zuban found 1427 errors and 0 warnings in 63 files.
+assert 1427 == 0
 ```
 
-1435 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1427 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-1de6a32c5824"></a>
 ## v1.27.0 rp2-rpi_pico2 rp2 - XFAIL
@@ -2963,11 +2963,11 @@ assert 1435 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico2-rp2-zuban]
 
 ```text
-zuban found 1420 errors and 0 warnings in 64 files.
-assert 1419 == 0
+zuban found 1419 errors and 0 warnings in 63 files.
+assert 1418 == 0
 ```
 
-1419 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1418 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-d8f4e81b94d7"></a>
 ## v1.27.0 rp2-rpi_pico2 stdlib - XFAIL
@@ -2989,11 +2989,11 @@ assert 1423 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico2_w-aioble-zuban]
 
 ```text
-zuban found 1448 errors and 0 warnings in 63 files.
-assert 1448 == 0
+zuban found 1445 errors and 0 warnings in 62 files.
+assert 1445 == 0
 ```
 
-1448 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1445 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-521606fab1db"></a>
 ## v1.27.0 rp2-rpi_pico2_w asm_pio - XFAIL
@@ -3054,11 +3054,11 @@ assert 1445 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico2_w-micropython-zuban]
 
 ```text
-zuban found 1462 errors and 0 warnings in 64 files.
-assert 1462 == 0
+zuban found 1454 errors and 0 warnings in 63 files.
+assert 1454 == 0
 ```
 
-1462 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1454 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-32c10dc71c4b"></a>
 ## v1.27.0 rp2-rpi_pico2_w networking - XFAIL
@@ -3080,11 +3080,11 @@ assert 1445 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico2_w-rp2-zuban]
 
 ```text
-zuban found 1446 errors and 0 warnings in 63 files.
-assert 1446 == 0
+zuban found 1445 errors and 0 warnings in 62 files.
+assert 1445 == 0
 ```
 
-1446 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1445 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-72d80eb95d0e"></a>
 ## v1.27.0 rp2-rpi_pico2_w stdlib - XFAIL
@@ -3106,11 +3106,11 @@ assert 1450 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico_w-aioble-zuban]
 
 ```text
-zuban found 1448 errors and 0 warnings in 63 files.
-assert 1448 == 0
+zuban found 1445 errors and 0 warnings in 62 files.
+assert 1445 == 0
 ```
 
-1448 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1445 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-f39bd25f0954"></a>
 ## v1.27.0 rp2-rpi_pico_w asm_pio - XFAIL
@@ -3171,11 +3171,11 @@ assert 1445 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico_w-micropython-zuban]
 
 ```text
-zuban found 1462 errors and 0 warnings in 64 files.
-assert 1462 == 0
+zuban found 1454 errors and 0 warnings in 63 files.
+assert 1454 == 0
 ```
 
-1462 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1454 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-e09e9bb96e39"></a>
 ## v1.27.0 rp2-rpi_pico_w networking - XFAIL
@@ -3197,11 +3197,11 @@ assert 1445 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-rp2-rpi_pico_w-rp2-zuban]
 
 ```text
-zuban found 1446 errors and 0 warnings in 63 files.
-assert 1446 == 0
+zuban found 1445 errors and 0 warnings in 62 files.
+assert 1445 == 0
 ```
 
-1446 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1445 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-3f2de5b776ff"></a>
 ## v1.27.0 rp2-rpi_pico_w stdlib - XFAIL
@@ -3249,11 +3249,11 @@ assert 1399 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-samd-micropython-zuban]
 
 ```text
-zuban found 1416 errors and 0 warnings in 60 files.
-assert 1416 == 0
+zuban found 1408 errors and 0 warnings in 59 files.
+assert 1408 == 0
 ```
 
-1416 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1408 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-1e149b40f809"></a>
 ## v1.27.0 samd samd - XFAIL
@@ -3314,11 +3314,11 @@ assert 1399 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-samd-seeed_wio_terminal-micropython-zuban]
 
 ```text
-zuban found 1416 errors and 0 warnings in 60 files.
-assert 1416 == 0
+zuban found 1408 errors and 0 warnings in 59 files.
+assert 1408 == 0
 ```
 
-1416 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1408 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-8c02a4e8a6bb"></a>
 ## v1.27.0 samd-seeed_wio_terminal samd - XFAIL
@@ -3379,11 +3379,11 @@ assert 1416 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-stm32-micropython-zuban]
 
 ```text
-zuban found 1433 errors and 0 warnings in 63 files.
-assert 1433 == 0
+zuban found 1425 errors and 0 warnings in 62 files.
+assert 1425 == 0
 ```
 
-1433 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1425 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-bf548b6fb736"></a>
 ## v1.27.0 stm32 stdlib - XFAIL
@@ -3444,11 +3444,11 @@ assert 1416 == 0
 > pytest tests/quality_tests/test_snippets.py::test_typecheck[local-v1.27.0-stm32-pybv11-micropython-zuban]
 
 ```text
-zuban found 1433 errors and 0 warnings in 63 files.
-assert 1433 == 0
+zuban found 1425 errors and 0 warnings in 62 files.
+assert 1425 == 0
 ```
 
-1433 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
+1425 shared diagnostics omitted; see [Shared diagnostics](#shared-diagnostics).
 
 <a id="typecheck-detail-zuban-5e271f47e7aa"></a>
 ## v1.27.0 stm32-pybv11 stdlib - XFAIL
@@ -3621,8 +3621,6 @@ assert 1417 == 0
 "check_demo/aiorepl.py"(200,37): Argument 1 to "write" of "IO" has incompatible type "bytes"; expected "str" (Reported by 38 tests)
 "check_espnow.py"(55,6): "ESPNow" has no attribute "peers_table" (Reported by 6 tests)
 "check_io.py"(6,23): Argument 1 to "StringIO" has incompatible type "int"; expected "str | None" (Reported by 43 tests)
-"check_machine/check_devices.py"(28,11): "None" has no attribute "__iter__" (not iterable) (Reported by 9 tests)
-"check_machine/check_ds18x20.py"(13,11): "None" has no attribute "__iter__" (not iterable) (Reported by 13 tests)
 "check_machine/check_sleep.py"(18,4): Statement is unreachable (Reported by 9 tests)
 "check_micropython/check_viper.py"(10,23): Name "uint" is not defined (Reported by 27 tests)
 "check_micropython/check_viper.py"(30,56): Name "ptr" is not defined (Reported by 27 tests)
@@ -3634,19 +3632,9 @@ assert 1417 == 0
 "check_micropython/check_viper.py"(47,40): Name "ptr" is not defined (Reported by 27 tests)
 "check_micropython/check_viper.py"(47,48): Name "uint" is not defined (Reported by 27 tests)
 "check_pyb.py"(18,4): Statement is unreachable (Reported by 6 tests)
-"check_uctypes.py"(30,7): "struct" has no attribute "EI_MAG" (Reported by 41 tests)
-"check_uctypes.py"(31,7): "struct" has no attribute "EI_DATA" (Reported by 41 tests)
-"check_uctypes.py"(32,22): "struct" has no attribute "e_machine" (Reported by 41 tests)
-"check_uctypes.py"(56,12): "struct" has no attribute "ptr" (Reported by 41 tests)
-"check_uctypes.py"(81,0): "struct" has no attribute "WWDG_CFR" (Reported by 41 tests)
-"check_uctypes.py"(82,0): "struct" has no attribute "WWDG_CR" (Reported by 41 tests)
-"check_uctypes.py"(83,26): "struct" has no attribute "WWDG_CR" (Reported by 41 tests)
 "check_uio.py"(7,24): Argument 1 to "StringIO" has incompatible type "int"; expected "str | None" (Reported by 43 tests)
 "cmath.pyi"(25,4): Invalid type comment or annotation (Reported by 136 tests)
 "cmath.pyi"(27,4): Invalid type comment or annotation (Reported by 84 tests)
-"community_code/sample_1.py"(71,19): "None" has no attribute "__aenter__" (Reported by 6 tests)
-"community_code/sample_1.py"(71,19): "None" has no attribute "__aexit__" (Reported by 6 tests)
-"community_code/sample_1.py"(71,19): Function does not return a value (it only ever returns None) (Reported by 6 tests)
 "cryptolib.pyi"(126,4): Overloaded function signature 3 will never be matched: signature 1's parameter type(s) are the same or broader (Reported by 53 tests)
 "cryptolib.pyi"(147,4): Overloaded function signature 4 will never be matched: signature 2's parameter type(s) are the same or broader (Reported by 53 tests)
 "cryptolib.pyi"(39,55): Variable "cryptolib._WB" is not valid as a type (Reported by 69 tests)
@@ -3661,7 +3649,6 @@ assert 1417 == 0
 "cryptolib.pyi"(58,66): Variable "cryptolib._WB" is not valid as a type (Reported by 69 tests)
 "cryptolib.pyi"(72,4): Overloaded function signature 3 will never be matched: signature 1's parameter type(s) are the same or broader (Reported by 53 tests)
 "cryptolib.pyi"(78,4): Overloaded function signature 4 will never be matched: signature 2's parameter type(s) are the same or broader (Reported by 53 tests)
-"datetime.pyi"(113,14): Return type "None" of "__str__" incompatible with return type "str" in supertype "object" (Reported by 6 tests)
 "esp32.pyi"(21,5): Cannot find implementation or library stub for module named "vfs" (Reported by 8 tests)
 "esp32.pyi"(600,4): Cannot override writable attribute "RUNNING" with a final one (Reported by 8 tests)
 "esp32.pyi"(606,4): Cannot override writable attribute "TYPE_APP" with a final one (Reported by 8 tests)
