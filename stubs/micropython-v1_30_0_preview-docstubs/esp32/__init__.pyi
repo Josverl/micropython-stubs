@@ -844,3 +844,14 @@ def idf_task_info() -> tuple[int | None, list[tuple[int, str, int, int, int | No
        which implements a live overview similar to the Unix ``top`` command.
     """
     ...
+
+def bt_controller_mem_release() -> Incomplete:
+    """
+    ``Note:`` This function is only present on the original ESP32 chip.
+
+    Permanently disables all :mod:`Bluetooth <bluetooth>` functionality until the
+    next :ref:`hard_reset`. Must be called when Bluetooth is not in use.
+
+    This function frees around 40KB of RAM (not all contiguous).
+    """
+    ...
