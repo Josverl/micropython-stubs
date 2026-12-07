@@ -40,7 +40,7 @@ include = ["/src/mpstubs", "/pyproject.toml", "/README.md", "/LICENSE.md"]
 dev = ["pytest>=7", "ruff", "pyright", "twine", "pipx", "tomli"]
 
 [tool.pytest.ini_options]
-testpaths = ["../../tests/scripts/test_setup_micropython_stubs.py", "../../tests/scripts/test_mpstubs_distribution.py"]
+testpaths = ["tests"]
 addopts = "-ra"
 
 [tool.ruff]
@@ -51,6 +51,6 @@ target-version = "py39"
 select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.pyright]
-include = ["src"]
+include = ["src", "refresh_resources.py"]
 pythonVersion = "3.9"
 typeCheckingMode = "standard"

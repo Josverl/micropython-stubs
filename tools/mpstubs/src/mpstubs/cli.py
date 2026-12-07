@@ -9,9 +9,9 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
-from urllib.request import urlopen
 
 import questionary
 from questionary import Style
@@ -23,12 +23,6 @@ if sys.version_info >= (3, 11):
     import tomllib
 else:
     import tomli as tomllib
-
-BRANCH_NAME = "main"
-REPO_ROOT_URL = f"https://raw.githubusercontent.com/Josverl/micropython-stubs/{BRANCH_NAME}"
-DEFAULT_STUB_PACKAGES_URL = f"{REPO_ROOT_URL}/data/stub-packages.json"
-PYPROJECT_TEMPLATE_URL = f"{REPO_ROOT_URL}/examples/src/pyproject.toml"
-
 
 DEFAULT_STABLE_VERSION = "v1.28.0.*"
 KNOWN_TYPE_CHECKERS = {"pyright", "mypy", "ty", "pyrefly", "zuban", "ruff"}
@@ -150,22 +144,13 @@ def _version_key(version: str) -> tuple[int, int, int, int]:
     return (major, minor, patch, -preview)
 
 
-def _load_stub_packages_from_url(timeout: int = 15) -> list[StubPackage]:
-    response_obj = urlopen(DEFAULT_STUB_PACKAGES_URL, timeout=timeout)  # noqa: S310
-    if response_obj is None:
-        raise RuntimeError(f"Could not open package metadata URL: {DEFAULT_STUB_PACKAGES_URL}")
-    with response_obj as response:
-        payload = json.load(response)
+def _load_stub_packages() -> list[StubPackage]:
+    payload = json.loads(files("mpstubs").joinpath("data").joinpath("stub-packages.json").read_text(encoding="utf-8"))
     return [StubPackage(*row[:4]) for row in payload.get("packages", []) if len(row) >= 4]
 
 
-def _load_pyproject_template_from_url(timeout: int = 15) -> str:
-    response_obj = urlopen(PYPROJECT_TEMPLATE_URL, timeout=timeout)  # noqa: S310
-    if response_obj is None:
-        raise RuntimeError(f"Could not open pyproject template URL: {PYPROJECT_TEMPLATE_URL}")
-    with response_obj as response:
-        payload = response.read()
-    return payload.decode("utf-8")
+def _load_pyproject_template() -> str:
+    return files("mpstubs").joinpath("data").joinpath("pyproject.toml").read_text(encoding="utf-8")
 
 
 def package_sort_key(package_name: str) -> tuple[str, str]:
@@ -332,15 +317,26 @@ def render_pyproject(template: str, stub_path: str, source_location: str = DEFAU
     rendered = rendered.replace('include = ["src"]', f'include = ["{source_path}"]')
     rendered = rendered.replace('extraPaths = ["src/lib"]', f'extraPaths = ["{source_lib_path}"]')
     rendered = rendered.replace('files = "src/*.py"', f'files = "{source_files_glob}"')
+    rendered = rendered.replace('files = ["src/*.py"]', f'files = ["{source_files_glob}"]')
     rendered = rendered.replace('mypy_path = "src/lib,typings"', f'mypy_path = "{source_lib_path},{stub_path}"')
+    rendered = rendered.replace(
+        'mypy_path = ["src/lib", "typings", "typings/stdlib"]',
+        f'mypy_path = ["{source_lib_path}", "{stub_path}", "{stub_path}/stdlib"]',
+    )
+    rendered = rendered.replace('project-includes = ["src/**/*.py"]', f'project-includes = ["{source_path}/**/*.py"]')
+    rendered = rendered.replace('search-path = ["src/lib", "typings"]', f'search-path = ["{source_lib_path}", "{stub_path}"]')
+    rendered = rendered.replace('typeshed-path = "typings"', f'typeshed-path = "{stub_path}"')
     rendered = rendered.replace('"**/typings"', f'"**/{stub_path}"')
+    rendered = rendered.replace('"**/typings/**"', f'"**/{stub_path}/**"')
     rendered = rendered.replace('"typings/**"', f'"{stub_path}/**"')
     rendered = rendered.replace('stubPath = "typings"', f'stubPath = "{stub_path}"')
     rendered = rendered.replace('typeshedPath = "typings"', f'typeshedPath = "{stub_path}"')
     rendered = rendered.replace('mypy_path = "typings"', f'mypy_path = "{stub_path}"')
     rendered = rendered.replace('custom_typeshed_dir = "typings"', f'custom_typeshed_dir = "{stub_path}"')
     rendered = rendered.replace('extra-paths = ["typings"]', f'extra-paths = ["{stub_path}"]')
+    rendered = rendered.replace('extend-exclude = ["typings"]', f'extend-exclude = ["{stub_path}"]')
     rendered = rendered.replace('typeshed = "./typings-stdlib"', f'typeshed = "{_ty_typeshed_config_path(stub_path)}"')
+    rendered = rendered.replace(json.dumps(r"typings[\/].*"), json.dumps(f"{stub_path}[\\/].*"))
     rendered = rendered.replace('"typings[\\/].*"', f'"{stub_path}[\\\\/].*"')
     return rendered
 
@@ -661,23 +657,23 @@ def main(argv: list[str] | None = None) -> int:
     type_checker = normalize_type_checker_selection(args.type_checker)
 
     try:
-        packages = _load_stub_packages_from_url()
-    except Exception as exc:
-        parser.error(f"Could not load package metadata from URL {DEFAULT_STUB_PACKAGES_URL}: {exc}")
+        packages = _load_stub_packages()
+    except (OSError, ValueError) as exc:
+        parser.error(f"Could not load bundled package metadata: {exc}")
 
     sections: dict[str, str] = {}
     checkers: list[str] = []
     if type_checker is not None:
         try:
-            template = _load_pyproject_template_from_url()
-        except Exception as exc:
-            parser.error(f"Could not load pyproject template from URL {PYPROJECT_TEMPLATE_URL}: {exc}")
+            template = _load_pyproject_template()
+        except (OSError, ValueError) as exc:
+            parser.error(f"Could not load bundled pyproject template: {exc}")
 
         rendered_template = render_pyproject(template, args.target)
         sections = extract_tool_sections(rendered_template)
         checkers = available_type_checkers(sections)
         if not checkers:
-            parser.error(f"No tool sections found in template URL payload: {PYPROJECT_TEMPLATE_URL}")
+            parser.error("No tool sections found in bundled pyproject template.")
 
     project_dir = args.project_dir
     try:
@@ -714,9 +710,9 @@ def main(argv: list[str] | None = None) -> int:
 
         if not type_checker:
             try:
-                template = _load_pyproject_template_from_url()
-            except Exception as exc:
-                parser.error(f"Could not load pyproject template from URL {PYPROJECT_TEMPLATE_URL}: {exc}")
+                template = _load_pyproject_template()
+            except (OSError, ValueError) as exc:
+                parser.error(f"Could not load bundled pyproject template: {exc}")
 
             rendered_template = render_pyproject(template, args.target, source_location=source_location)
             sections = extract_tool_sections(rendered_template)
@@ -777,15 +773,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if type_checker is not None:
         try:
-            template = _load_pyproject_template_from_url()
-        except Exception as exc:
-            parser.error(f"Could not load pyproject template from URL {PYPROJECT_TEMPLATE_URL}: {exc}")
+            template = _load_pyproject_template()
+        except (OSError, ValueError) as exc:
+            parser.error(f"Could not load bundled pyproject template: {exc}")
 
         rendered_template = render_pyproject(template, args.target, source_location=source_location)
         sections = extract_tool_sections(rendered_template)
         checkers = available_type_checkers(sections)
         if not checkers:
-            parser.error(f"No tool sections found in template URL payload: {PYPROJECT_TEMPLATE_URL}")
+            parser.error("No tool sections found in bundled pyproject template.")
 
     if not package_name:
         parser.error("Package selection is required.")

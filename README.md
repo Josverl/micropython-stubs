@@ -37,7 +37,7 @@ uvx mpstubs
 Allows you to select :
 - your project folder
 - the source layout of your project (src/flat) 
-- the static type checker you use (pyright, mypy, ty, none)
+- the static type checker you use (pyright, mypy, pyrefly, ruff, ty, zuban, none)
 - Select the stubs package you want to use
 
 ![Screenshot of the setup script](docs/img/setup-stubs.png)

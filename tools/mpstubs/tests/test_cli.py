@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import socket
 import subprocess
 import sys
+from importlib.resources import files
 from pathlib import Path
 from types import ModuleType
 
@@ -36,8 +38,8 @@ def test_cli_argument_handling_does_not_access_network(monkeypatch, capsys, argv
     def unexpected_download(*args, **kwargs):
         pytest.fail("Argument handling must not access the network")
 
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", unexpected_download)
-    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", unexpected_download)
+    monkeypatch.setattr(mod, "_load_stub_packages", unexpected_download)
+    monkeypatch.setattr(mod, "_load_pyproject_template", unexpected_download)
     with pytest.raises(SystemExit) as exc:
         mod.main(argv)
 
@@ -53,6 +55,91 @@ def test_installed_entrypoints_work_outside_checkout(entrypoint, tmp_path: Path)
     assert result.returncode == 0, result.stderr
     assert "usage: mpstubs" in result.stdout
     assert "--type-checker" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("name", "source"),
+    [("stub-packages.json", "data/stub-packages.json"), ("pyproject.toml", "examples/src/pyproject.toml")],
+)
+def test_bundled_resources_match_repository_sources(name: str, source: str):
+    repo_root = Path(__file__).resolve().parents[3]
+    bundled = files("mpstubs").joinpath("data").joinpath(name)
+    assert bundled.read_bytes() == (repo_root / source).read_bytes(), "Run tools/mpstubs/refresh_resources.py"
+
+
+@pytest.mark.parametrize("source_location", ["src", "application", "."])
+def test_bundled_template_supports_all_checkers_and_custom_paths(source_location: str):
+    mod = _load_setup_script_module()
+    rendered = mod.render_pyproject(mod._load_pyproject_template(), "custom_stubs", source_location)
+    tools = tomllib.loads(rendered)["tool"]
+    repo_root = Path(__file__).resolve().parents[3]
+    quality_tools = tomllib.loads((repo_root / "tests/quality_tests/_configs/pyproject.toml").read_text(encoding="utf-8"))["tool"]
+    checkers = mod.available_type_checkers(mod.extract_tool_sections(rendered))
+    assert set(checkers) == set(quality_tools)
+    assert mod.ordered_type_checker_choices(checkers) == ["pyright", "mypy", "pyrefly", "ruff", "ty", "zuban", "none"]
+    library = f"{source_location}/lib"
+    assert tools["pyrefly"]["project-includes"] == [f"{source_location}/**/*.py"]
+    assert tools["pyrefly"]["search-path"] == [library, "custom_stubs"]
+    assert tools["pyrefly"]["typeshed-path"] == "custom_stubs"
+    assert "**/custom_stubs/**" in tools["pyrefly"]["project-excludes"]
+    assert tools["zuban"]["files"] == [f"{source_location}/*.py"]
+    assert tools["zuban"]["mypy_path"] == [library, "custom_stubs", "custom_stubs/stdlib"]
+    assert tools["zuban"]["exclude"] == [r"custom_stubs[\/].*"]
+    assert tools["ty"]["environment"]["typeshed"] == "./custom_stubs-stdlib"
+    assert tools["ruff"]["extend-exclude"] == ["custom_stubs"]
+
+
+@pytest.mark.parametrize("checker", ["pyrefly", "zuban"])
+def test_main_configures_new_checkers_without_network(monkeypatch, tmp_path: Path, checker: str):
+    mod = _load_setup_script_module()
+
+    def reject_network(*args, **kwargs):
+        pytest.fail("Setup metadata and templates must not require network access")
+
+    monkeypatch.setattr(socket.socket, "connect", reject_network)
+    installed = []
+    monkeypatch.setattr(mod, "install_stubs", lambda package, target: installed.append((package.package, target)))
+
+    assert (
+        mod.main(
+            [
+                "--project-dir",
+                str(tmp_path),
+                "--package",
+                "micropython-esp32-esp32_generic_c6-stubs",
+                "--version",
+                "1.28.0.*",
+                "--type-checker",
+                checker,
+                "--target",
+                "custom_stubs",
+                "--update-gitignore",
+                "never",
+            ]
+        )
+        == 0
+    )
+
+    config = tomllib.loads((tmp_path / "pyproject.toml").read_text(encoding="utf-8"))
+    assert set(config["tool"]) == {checker}
+    assert config["project"]["optional-dependencies"]["stubs"] == ["micropython-esp32-esp32_generic_c6-stubs==1.28.0.*"]
+    assert installed == [("micropython-esp32-esp32_generic_c6-stubs", tmp_path / "custom_stubs")]
+
+
+@pytest.mark.parametrize("loader", ["_load_stub_packages", "_load_pyproject_template"])
+def test_main_reports_missing_bundled_resources(monkeypatch, capsys, tmp_path: Path, loader: str):
+    mod = _load_setup_script_module()
+
+    def missing_resource():
+        raise FileNotFoundError("missing package resource")
+
+    monkeypatch.setattr(mod, loader, missing_resource)
+    with pytest.raises(SystemExit) as exc:
+        mod.main(["--project-dir", str(tmp_path), "--type-checker", "pyrefly"])
+
+    assert exc.value.code == 2
+    assert "Could not load bundled" in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
 
 
 @pytest.mark.parametrize("version", ["==1.28.0.*", ""])
@@ -141,8 +228,8 @@ def test_main_uses_saved_defaults_with_cli_overrides(monkeypatch, tmp_path: Path
         for name in ("micropython-esp32-esp32_generic_c6-stubs", "micropython-rp2-stubs")
         for version in ("1.27.0", "1.28.0")
     ]
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
-    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", lambda timeout=15: '[tool.pyright]\nstubPath = "typings"\n')
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
+    monkeypatch.setattr(mod, "_load_pyproject_template", lambda: '[tool.pyright]\nstubPath = "typings"\n')
     monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: False)
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: False)
     installed = []
@@ -177,8 +264,8 @@ def test_main_prefills_defaults_from_interactively_selected_project(monkeypatch,
         mod.StubPackage(saved_name, "1.27.0", "esp32", "ESP32_GENERIC_C6"),
         mod.StubPackage("micropython-esp32-stubs", "1.27.0", "esp32", "GENERIC"),
     ]
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
-    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", lambda timeout=15: '[tool.pyright]\nstubPath = "typings"\n')
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
+    monkeypatch.setattr(mod, "_load_pyproject_template", lambda: '[tool.pyright]\nstubPath = "typings"\n')
     monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
     monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(project))
@@ -311,8 +398,8 @@ def test_main_builds_ty_stdlib_after_install(monkeypatch, tmp_path: Path):
     ]
     sleep_calls: list[float] = []
 
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
-    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", lambda timeout=15: '[tool.ty.src]\ninclude = ["."]\n')
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
+    monkeypatch.setattr(mod, "_load_pyproject_template", lambda: '[tool.ty.src]\ninclude = ["."]\n')
     monkeypatch.setattr(mod.time, "sleep", lambda seconds: sleep_calls.append(seconds))
 
     def _fake_install(package, target: Path):
@@ -393,11 +480,11 @@ strict = true
     existing_stub.write_text("existing: int\n", encoding="utf-8")
 
     package = mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: [package])
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: [package])
     monkeypatch.setattr(
         mod,
-        "_load_pyproject_template_from_url",
-        lambda timeout=15: '[tool.pyright]\ntypeCheckingMode = "standard"\nstubPath = "typings"\n',
+        "_load_pyproject_template",
+        lambda: '[tool.pyright]\ntypeCheckingMode = "standard"\nstubPath = "typings"\n',
     )
     monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: False)
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: False)
@@ -782,12 +869,12 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
         select_calls.append(kwargs)
         return _Prompt("none" if len(select_calls) == 1 else "lib_src")
 
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
     (tmp_path / "lib_src").mkdir()
     monkeypatch.setattr(
         mod,
-        "_load_pyproject_template_from_url",
-        lambda timeout=15: '[tool.pyright]\nstubPath = "typings"\n\n[tool.mypy]\nmypy_path = "typings"\n',
+        "_load_pyproject_template",
+        lambda: '[tool.pyright]\nstubPath = "typings"\n\n[tool.mypy]\nmypy_path = "typings"\n',
     )
     monkeypatch.setattr(mod.questionary, "select", _select)
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: _Prompt(True))
@@ -852,8 +939,8 @@ def test_main_creates_selected_source_folder_when_missing(monkeypatch, tmp_path:
         select_calls.append(kwargs)
         return _Prompt("src" if len(select_calls) == 1 else "none")
 
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
-    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", lambda timeout=15: '[tool.mypy]\nmypy_path = "typings"\n')
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
+    monkeypatch.setattr(mod, "_load_pyproject_template", lambda: '[tool.mypy]\nmypy_path = "typings"\n')
     monkeypatch.setattr(mod.questionary, "path", lambda *args, **kwargs: _Prompt(str(tmp_path)))
     monkeypatch.setattr(mod.questionary, "select", _select)
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: _Prompt(True))
@@ -918,12 +1005,12 @@ def test_main_collects_upfront_questions_before_changes(monkeypatch, tmp_path: P
     monkeypatch.setattr(mod.questionary, "path", _path)
     monkeypatch.setattr(mod.questionary, "form", _form)
 
-    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
     (tmp_path / "different").mkdir()
     monkeypatch.setattr(
         mod,
-        "_load_pyproject_template_from_url",
-        lambda timeout=15: (
+        "_load_pyproject_template",
+        lambda: (
             '[tool.pyright]\ninclude = ["src"]\nextraPaths = ["src/lib"]\nstubPath = "typings"\n\n[tool.mypy]\nfiles = "src/*.py"\nmypy_path = "src/lib,typings"\n'
         ),
     )

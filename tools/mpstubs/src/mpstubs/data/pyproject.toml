@@ -1,0 +1,121 @@
+# folder structure:
+# .
+# ├── pyproject.toml
+# └── src
+#   ├── main.py
+#   └── lib
+#     └── helper.py
+
+# ###################################################################
+# pyright options:
+
+[tool.pyright]
+include = ["src"]
+extraPaths = ["src/lib"]
+ignore = ["**/typings"]
+exclude = [
+    ".*",
+    "__*",
+    "**/typings", 
+    "**/node_modules", 
+    "**/__pycache__", 
+    ".venv",
+]
+
+typeCheckingMode = "standard"
+stubPath = "typings"
+typeshedPath = "typings"
+pythonVersion = "3.9"
+pythonPlatform = "Linux"
+
+reportMissingModuleSource = "none"
+
+# ###################################################################
+# mypy options:
+[tool.mypy]
+# places to check
+files = "src/*.py"
+mypy_path = "src/lib,typings"
+
+platform = "linux"
+custom_typeshed_dir = "typings" # allow mypy to use micropython-stdlib
+exclude = [
+    "typings[\\/].*",  # TOML basic string
+    ".*",
+    "__*",
+    "**/node_modules", 
+    "**/__pycache__", 
+    ".venv",
+]
+
+follow_imports = "silent"
+follow_imports_for_stubs = true
+no_site_packages = true
+check_untyped_defs = true
+disable_error_code = ["no-redef","assignment"] 
+
+
+# ###################################################################
+# zuban options (adapted from tests/quality_tests/_configs):
+
+[tool.zuban]
+mode = "default"
+mypy_path = ["src/lib", "typings", "typings/stdlib"]
+files = ["src/*.py"]
+exclude = ["typings[\\/].*"]
+platform = "linux"
+python_version = "3.9"
+follow_imports = "silent"
+follow_imports_for_stubs = true
+check_untyped_defs = true
+disable_error_code = ["no-redef", "assignment", "var-annotated"]
+
+
+# ###################################################################
+# pyrefly options (adapted from tests/quality_tests/_configs):
+
+[tool.pyrefly]
+project-includes = ["src/**/*.py"]
+project-excludes = ["**/typings/**", "**/__pycache__/**", ".venv/**"]
+search-path = ["src/lib", "typings"]
+typeshed-path = "typings"
+python-version = "3.9"
+python-platform = "linux"
+skip-interpreter-query = true
+untyped-def-behavior = "check-and-infer-return-type"
+
+
+# ###################################################################
+# ty options:
+
+[tool.ty.environment]
+python-version = "3.9"
+python-platform = "linux"
+extra-paths = ["typings"]
+typeshed = "./typings-stdlib"  # This is a workaround for: https://github.com/astral-sh/ty/issues/523
+
+[tool.ty.src]
+include = ["src"]
+exclude = [
+    ".*",
+    "__*",
+    "typings/**",
+]
+
+[tool.ty.rules]
+# MicroPython stubs deliberately mark port-specific and legacy APIs deprecated.
+deprecated = "ignore"
+
+# ###################################################################
+# ruff options:
+
+[tool.ruff]
+line-length = 140
+target-version = "py39"
+builtins = ["ptr", "ptr8", "ptr16", "ptr32", "uint", "micropython", "const"]
+extend-exclude = ["typings"]
+
+[tool.ruff.lint]
+extend-select = ["PYI"]
+
+# ###################################################################

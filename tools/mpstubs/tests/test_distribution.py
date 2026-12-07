@@ -34,6 +34,8 @@ def test_distribution_contents_and_metadata(distributions: Path):
             "mpstubs/__init__.py",
             "mpstubs/__main__.py",
             "mpstubs/cli.py",
+            "mpstubs/data/pyproject.toml",
+            "mpstubs/data/stub-packages.json",
         }
         assert all(name.startswith(("mpstubs/", f"mpstubs-{__version__}.dist-info/")) for name in names)
         assert any(name.endswith("/licenses/LICENSE.md") for name in names)
@@ -53,6 +55,8 @@ def test_distribution_contents_and_metadata(distributions: Path):
             "src/mpstubs/__init__.py",
             "src/mpstubs/__main__.py",
             "src/mpstubs/cli.py",
+            "src/mpstubs/data/pyproject.toml",
+            "src/mpstubs/data/stub-packages.json",
             "pyproject.toml",
             "README.md",
             "LICENSE.md",
@@ -86,3 +90,25 @@ def test_distribution_installs_outside_checkout(distributions: Path, tmp_path: P
         text=True,
     )
     assert Path(result.stdout.strip()).is_relative_to(environment)
+    probe = """
+import socket
+from pathlib import Path
+from mpstubs import cli
+
+def reject_network(*args, **kwargs):
+    raise AssertionError("Bundled setup must not access the network")
+
+socket.socket.connect = reject_network
+cli.install_stubs = lambda package, target: None
+checkers = cli.available_type_checkers(cli.extract_tool_sections(cli._load_pyproject_template()))
+assert {"pyrefly", "zuban"}.issubset(checkers)
+for checker in ("pyrefly", "zuban"):
+    assert cli.main([
+        "--project-dir", str(Path.cwd() / checker),
+        "--package", "micropython-esp32-esp32_generic_c6-stubs",
+        "--version", "1.28.0.*",
+        "--type-checker", checker,
+        "--update-gitignore", "never",
+    ]) == 0
+"""
+    subprocess.run([str(python), "-c", probe], cwd=tmp_path, env=env, check=True, capture_output=True, text=True)

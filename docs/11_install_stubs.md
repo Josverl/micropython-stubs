@@ -12,9 +12,11 @@ uvx mpstubs
 ```
 
 Alternatively, run `pipx run mpstubs`, or install it with `pip install mpstubs`
-and run `mpstubs` (or `python -m mpstubs`). Python 3.9+ and internet access are
-required. The tool downloads current package metadata and checker templates,
-then installs stubs using `uv`, `pipx` running pip, or `pip`, in that order.
+and run `mpstubs` (or `python -m mpstubs`). Python 3.9+ is required.
+Package metadata and templates for Pyright, mypy, Pyrefly, Ruff, Ty, and Zuban
+are bundled with the tool; no remote repository access is needed for setup.
+Installing stubs uses `uv`, `pipx` running pip, or `pip`, in that order, and
+requires package-index access unless the packages are cached locally.
 The previous standalone setup script and its raw-URL command are retired.
 
 Run `mpstubs --help` for the existing setup options. For example:

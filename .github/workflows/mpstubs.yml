@@ -4,16 +4,18 @@ on:
   pull_request:
     paths:
       - "tools/mpstubs/**"
-      - "tests/scripts/test_setup_micropython_stubs.py"
-      - "tests/scripts/test_mpstubs_distribution.py"
+      - "data/stub-packages.json"
+      - "examples/src/pyproject.toml"
+      - "tests/quality_tests/_configs/pyproject.toml"
       - ".github/workflows/mpstubs.yml"
   push:
     branches: [main]
     tags: ["mpstubs-v*"]
     paths:
       - "tools/mpstubs/**"
-      - "tests/scripts/test_setup_micropython_stubs.py"
-      - "tests/scripts/test_mpstubs_distribution.py"
+      - "data/stub-packages.json"
+      - "examples/src/pyproject.toml"
+      - "tests/quality_tests/_configs/pyproject.toml"
       - ".github/workflows/mpstubs.yml"
   workflow_dispatch:
 
@@ -37,7 +39,7 @@ jobs:
       - name: Install tool and development dependencies
         run: uv sync --project tools/mpstubs --python python
       - name: Lint
-        run: uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tests/scripts/test_setup_micropython_stubs.py tests/scripts/test_mpstubs_distribution.py
+        run: uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tools/mpstubs/refresh_resources.py tools/mpstubs/tests
       - name: Type check
         run: uv run --project tools/mpstubs pyright --project tools/mpstubs
       - name: Regression tests
@@ -65,7 +67,7 @@ jobs:
       - name: Verify contents and isolated wheel/sdist installs
         env:
           MPSTUBS_DIST: ${{ github.workspace }}/dist
-        run: uv run --directory tools/mpstubs pytest -c pyproject.toml ../../tests/scripts/test_mpstubs_distribution.py
+        run: uv run --directory tools/mpstubs pytest tests/test_distribution.py
       - name: Verify uvx and pipx runners outside the checkout
         run: |
           wheel="$(realpath dist/*.whl)"
