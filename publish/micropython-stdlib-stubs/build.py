@@ -5,10 +5,12 @@ Update the micropython-stlib-stubs
 
 """
 
+import json
 import re
 import shutil
 import subprocess
 import time
+import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Union
@@ -16,10 +18,20 @@ from typing import List, Optional, Union
 import rich_click as click
 from loguru import logger as log
 from mpflash.versions import clean_version, get_stable_mp_version
+from packaging.version import Version
 from stubber.codemod.enrich import enrich_file, enrich_folder
 from stubber.modcat import STDLIB_ONLY_MODULES
+from stubber.publish.database import get_database
 from stubber.utils import do_post_processing
 from stubber.utils.config import readconfig
+
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
+
+STDLIB_PACKAGE_NAME = "micropython-stdlib-stubs"
+STDLIB_PYPI_URL = "https://pypi.org/pypi/micropython-stdlib-stubs/json"
 
 # these modules will be kept in the stdlib folder
 STDLIB_MODULES_TO_KEEP = list(
@@ -736,6 +748,71 @@ def update_asyncio_manual(reference_path: Path, dist_stdlib_path: Path):
     shutil.copyfile(reference_path / "stdlib" / "_asyncio.pyi", dist_stdlib_path / "stdlib" / "_asyncio.pyi")
 
 
+def record_stdlib_releases(rootpath: Path, releases: list[tuple[str, bool]]) -> int:
+    """Record published package versions without overwriting existing history."""
+    data_path = rootpath / "data"
+    if not (data_path / "all_packages.db").is_file():
+        raise FileNotFoundError(f"Package database not found: {data_path / 'all_packages.db'}")
+    parsed = [(Version(version), yanked) for version, yanked in releases]
+    conn = get_database(data_path, production=True)
+    inserted = 0
+    try:
+        with conn:
+            for version, yanked in parsed:
+                mpy_version = version.base_version
+                if version.is_prerelease or version.is_devrelease:
+                    mpy_version += "-preview"
+                cursor = conn.execute(
+                    """
+                    INSERT INTO packages (name, description, mpy_version, pkg_version, publish, port, board, variant, package_type)
+                    SELECT ?, ?, ?, ?, ?, '', '', '', 'hatch'
+                    WHERE NOT EXISTS (SELECT 1 FROM packages WHERE name = ? AND pkg_version = ?)
+                    """,
+                    (
+                        STDLIB_PACKAGE_NAME,
+                        "MicroPython stdlib stubs",
+                        mpy_version,
+                        str(version),
+                        not yanked,
+                        STDLIB_PACKAGE_NAME,
+                        str(version),
+                    ),
+                )
+                inserted += cursor.rowcount
+    finally:
+        conn.close()
+    return inserted
+
+
+def sync_stdlib_history(rootpath: Path) -> int:
+    """Import PyPI releases from 1.23.0, retaining yanked history without exporting it."""
+    with urllib.request.urlopen(STDLIB_PYPI_URL, timeout=30) as response:
+        releases = json.load(response)["releases"]
+    history = [
+        (version, all(file["yanked"] for file in files))
+        for version, files in releases.items()
+        if files and Version(version) >= Version("1.23.0")
+    ]
+    return record_stdlib_releases(rootpath, history)
+
+
+def publish_stdlib(rootpath: Path, dist_stdlib_path: Path) -> None:
+    import keyring
+
+    with (dist_stdlib_path / "pyproject.toml").open("rb") as project_file:
+        project = tomllib.load(project_file)["project"]
+    if project["name"] != STDLIB_PACKAGE_NAME:
+        raise ValueError(f"Unexpected package name: {project['name']}")
+    package_version = str(Version(project["version"]))
+    if not (rootpath / "data" / "all_packages.db").is_file():
+        raise FileNotFoundError(f"Package database not found: {rootpath / 'data' / 'all_packages.db'}")
+    publish_cmd = ["uv", "publish", "-u", "__token__", "-p", keyring.get_password("stubber", "uv_pipy_token")]
+    result = subprocess.run(publish_cmd, cwd=dist_stdlib_path, text=True, capture_output=True)
+    if result.returncode != 0:
+        raise click.ClickException((result.stderr or result.stdout or "Publish failed").strip())
+    record_stdlib_releases(rootpath, [(package_version, False)])
+
+
 @click.command()
 # Boolean flags: use dual-form (--flag/--no-flag) so users can explicitly enable/disable
 @click.option("--clone/--no-clone", help="Clone the typeshed repo.", default=True, show_default=True)
@@ -764,6 +841,7 @@ def update_asyncio_manual(reference_path: Path, dist_stdlib_path: Path):
 @click.option("--publish/--no-publish", help="Publish the stdlib-stubs module.", default=False, show_default=True)
 @click.option("--build/--no-build", "-b", help="Build the stdlib-stubs module.", default=True, show_default=True)
 @click.option("--clean/--no-clean", "-c", help="Clean the build directories.", default=True, show_default=True)
+@click.option("--sync-history", is_flag=True, help="Import published stdlib package history from PyPI into the package database.")
 def update(
     version: Optional[str] = None,
     clone: bool = False,
@@ -772,10 +850,16 @@ def update(
     build: bool = True,
     publish: bool = False,
     clean: bool = True,
+    sync_history: bool = False,
 ):
     """
     Update the micropython-stdlib-stubs package and create a wheel file.
     """
+    if sync_history:
+        count = sync_stdlib_history(Path(__file__).resolve().parents[2])
+        log.info(f"Imported {count} stdlib release records")
+        return
+
     # Read from CONFIG, from a parent's pyproject.toml
     CONFIG = readconfig(Path(__file__).parent.parent)
 
@@ -884,28 +968,8 @@ def update(
             raise click.ClickException(f"Build failed with exit code {e.returncode}.") from None
 
         if publish:
-            import keyring
-
             print(f"Publishing stdlib-stubs module... {version}")
-            # Run publish capturing stderr so we can show only the error message on failure
-            publish_cmd = [
-                "uv",
-                "publish",
-                "-u",
-                "__token__",
-                "-p",
-                keyring.get_password("stubber", "uv_pipy_token"),
-            ]
-            result = subprocess.run(
-                publish_cmd,
-                cwd=dist_stdlib_path,
-                text=True,
-                capture_output=True,
-            )
-            if result.returncode != 0:
-                # Prefer stderr, fallback to stdout if empty; extract concise error lines
-                err = (result.stderr or result.stdout or "Publish failed").strip()
-                raise click.ClickException(err)
+            publish_stdlib(rootpath, dist_stdlib_path)
 
 
 if __name__ == "__main__":
