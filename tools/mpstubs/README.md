@@ -33,7 +33,10 @@ into `typings`, and generate a Ty-compatible stdlib typeshed when needed.
 At the project-folder prompt, press Tab to browse folders or Enter to select the
 displayed default (the current folder, unless `--project-dir` was supplied).
 Existing checker settings are preserved unless you pass `--force`.
-Checker choices are Pyright, mypy, Pyrefly, Ruff, Ty, Zuban, and `none`.
+Select one or more of Pyright, mypy, Pyrefly, Ruff, Ty, and Zuban with Space.
+Leave all checkboxes unchecked to skip checker configuration. Existing checker
+sections in the selected project's `pyproject.toml` are preselected; otherwise
+Pyright is selected initially.
 
 If the selected project already has a MicroPython requirement in
 `[project.optional-dependencies].stubs`, its package and version are used as
@@ -53,9 +56,8 @@ mpstubs --package micropython-rp2-stubs --version "v1.28.0.*" \
 
 `--version` selects the **MicroPython stub version**, not the tool version.
 The startup banner displays the tool version. Omitting required selections
-opens the interactive form and requires a terminal. Selecting `none` as the
-type checker retains the existing interactive setup behavior and skips
-`pyproject.toml` changes.
+opens the interactive form and requires a terminal. To skip `pyproject.toml`
+changes non-interactively, pass `--type-checker none`.
 
 ## Requirements and behavior
 

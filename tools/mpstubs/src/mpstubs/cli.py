@@ -132,6 +132,22 @@ def read_project_stub_requirement(project_dir: str | Path) -> tuple[str, str | N
     return selections[0] if selections else None
 
 
+def read_project_type_checkers(project_dir: str | Path, available: list[str]) -> set[str]:
+    config_path = Path(project_dir) / "pyproject.toml"
+    if not config_path.exists():
+        return set()
+    try:
+        with config_path.open("rb") as config:
+            data = tomllib.load(config)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ValueError(f"Could not read checker defaults from {config_path}: {exc}") from exc
+
+    tools = data.get("tool", {})
+    if not isinstance(tools, dict):
+        raise ValueError(f"Expected a table in [tool] in {config_path}")
+    return {name for name in available if isinstance(tools.get(name), dict)}
+
+
 def _version_key(version: str) -> tuple[int, int, int, int]:
     value = _normalize_version(version)
     preview = 1 if "preview" in value else 0
@@ -221,7 +237,6 @@ def ordered_type_checker_choices(checkers: list[str]) -> list[str]:
     if "pyright" in checkers:
         ordered.append("pyright")
     ordered.extend(name for name in checkers if name not in {"pyright", TYPE_CHECKER_NONE})
-    ordered.append(TYPE_CHECKER_NONE)
     return ordered
 
 
@@ -655,6 +670,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = cli_parser()
     args = parser.parse_args(argv)
     type_checker = normalize_type_checker_selection(args.type_checker)
+    type_checkers = [type_checker] if type_checker else []
+    checker_supplied = bool(args.type_checker and args.type_checker.strip())
 
     try:
         packages = _load_stub_packages()
@@ -663,7 +680,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sections: dict[str, str] = {}
     checkers: list[str] = []
-    if type_checker is not None:
+    if type_checkers:
         try:
             template = _load_pyproject_template()
         except (OSError, ValueError) as exc:
@@ -685,7 +702,7 @@ def main(argv: list[str] | None = None) -> int:
     source_location = DEFAULT_SOURCE_LOCATION
     gitignore_mode = args.update_gitignore
 
-    needs_upfront_form = (not type_checker) or (not package_name)
+    needs_upfront_form = (not checker_supplied) or (not package_name)
     if needs_upfront_form:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             parser.error("Insufficient CLI options provided, interactive form requires a TTY.")
@@ -708,7 +725,7 @@ def main(argv: list[str] | None = None) -> int:
 
         form_fields: dict[str, Any] = {}
 
-        if not type_checker:
+        if not checker_supplied:
             try:
                 template = _load_pyproject_template()
             except (OSError, ValueError) as exc:
@@ -718,11 +735,17 @@ def main(argv: list[str] | None = None) -> int:
             sections = extract_tool_sections(rendered_template)
             checkers = available_type_checkers(sections)
             template_checkers = ordered_type_checker_choices(checkers)
+            try:
+                saved_checkers = read_project_type_checkers(project_dir, template_checkers)
+            except ValueError as exc:
+                parser.error(str(exc))
+            if not saved_checkers and "pyright" in template_checkers:
+                saved_checkers = {"pyright"}
 
-            form_fields["type_checker"] = questionary.select(
-                "Select static type checker to configure :",
-                choices=template_checkers,
-                default="pyright" if "pyright" in template_checkers else template_checkers[0],
+            form_fields["type_checker"] = questionary.checkbox(
+                "Select static type checkers to configure :",
+                choices=[questionary.Choice(name, checked=name in saved_checkers) for name in template_checkers],
+                instruction="(Space to select, Enter to confirm; select none to skip)",
                 style=STUB_STYLE,
             )
 
@@ -766,12 +789,13 @@ def main(argv: list[str] | None = None) -> int:
             qprint("Setup cancelled before applying changes.", style=STYLE_WARNING)
             raise SystemExit()
 
-        type_checker = type_checker or normalize_type_checker_selection(answers.get("type_checker"))
+        if not checker_supplied:
+            type_checkers = answers["type_checker"]
         package_name = args.package or answers.get("package_name")
         if gitignore_mode == "ask":
             gitignore_mode = "always" if answers.get("update_gitignore", False) else "never"
 
-    if type_checker is not None:
+    if type_checkers:
         try:
             template = _load_pyproject_template()
         except (OSError, ValueError) as exc:
@@ -800,21 +824,23 @@ def main(argv: list[str] | None = None) -> int:
     config_path = project_root / "pyproject.toml"
 
     qprint(f"* Selected package: {selected.package} ({selected.version})", style=STYLE_NORMAL)
-    if type_checker is not None:
-        selected_sections = sections_for_type_checker(sections, type_checker)
-        if not selected_sections:
-            parser.error(f"Type checker '{type_checker}' not found in template. Available options: {', '.join(checkers)}")
+    if type_checkers:
+        selected_sections: list[tuple[str, str]] = []
+        for checker in type_checkers:
+            checker_sections = sections_for_type_checker(sections, checker)
+            if not checker_sections:
+                parser.error(f"Type checker '{checker}' not found in template. Available options: {', '.join(checkers)}")
+            selected_sections.extend(checker_sections)
 
         for section_header, section_text in selected_sections:
             update_pyproject(config_path, section_header=section_header, section_text=section_text, force=args.force)
-
         write_optional_dependencies(config_path, package=selected, target=args.target)
     ensure_gitignore_typings_with_mode(project_root, mode=gitignore_mode)
 
     install_stubs(selected, target=target)
     (project_root / source_location).mkdir(parents=True, exist_ok=True)
 
-    if type_checker == "ty":
+    if "ty" in type_checkers:
         ty_typeshed_dir = project_root / _ty_typeshed_dir_name(args.target)
         # Give AV/file indexers a moment to release newly installed stub files.
         time.sleep(1)

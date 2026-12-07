@@ -128,7 +128,7 @@ def test_bundled_template_supports_all_checkers_and_custom_paths(source_location
     quality_tools = tomllib.loads((repo_root / "tests/quality_tests/_configs/pyproject.toml").read_text(encoding="utf-8"))["tool"]
     checkers = mod.available_type_checkers(mod.extract_tool_sections(rendered))
     assert set(checkers) == set(quality_tools)
-    assert mod.ordered_type_checker_choices(checkers) == ["pyright", "mypy", "pyrefly", "ruff", "ty", "zuban", "none"]
+    assert mod.ordered_type_checker_choices(checkers) == ["pyright", "mypy", "pyrefly", "ruff", "ty", "zuban"]
     library = f"{source_location}/lib"
     assert tools["pyrefly"]["project-includes"] == [f"{source_location}/**/*.py"]
     assert tools["pyrefly"]["search-path"] == [library, "custom_stubs"]
@@ -322,7 +322,7 @@ def test_main_prefills_defaults_from_interactively_selected_project(monkeypatch,
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
     monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(project))
     monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
-    monkeypatch.setattr(mod.questionary, "select", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod.questionary, "checkbox", lambda *args, **kwargs: object())
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
     captured = {}
 
@@ -332,7 +332,7 @@ def test_main_prefills_defaults_from_interactively_selected_project(monkeypatch,
 
     class Form:
         def ask(self):
-            return {"type_checker": "pyright", "package_name": selected_name, "confirm_apply": True}
+            return {"type_checker": ["pyright"], "package_name": selected_name, "confirm_apply": True}
 
     monkeypatch.setattr(mod.questionary, "autocomplete", autocomplete)
     monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form())
@@ -873,12 +873,12 @@ def test_normalize_type_checker_selection_allows_none():
     assert mod.normalize_type_checker_selection("mypy") == "mypy"
 
 
-def test_ordered_type_checker_choices_puts_pyright_first_and_none_last():
+def test_ordered_type_checker_choices_puts_pyright_first():
     mod = _load_setup_script_module()
 
     ordered = mod.ordered_type_checker_choices(["mypy", "pyright", "ty", "zuban"])
 
-    assert ordered == ["pyright", "mypy", "ty", "zuban", "none"]
+    assert ordered == ["pyright", "mypy", "ty", "zuban"]
 
 
 def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypatch, tmp_path: Path):
@@ -905,7 +905,7 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
             return {
                 "project_dir": str(tmp_path),
                 "source_location": "lib_src",
-                "type_checker": "none",
+                "type_checker": [],
                 "update_gitignore": False,
                 "confirm_apply": True,
             }
@@ -919,7 +919,11 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
 
     def _select(*args, **kwargs):
         select_calls.append(kwargs)
-        return _Prompt("none" if len(select_calls) == 1 else "lib_src")
+        return _Prompt("lib_src")
+
+    def _checkbox(*args, **kwargs):
+        captured["checker_choices"] = [(choice.title, choice.checked) for choice in kwargs["choices"]]
+        return _Prompt([])
 
     monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
     (tmp_path / "lib_src").mkdir()
@@ -929,6 +933,7 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
         lambda: '[tool.pyright]\nstubPath = "typings"\n\n[tool.mypy]\nmypy_path = "typings"\n',
     )
     monkeypatch.setattr(mod.questionary, "select", _select)
+    monkeypatch.setattr(mod.questionary, "checkbox", _checkbox)
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: _Prompt(True))
     monkeypatch.setattr(mod.questionary, "path", _path)
     monkeypatch.setattr(mod.questionary, "form", _form)
@@ -952,13 +957,219 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
 
     assert rc == 0
     assert captured["fields"] == ["confirm_apply", "type_checker", "update_gitignore"]
-    assert len(select_calls) == 2
+    assert len(select_calls) == 1
     assert select_calls[0]["choices"] == ["src", ".", "lib_src"]
     assert select_calls[0]["default"] == "src"
-    assert select_calls[1]["choices"] == ["pyright", "mypy", "none"]
-    assert select_calls[1]["default"] == "pyright"
+    assert captured["checker_choices"] == [("pyright", True), ("mypy", False)]
     assert install_calls == [("micropython-rp2-stubs", tmp_path / "typings")]
     assert not (tmp_path / "pyproject.toml").exists()
+
+
+@pytest.mark.parametrize("force", [False, True])
+def test_main_configures_multiple_checkers_including_ty(monkeypatch, tmp_path: Path, force: bool):
+    mod = _load_setup_script_module()
+    config_path = tmp_path / "pyproject.toml"
+    config_path.write_text(
+        '[project]\nname = "firmware"\nversion = "1.0"\n'
+        '[project.optional-dependencies]\ndev = ["pytest"]\n'
+        '[tool.pyright]\ntypeCheckingMode = "basic"\n'
+        "[tool.other]\nvalue = 42\n",
+        encoding="utf-8",
+    )
+    package = mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: [package])
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod.questionary, "checkbox", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
+
+    class Form:
+        def ask(self):
+            return {"type_checker": ["pyright", "mypy", "ty", "ruff"], "confirm_apply": True}
+
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form())
+    install_calls = []
+
+    def install(package, target):
+        install_calls.append((package.package, target))
+        target.mkdir()
+        (target / "time.pyi").write_text("# time\n", encoding="utf-8")
+
+    monkeypatch.setattr(mod, "install_stubs", install)
+    monkeypatch.setattr(mod.time, "sleep", lambda _: None)
+    argv = ["--package", package.package, "--update-gitignore", "never"]
+    if force:
+        argv.append("--force")
+
+    assert mod.main(argv) == 0
+
+    config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+    assert {"pyright", "mypy", "ty", "ruff", "other"} == set(config["tool"])
+    assert config["tool"]["pyright"]["typeCheckingMode"] == ("standard" if force else "basic")
+    assert config["tool"]["other"] == {"value": 42}
+    assert config["project"]["optional-dependencies"] == {
+        "dev": ["pytest"],
+        "stubs": ["micropython-rp2-stubs==1.28.0.*"],
+    }
+    assert (tmp_path / "typings-stdlib" / "stdlib" / "time.pyi").exists()
+    assert install_calls == [(package.package, tmp_path / "typings")]
+    assert mod.read_project_type_checkers(tmp_path, ["pyright", "mypy", "ty", "ruff", "zuban"]) == {
+        "pyright",
+        "mypy",
+        "ty",
+        "ruff",
+    }
+
+
+@pytest.mark.parametrize(
+    ("project_config", "expected"),
+    [
+        ("[tool.mypy]\nfiles = 'src'\n[tool.ty.rules]\nunused-ignore-comment = 'warn'\n", {"mypy", "ty"}),
+        ("[tool.ruff.lint]\nselect = ['E']\n", {"ruff"}),
+        ("[tool.other]\nvalue = 1\n", {"pyright"}),
+        ("", {"pyright"}),
+    ],
+)
+def test_checker_defaults_follow_selected_project(monkeypatch, tmp_path: Path, project_config: str, expected: set[str]):
+    mod = _load_setup_script_module()
+    initial = tmp_path / "initial"
+    project = tmp_path / "selected"
+    initial.mkdir()
+    project.mkdir()
+    (initial / "pyproject.toml").write_text("[tool.zuban]\n", encoding="utf-8")
+    (project / "pyproject.toml").write_text(project_config, encoding="utf-8")
+    package = mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: [package])
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(project))
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    captured = {}
+
+    def checkbox(*args, **kwargs):
+        captured.update({choice.title: choice.checked for choice in kwargs["choices"]})
+        return object()
+
+    monkeypatch.setattr(mod.questionary, "checkbox", checkbox)
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
+
+    class Form:
+        def ask(self):
+            return {"confirm_apply": False}
+
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form())
+    with pytest.raises(SystemExit):
+        mod.main(["--project-dir", str(initial), "--package", package.package, "--update-gitignore", "never"])
+
+    assert set(captured) == {"pyright", "mypy", "pyrefly", "ruff", "ty", "zuban"}
+    assert {name for name, checked in captured.items() if checked} == expected
+    assert (project / "pyproject.toml").read_text(encoding="utf-8") == project_config
+
+
+@pytest.mark.parametrize(
+    ("keys", "expected"),
+    [
+        (["\x1b[B", " ", "\x1b[B", " ", "\r"], {"pyright", "mypy", "pyrefly"}),
+        ([" ", "\r"], set()),
+    ],
+)
+def test_interactive_checkbox_selection(monkeypatch, tmp_path: Path, keys: list[str], expected: set[str]):
+    mod = _load_setup_script_module()
+    package = mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: [package])
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod, "install_stubs", lambda *args, **kwargs: None)
+    real_checkbox = mod.questionary.checkbox
+
+    with create_pipe_input() as pipe:
+        monkeypatch.setattr(
+            mod.questionary,
+            "checkbox",
+            lambda *args, **kwargs: real_checkbox(*args, **kwargs, input=pipe, output=DummyOutput()),
+        )
+
+        class Form:
+            def __init__(self, fields):
+                self.fields = fields
+
+            def ask(self):
+                return {"type_checker": self.fields["type_checker"].ask(), "confirm_apply": True}
+
+        monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form(kwargs))
+
+        def send_keys():
+            for key in keys:
+                time.sleep(0.1)
+                pipe.send_text(key)
+
+        sender = threading.Thread(target=send_keys, daemon=True)
+        sender.start()
+        assert mod.main(["--package", package.package, "--update-gitignore", "never"]) == 0
+        sender.join(timeout=2)
+
+    config_path = tmp_path / "pyproject.toml"
+    if expected:
+        config = tomllib.loads(config_path.read_text(encoding="utf-8"))
+        assert set(config["tool"]) == expected
+    else:
+        assert not config_path.exists()
+
+
+def test_cli_type_checker_none_skips_configuration_without_tty(monkeypatch, tmp_path: Path):
+    mod = _load_setup_script_module()
+    package = mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: [package])
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: False)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: False)
+    install_calls = []
+    monkeypatch.setattr(mod, "install_stubs", lambda pkg, target: install_calls.append((pkg.package, target)))
+
+    assert (
+        mod.main(
+            [
+                "--project-dir",
+                str(tmp_path),
+                "--package",
+                package.package,
+                "--type-checker",
+                "none",
+                "--update-gitignore",
+                "never",
+            ]
+        )
+        == 0
+    )
+    assert not (tmp_path / "pyproject.toml").exists()
+    assert install_calls == [(package.package, tmp_path / "typings")]
+
+
+def test_multiple_checker_choices_validate_before_writing(monkeypatch, tmp_path: Path, capsys):
+    mod = _load_setup_script_module()
+    package = mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: [package])
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod.questionary, "checkbox", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
+
+    class Form:
+        def ask(self):
+            return {"type_checker": ["pyright", "missing-checker"], "confirm_apply": True}
+
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form())
+    with pytest.raises(SystemExit) as exc:
+        mod.main(["--package", package.package, "--update-gitignore", "never"])
+    assert exc.value.code == 2
+    assert "missing-checker" in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
 
 
 def test_main_creates_selected_source_folder_when_missing(monkeypatch, tmp_path: Path):
@@ -980,7 +1191,7 @@ def test_main_creates_selected_source_folder_when_missing(monkeypatch, tmp_path:
     class _FormPrompt:
         def ask(self):
             return {
-                "type_checker": "none",
+                "type_checker": [],
                 "update_gitignore": False,
                 "confirm_apply": True,
             }
@@ -989,12 +1200,13 @@ def test_main_creates_selected_source_folder_when_missing(monkeypatch, tmp_path:
 
     def _select(*args, **kwargs):
         select_calls.append(kwargs)
-        return _Prompt("src" if len(select_calls) == 1 else "none")
+        return _Prompt("src")
 
     monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
     monkeypatch.setattr(mod, "_load_pyproject_template", lambda: '[tool.mypy]\nmypy_path = "typings"\n')
     monkeypatch.setattr(mod.questionary, "path", lambda *args, **kwargs: _Prompt(str(tmp_path)))
     monkeypatch.setattr(mod.questionary, "select", _select)
+    monkeypatch.setattr(mod.questionary, "checkbox", lambda *args, **kwargs: _Prompt([]))
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: _Prompt(True))
     monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: _FormPrompt())
     monkeypatch.setattr(mod, "update_pyproject", lambda *args, **kwargs: None)
@@ -1034,7 +1246,7 @@ def test_main_collects_upfront_questions_before_changes(monkeypatch, tmp_path: P
             return {
                 "project_dir": str(tmp_path),
                 "source_location": "different",
-                "type_checker": "mypy",
+                "type_checker": ["mypy"],
                 "package_name": "micropython-rp2-stubs",
                 "update_gitignore": True,
                 "confirm_apply": True,
@@ -1049,9 +1261,14 @@ def test_main_collects_upfront_questions_before_changes(monkeypatch, tmp_path: P
 
     def _select(*args, **kwargs):
         select_calls.append(kwargs)
-        return _Prompt("different" if len(select_calls) == 1 else "mypy")
+        return _Prompt("different")
+
+    def _checkbox(*args, **kwargs):
+        captured["checker_choices"] = [(choice.title, choice.checked) for choice in kwargs["choices"]]
+        return _Prompt(["mypy"])
 
     monkeypatch.setattr(mod.questionary, "select", _select)
+    monkeypatch.setattr(mod.questionary, "checkbox", _checkbox)
     monkeypatch.setattr(mod.questionary, "autocomplete", lambda *args, **kwargs: _Prompt("micropython-rp2-stubs"))
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: _Prompt(True))
     monkeypatch.setattr(mod.questionary, "path", _path)
@@ -1079,11 +1296,10 @@ def test_main_collects_upfront_questions_before_changes(monkeypatch, tmp_path: P
 
     assert rc == 0
     assert captured["fields"] == ["confirm_apply", "package_name", "type_checker", "update_gitignore"]
-    assert len(select_calls) == 2
+    assert len(select_calls) == 1
     assert select_calls[0]["choices"] == ["src", ".", "different"]
     assert select_calls[0]["default"] == "src"
-    assert select_calls[1]["choices"] == ["pyright", "mypy", "none"]
-    assert select_calls[1]["default"] == "pyright"
+    assert captured["checker_choices"] == [("pyright", True), ("mypy", False)]
     assert len(updated_sections) == 1
     assert 'files = "different/*.py"' in updated_sections[0]
     assert 'mypy_path = "different/lib,typings"' in updated_sections[0]
