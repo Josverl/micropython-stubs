@@ -581,6 +581,26 @@ def test_empty_port_libraries_are_last_searchable_and_selectable(tmp_path: Path)
     asyncio.run(exercise())
 
 
+def test_bundled_stdlib_history_is_available_in_library_tree(tmp_path: Path):
+    packages = cli._load_stub_packages()
+    versions = {package.version for package in packages if package.package == "micropython-stdlib-stubs"}
+    assert {"1.23.0", "1.24.0", "1.24.1", "1.25.0", "1.26.0", "1.27.0", "1.28.0", "1.29.0"} <= versions
+    app = SetupApp(packages, _args(tmp_path), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            app.query_one("#search", Input).value = "stdlib"
+            await pilot.pause()
+            app.query_one("#packages", Tree).focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app._package == "micropython-stdlib-stubs"
+            assert set(app._version_choices) >= versions
+            assert app._version == max(versions, key=cli._version_key)
+
+    asyncio.run(exercise())
+
+
 def test_directory_browser_navigation_and_current_folder(tmp_path: Path, monkeypatch):
     (tmp_path / "firmware").mkdir()
     monkeypatch.chdir(tmp_path)
