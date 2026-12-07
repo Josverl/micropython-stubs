@@ -161,7 +161,12 @@ def _version_key(version: str) -> tuple[int, int, int, int]:
 
 
 def _load_stub_packages() -> list[StubPackage]:
-    payload = json.loads(files("mpstubs").joinpath("data").joinpath("stub-packages.json").read_text(encoding="utf-8"))
+    resource = files("mpstubs").joinpath("data").joinpath("stub-packages.json")
+    package_dir = Path(__file__).resolve().parent
+    project_dir = package_dir.parent.parent
+    if not resource.is_file() and package_dir.parent.name == "src" and (project_dir / "pyproject.toml").is_file():
+        resource = project_dir.parent.parent / "data" / "stub-packages.json"
+    payload = json.loads(resource.read_text(encoding="utf-8"))
     return [StubPackage(*row[:4]) for row in payload.get("packages", []) if len(row) >= 4]
 
 

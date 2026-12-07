@@ -30,11 +30,14 @@ mpstubs = "mpstubs.cli:main"
 [tool.hatch.version]
 path = "src/mpstubs/__init__.py"
 
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/mpstubs"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src/mpstubs", "/pyproject.toml", "/README.md", "/LICENSE.md"]
+include = ["/src/mpstubs", "/hatch_build.py", "/pyproject.toml", "/README.md", "/LICENSE.md"]
 
 [dependency-groups]
 dev = ["pytest>=7", "ruff", "pyright", "twine", "pipx", "tomli"]
@@ -44,6 +47,8 @@ cache-keys = [
     { file = "pyproject.toml" },
     { file = "README.md" },
     { file = "LICENSE.md" },
+    { file = "hatch_build.py" },
+    { file = "../../data/stub-packages.json" },
     { file = "src/**/*.py" },
     { file = "src/**/*.toml" },
     { file = "src/**/*.json" },

@@ -80,7 +80,7 @@ From the repository root, without installing the root project's extras:
 
 ```bash
 uv run --directory tools/mpstubs pytest
-uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tools/mpstubs/refresh_resources.py tools/mpstubs/tests
+uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tools/mpstubs/hatch_build.py tools/mpstubs/refresh_resources.py tools/mpstubs/tests
 uv run --project tools/mpstubs pyright --project tools/mpstubs
 uv run --project tools/mpstubs python tools/mpstubs/refresh_resources.py
 uv build --project tools/mpstubs --out-dir tools/mpstubs/dist
@@ -90,9 +90,14 @@ uv run --project tools/mpstubs twine check tools/mpstubs/dist/*
 Regression tests cover existing `pyproject.toml` projects, including preservation
 of unrelated settings, checker updates with and without `--force`, and repeat runs.
 
-The bundled snapshots come from `data/stub-packages.json` and
-`examples/src/pyproject.toml`. Run `refresh_resources.py` after changing those
-sources and commit the updated snapshots. Tests check they remain synchronized.
+The build includes `data/stub-packages.json` directly from the repository; do not
+copy it into the package source. Source distributions include the JSON so wheels
+can also be built outside the checkout. Editable development installs read the
+repository file directly.
+
+The bundled template comes from `examples/src/pyproject.toml`. Run
+`refresh_resources.py` after changing that source and commit the updated template.
+Tests check it remains synchronized.
 The user-facing template incorporates the Pyrefly/Zuban settings and current
 Ty configuration from `tests/quality_tests/_configs/pyproject.toml`, adapted for
 the selected source and stub directories, without test-only suppressions.
@@ -114,7 +119,7 @@ For an existing stale local `uvx` cache, refresh this package once:
 uvx --refresh-package mpstubs --from ./tools/mpstubs mpstubs
 ```
 
-The local package cache tracks changes to the source and bundled resources.
+The local package cache tracks changes to the source, template, and repository JSON.
 
 ## Publishing
 
@@ -126,7 +131,7 @@ The dedicated workflow is `.github/workflows/mpstubs.yml`.
    `micropython-stubs`, workflow `mpstubs.yml`, and environment `pypi`.
 3. Configure the repository's `pypi` environment and any desired approval rules.
 4. Update `__version__` in `src/mpstubs/__init__.py` and refresh the bundled
-   resources with the development command above.
+   template with the development command above.
 5. After review, create and push a matching tag such as `mpstubs-v0.1.28`.
 
 The workflow requires the tag version to match package metadata, runs tool-only

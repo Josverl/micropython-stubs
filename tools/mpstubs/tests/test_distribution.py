@@ -17,11 +17,15 @@ __version__ = pytest.importorskip("mpstubs", reason="Install tools/mpstubs to ru
 
 def test_uvx_rebuilds_local_package_after_source_change(tmp_path: Path):
     source = Path(__file__).resolve().parents[1]
-    project = tmp_path / "mpstubs"
-    project.mkdir()
-    for name in ("pyproject.toml", "README.md", "LICENSE.md"):
+    repo = tmp_path / "repo"
+    project = repo / "tools" / "mpstubs"
+    project.mkdir(parents=True)
+    for name in ("pyproject.toml", "README.md", "LICENSE.md", "hatch_build.py"):
         shutil.copy2(source / name, project / name)
     shutil.copytree(source / "src", project / "src")
+    (repo / "data").mkdir()
+    metadata = repo / "data" / "stub-packages.json"
+    shutil.copy2(source.parents[1] / "data" / "stub-packages.json", metadata)
     command = ["uvx", "--offline", "--from", str(project), "mpstubs", "--help"]
     before = subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True)
     assert "Set up MicroPython stubs in a local project." in before.stdout
@@ -50,6 +54,32 @@ def test_uvx_rebuilds_local_package_after_source_change(tmp_path: Path):
     after_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True)
     assert "# updated resource" in after_resource.stdout
 
+    metadata_command = [
+        "uvx",
+        "--offline",
+        "--from",
+        str(project),
+        "python",
+        "-c",
+        "from mpstubs.cli import _load_stub_packages; print(_load_stub_packages()[0].package)",
+    ]
+    before_metadata = subprocess.run(metadata_command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    original_name = before_metadata.stdout.strip()
+    assert original_name
+    metadata.write_text(metadata.read_text(encoding="utf-8").replace(original_name, "test-updated-stubs"), encoding="utf-8")
+    after_metadata = subprocess.run(metadata_command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    assert after_metadata.stdout.strip() == "test-updated-stubs"
+
+    metadata.unlink()
+    missing = subprocess.run(
+        ["uv", "build", "--offline", "--wheel", "--project", str(project), "--out-dir", str(tmp_path / "dist")],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert missing.returncode != 0
+    assert "Stub package metadata not found" in missing.stderr
+
 
 @pytest.fixture
 def distributions() -> Path:
@@ -65,6 +95,7 @@ def distributions() -> Path:
 
 
 def test_distribution_contents_and_metadata(distributions: Path):
+    repo_metadata = (Path(__file__).resolve().parents[3] / "data" / "stub-packages.json").read_bytes()
     with zipfile.ZipFile(distributions / f"mpstubs-{__version__}-py3-none-any.whl") as wheel:
         names = wheel.namelist()
         assert {name for name in names if name.startswith("mpstubs/")} == {
@@ -76,6 +107,7 @@ def test_distribution_contents_and_metadata(distributions: Path):
         }
         assert all(name.startswith(("mpstubs/", f"mpstubs-{__version__}.dist-info/")) for name in names)
         assert any(name.endswith("/licenses/LICENSE.md") for name in names)
+        assert wheel.read("mpstubs/data/stub-packages.json") == repo_metadata
         metadata = Parser().parsestr(wheel.read(f"mpstubs-{__version__}.dist-info/METADATA").decode())
         assert metadata["Name"] == "mpstubs"
         assert metadata["Version"] == __version__
@@ -93,12 +125,16 @@ def test_distribution_contents_and_metadata(distributions: Path):
             "src/mpstubs/__main__.py",
             "src/mpstubs/cli.py",
             "src/mpstubs/data/pyproject.toml",
-            "src/mpstubs/data/stub-packages.json",
+            "data/stub-packages.json",
+            "hatch_build.py",
             "pyproject.toml",
             "README.md",
             "LICENSE.md",
             "PKG-INFO",
         }
+        source = sdist.extractfile(f"mpstubs-{__version__}/data/stub-packages.json")
+        assert source is not None
+        assert source.read() == repo_metadata
 
 
 @pytest.mark.parametrize("suffix", ["-py3-none-any.whl", ".tar.gz"])

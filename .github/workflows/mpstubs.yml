@@ -39,7 +39,7 @@ jobs:
       - name: Install tool and development dependencies
         run: uv sync --project tools/mpstubs --python python
       - name: Lint
-        run: uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tools/mpstubs/refresh_resources.py tools/mpstubs/tests
+        run: uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tools/mpstubs/hatch_build.py tools/mpstubs/refresh_resources.py tools/mpstubs/tests
       - name: Type check
         run: uv run --project tools/mpstubs pyright --project tools/mpstubs
       - name: Regression tests

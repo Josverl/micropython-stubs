@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import socket
 import subprocess
@@ -109,14 +110,25 @@ def test_project_folder_prompt_cancel_stops_setup(monkeypatch):
         mod.prompt_for_path("Project folder :", default=".", only_directories=True)
 
 
-@pytest.mark.parametrize(
-    ("name", "source"),
-    [("stub-packages.json", "data/stub-packages.json"), ("pyproject.toml", "examples/src/pyproject.toml")],
-)
-def test_bundled_resources_match_repository_sources(name: str, source: str):
+def test_bundled_template_matches_repository_source():
     repo_root = Path(__file__).resolve().parents[3]
-    bundled = files("mpstubs").joinpath("data").joinpath(name)
-    assert bundled.read_bytes() == (repo_root / source).read_bytes(), "Run tools/mpstubs/refresh_resources.py"
+    bundled = files("mpstubs").joinpath("data").joinpath("pyproject.toml")
+    assert bundled.read_bytes() == (repo_root / "examples/src/pyproject.toml").read_bytes(), "Run tools/mpstubs/refresh_resources.py"
+
+
+def test_editable_install_reads_repository_metadata():
+    mod = _load_setup_script_module()
+    repo_root = Path(__file__).resolve().parents[3]
+    source = json.loads((repo_root / "data/stub-packages.json").read_text(encoding="utf-8"))
+    assert [package.package for package in mod._load_stub_packages()] == [row[0] for row in source["packages"] if len(row) >= 4]
+
+
+def test_missing_installed_metadata_is_reported(monkeypatch, tmp_path: Path):
+    mod = _load_setup_script_module()
+    monkeypatch.setattr(mod, "__file__", str(tmp_path / "site-packages" / "mpstubs" / "cli.py"))
+    monkeypatch.setattr(mod, "files", lambda package: tmp_path)
+    with pytest.raises(FileNotFoundError):
+        mod._load_stub_packages()
 
 
 @pytest.mark.parametrize("source_location", ["src", "application", "."])
