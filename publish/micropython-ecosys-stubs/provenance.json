@@ -1,0 +1,62 @@
+{
+  "manifest": "# Type stubs for all packages in micropython-lib/python-ecosys, excluding bundles.\nrequire(\"aiohttp\")\nrequire(\"cbor2\")\nrequire(\"iperf3\")\nrequire(\"pyjwt\")\nrequire(\"requests\")\n",
+  "micropython": "a39e77f08d1daf13658ccae99b763003a8218bdf",
+  "micropython-lib": "90028be0829c6e988b5e239b28f39fb91b6b20e2",
+  "stubber": "1.28.6",
+  "files": [
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/aiohttp/aiohttp/__init__.py",
+      "target": "aiohttp/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/aiohttp/aiohttp/aiohttp_ws.py",
+      "target": "aiohttp/aiohttp_ws.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/cbor2/cbor2/__init__.py",
+      "target": "cbor2/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/cbor2/cbor2/_decoder.py",
+      "target": "cbor2/_decoder.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/cbor2/cbor2/_encoder.py",
+      "target": "cbor2/_encoder.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hmac/hmac.py",
+      "target": "hmac.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/iperf3/iperf3.py",
+      "target": "iperf3.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/pyjwt/jwt.py",
+      "target": "jwt.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/requests/requests/__init__.py",
+      "target": "requests/__init__.py"
+    }
+  ],
+  "enrichment": [
+    {
+      "source": "/home/jos/mypython/micropython-stubs/reference/micropython",
+      "matches": 0,
+      "enriched": 0,
+      "unmatched": [
+        "aiohttp/__init__.pyi",
+        "aiohttp/aiohttp_ws.pyi",
+        "cbor2/__init__.pyi",
+        "cbor2/_decoder.pyi",
+        "cbor2/_encoder.pyi",
+        "hmac.pyi",
+        "iperf3.pyi",
+        "jwt.pyi",
+        "requests/__init__.pyi"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,329 @@
+{
+  "manifest": "# Extra stubs from micropython-lib/python-stdlib.\n# Commented requirements are already provided by micropython-stdlib-stubs.\n# Dependencies of active requirements may still pull these modules in.\n\n# require(\"__future__\")\n# require(\"abc\")\nrequire(\"argparse\")\nrequire(\"base64\")\nrequire(\"binascii\")\nrequire(\"bisect\")\nrequire(\"cmd\")\n# require(\"collections\")\nrequire(\"collections-defaultdict\")\nrequire(\"colorsys\")\nrequire(\"contextlib\")\nrequire(\"copy\")\nrequire(\"curses.ascii\")\nrequire(\"datetime\")\nrequire(\"errno\")\nrequire(\"fnmatch\")\nrequire(\"functools\")\nrequire(\"gzip\")\nrequire(\"hashlib\")\nrequire(\"hashlib-core\")\nrequire(\"hashlib-sha224\")\nrequire(\"hashlib-sha256\")\nrequire(\"hashlib-sha384\")\nrequire(\"hashlib-sha512\")\nrequire(\"heapq\")\nrequire(\"hmac\")\nrequire(\"html\")\nrequire(\"inspect\")\n# require(\"io\")\nrequire(\"itertools\")\nrequire(\"keyword\")\nrequire(\"locale\")\nrequire(\"logging\")\nrequire(\"operator\")\n# require(\"os\")\nrequire(\"os-path\")\nrequire(\"pathlib\")\nrequire(\"pickle\")\nrequire(\"pkg_resources\")\nrequire(\"pkgutil\")\nrequire(\"pprint\")\nrequire(\"quopri\")\nrequire(\"random\")\nrequire(\"shutil\")\n# require(\"ssl\")\nrequire(\"stat\")\nrequire(\"string\")\n# require(\"struct\")\nrequire(\"tarfile\")\nrequire(\"tarfile-write\")\nrequire(\"tempfile\")\nrequire(\"textwrap\")\nrequire(\"threading\")\nrequire(\"time\")\nrequire(\"traceback\")\n# require(\"types\")\nrequire(\"unittest\")\nrequire(\"unittest-discover\")\nrequire(\"uu\")\nrequire(\"uuid\")\nrequire(\"venv\")\nrequire(\"warnings\")\nrequire(\"zipfile\")\nrequire(\"zlib\")\n",
+  "micropython": "a39e77f08d1daf13658ccae99b763003a8218bdf",
+  "micropython-lib": "90028be0829c6e988b5e239b28f39fb91b6b20e2",
+  "stubber": "1.28.6",
+  "files": [
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/argparse/argparse.py",
+      "target": "argparse.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/base64/base64.py",
+      "target": "base64.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/binascii/binascii.py",
+      "target": "binascii.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/bisect/bisect.py",
+      "target": "bisect.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/cmd/cmd.py",
+      "target": "cmd.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/collections/collections/__init__.py",
+      "target": "collections/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/collections-defaultdict/collections/defaultdict.py",
+      "target": "collections/defaultdict.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/colorsys/colorsys.py",
+      "target": "colorsys.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/contextlib/contextlib.py",
+      "target": "contextlib.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/copy/copy.py",
+      "target": "copy.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/curses.ascii/curses/ascii.py",
+      "target": "curses/ascii.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/datetime/datetime.py",
+      "target": "datetime.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/errno/errno.py",
+      "target": "errno.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/fnmatch/fnmatch.py",
+      "target": "fnmatch.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/functools/functools.py",
+      "target": "functools.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/gzip/gzip.py",
+      "target": "gzip.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hashlib-core/hashlib/__init__.py",
+      "target": "hashlib/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hashlib-core/hashlib/_sha.py",
+      "target": "hashlib/_sha.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hashlib-sha224/hashlib/_sha224.py",
+      "target": "hashlib/_sha224.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hashlib-sha256/hashlib/_sha256.py",
+      "target": "hashlib/_sha256.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hashlib-sha384/hashlib/_sha384.py",
+      "target": "hashlib/_sha384.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hashlib-sha512/hashlib/_sha512.py",
+      "target": "hashlib/_sha512.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/heapq/heapq.py",
+      "target": "heapq.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/hmac/hmac.py",
+      "target": "hmac.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/html/html/__init__.py",
+      "target": "html/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/inspect/inspect.py",
+      "target": "inspect.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/itertools/itertools.py",
+      "target": "itertools.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/keyword/keyword.py",
+      "target": "keyword.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/locale/locale.py",
+      "target": "locale.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/logging/logging.py",
+      "target": "logging.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/mip/mip/__init__.py",
+      "target": "mip/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/mip-cmdline/mip/__main__.py",
+      "target": "mip/__main__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/operator/operator.py",
+      "target": "operator.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/os/os/__init__.py",
+      "target": "os/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/os-path/os/path.py",
+      "target": "os/path.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/pathlib/pathlib.py",
+      "target": "pathlib.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/pickle/pickle.py",
+      "target": "pickle.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/pkg_resources/pkg_resources.py",
+      "target": "pkg_resources.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/pkgutil/pkgutil.py",
+      "target": "pkgutil.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/pprint/pprint.py",
+      "target": "pprint.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/quopri/quopri.py",
+      "target": "quopri.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/random/random.py",
+      "target": "random.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/requests/requests/__init__.py",
+      "target": "requests/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/shutil/shutil.py",
+      "target": "shutil.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/stat/stat.py",
+      "target": "stat.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/string/string/__init__.py",
+      "target": "string/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/string/string/templatelib.py",
+      "target": "string/templatelib.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/tarfile/tarfile/__init__.py",
+      "target": "tarfile/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/tarfile-write/tarfile/write.py",
+      "target": "tarfile/write.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/tempfile/tempfile.py",
+      "target": "tempfile.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/textwrap/textwrap.py",
+      "target": "textwrap.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/threading/threading.py",
+      "target": "threading.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/time/time.py",
+      "target": "time.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/traceback/traceback.py",
+      "target": "traceback.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/types/types.py",
+      "target": "types.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/ucontextlib/ucontextlib.py",
+      "target": "ucontextlib.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/unittest/unittest/__init__.py",
+      "target": "unittest/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/unittest-discover/unittest/__main__.py",
+      "target": "unittest/__main__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/uu/uu.py",
+      "target": "uu.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/uuid/uuid.py",
+      "target": "uuid.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/venv/venv/__main__.py",
+      "target": "venv/__main__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/warnings/warnings.py",
+      "target": "warnings.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/zipfile/zipfile.py",
+      "target": "zipfile.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/zlib/zlib.py",
+      "target": "zlib.py"
+    }
+  ],
+  "enrichment": [
+    {
+      "source": "/home/jos/mypython/micropython-stubs/reference/micropython",
+      "matches": 10,
+      "enriched": 10,
+      "unmatched": [
+        "argparse.pyi",
+        "base64.pyi",
+        "bisect.pyi",
+        "cmd.pyi",
+        "collections/defaultdict.pyi",
+        "colorsys.pyi",
+        "contextlib.pyi",
+        "copy.pyi",
+        "curses/__init__.pyi",
+        "curses/ascii.pyi",
+        "datetime.pyi",
+        "fnmatch.pyi",
+        "functools.pyi",
+        "hashlib/_sha.pyi",
+        "hashlib/_sha224.pyi",
+        "hashlib/_sha256.pyi",
+        "hashlib/_sha384.pyi",
+        "hashlib/_sha512.pyi",
+        "hmac.pyi",
+        "html/__init__.pyi",
+        "inspect.pyi",
+        "itertools.pyi",
+        "keyword.pyi",
+        "locale.pyi",
+        "logging.pyi",
+        "mip/__init__.pyi",
+        "mip/__main__.pyi",
+        "operator.pyi",
+        "os/path.pyi",
+        "pathlib.pyi",
+        "pickle.pyi",
+        "pkg_resources.pyi",
+        "pkgutil.pyi",
+        "pprint.pyi",
+        "quopri.pyi",
+        "requests/__init__.pyi",
+        "shutil.pyi",
+        "stat.pyi",
+        "string/__init__.pyi",
+        "string/templatelib.pyi",
+        "tarfile/__init__.pyi",
+        "tarfile/write.pyi",
+        "tempfile.pyi",
+        "textwrap.pyi",
+        "threading.pyi",
+        "traceback.pyi",
+        "types.pyi",
+        "ucontextlib.pyi",
+        "unittest/__init__.pyi",
+        "unittest/__main__.pyi",
+        "uu.pyi",
+        "uuid.pyi",
+        "venv/__init__.pyi",
+        "venv/__main__.pyi",
+        "warnings.pyi",
+        "zipfile.pyi"
+      ]
+    }
+  ]
+}

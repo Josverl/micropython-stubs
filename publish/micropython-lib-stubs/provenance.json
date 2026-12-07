@@ -1,16 +1,236 @@
 {
-  "manifest": "require(\"aiorepl\")\nrequire(\"logging\")\nrequire(\"usb-device\")\nrequire(\"usb-device-cdc\")\n",
+  "manifest": "# Type stubs for all packages in micropython-lib/micropython, excluding bundles.\nrequire(\"aioespnow\")\nrequire(\"aiorepl\")\nrequire(\"espflash\")\nrequire(\"mip\")\nrequire(\"mip-cmdline\")\nrequire(\"senml\")\nrequire(\"uaiohttpclient\")\nrequire(\"ucontextlib\")\nrequire(\"udnspkt\")\nrequire(\"umqtt.robust\")\nrequire(\"umqtt.simple\")\nrequire(\"upysh\")\nrequire(\"urequests\")\nrequire(\"urllib.urequest\")\nrequire(\"utop\")\nrequire(\"xmltok\")\n\n# Bluetooth\nrequire(\"aioble\")\nrequire(\"aioble-central\")\nrequire(\"aioble-client\")\nrequire(\"aioble-core\")\nrequire(\"aioble-l2cap\")\nrequire(\"aioble-peripheral\")\nrequire(\"aioble-security\")\nrequire(\"aioble-server\")\n\n# Drivers\nrequire(\"onewire\")\nrequire(\"wm8960\")\nrequire(\"lcd160cr\")\nrequire(\"ssd1306\")\nrequire(\"bmi270\")\nrequire(\"bmm150\")\nrequire(\"lsm6dsox\")\nrequire(\"lsm9ds1\")\nrequire(\"neopixel\")\nrequire(\"nrf24l01\")\nrequire(\"dht\")\nrequire(\"ds18x20\")\nrequire(\"hs3003\")\nrequire(\"hts221\")\nrequire(\"lps22h\")\nrequire(\"mhz19\")\nrequire(\"sdcard\")\n\n# LoRa\nrequire(\"lora\")\nrequire(\"lora-async\")\nrequire(\"lora-stm32wl5\")\nrequire(\"lora-sx126x\")\nrequire(\"lora-sx127x\")\nrequire(\"lora-sync\")\n\n# Network\nrequire(\"ntptime\")\nrequire(\"webrepl\")\n\n# USB\nrequire(\"usb-device\")\nrequire(\"usb-device-cdc\")\nrequire(\"usb-device-hid\")\nrequire(\"usb-device-keyboard\")\nrequire(\"usb-device-midi\")\nrequire(\"usb-device-mouse\")\n",
   "micropython": "a39e77f08d1daf13658ccae99b763003a8218bdf",
   "micropython-lib": "90028be0829c6e988b5e239b28f39fb91b6b20e2",
   "stubber": "1.28.6",
   "files": [
     {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/__init__.py",
+      "target": "aioble/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/central.py",
+      "target": "aioble/central.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/client.py",
+      "target": "aioble/client.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/core.py",
+      "target": "aioble/core.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/device.py",
+      "target": "aioble/device.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/l2cap.py",
+      "target": "aioble/l2cap.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/peripheral.py",
+      "target": "aioble/peripheral.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/security.py",
+      "target": "aioble/security.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/bluetooth/aioble/aioble/server.py",
+      "target": "aioble/server.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/aioespnow/aioespnow.py",
+      "target": "aioespnow.py"
+    },
+    {
       "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/aiorepl/aiorepl.py",
       "target": "aiorepl.py"
     },
     {
-      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/logging/logging.py",
-      "target": "logging.py"
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/argparse/argparse.py",
+      "target": "argparse.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/imu/bmi270/bmi270.py",
+      "target": "bmi270.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/imu/bmm150/bmm150.py",
+      "target": "bmm150.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/cbor2/cbor2/__init__.py",
+      "target": "cbor2/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/cbor2/cbor2/_decoder.py",
+      "target": "cbor2/_decoder.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/cbor2/cbor2/_encoder.py",
+      "target": "cbor2/_encoder.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/sensor/dht/dht.py",
+      "target": "dht.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/sensor/ds18x20/ds18x20.py",
+      "target": "ds18x20.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/espflash/espflash.py",
+      "target": "espflash.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/sensor/hs3003/hs3003.py",
+      "target": "hs3003.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/sensor/hts221/hts221.py",
+      "target": "hts221.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/display/lcd160cr/lcd160cr.py",
+      "target": "lcd160cr.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/lora/lora/lora/__init__.py",
+      "target": "lora/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/lora/lora-async/lora/async_modem.py",
+      "target": "lora/async_modem.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/lora/lora/lora/modem.py",
+      "target": "lora/modem.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/lora/lora-stm32wl5/lora/stm32wl5.py",
+      "target": "lora/stm32wl5.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/lora/lora-sx126x/lora/sx126x.py",
+      "target": "lora/sx126x.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/lora/lora-sx127x/lora/sx127x.py",
+      "target": "lora/sx127x.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/lora/lora-sync/lora/sync_modem.py",
+      "target": "lora/sync_modem.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/sensor/lps22h/lps22h.py",
+      "target": "lps22h.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/imu/lsm6dsox/lsm6dsox.py",
+      "target": "lsm6dsox.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/imu/lsm9ds1/lsm9ds1.py",
+      "target": "lsm9ds1.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/sensor/mhz19/mhz19.py",
+      "target": "mhz19.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/mip/mip/__init__.py",
+      "target": "mip/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/mip-cmdline/mip/__main__.py",
+      "target": "mip/__main__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/led/neopixel/neopixel.py",
+      "target": "neopixel.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/radio/nrf24l01/nrf24l01.py",
+      "target": "nrf24l01.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/net/ntptime/ntptime.py",
+      "target": "ntptime.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/bus/onewire/onewire.py",
+      "target": "onewire.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-ecosys/requests/requests/__init__.py",
+      "target": "requests/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/storage/sdcard/sdcard.py",
+      "target": "sdcard.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/senml/senml/__init__.py",
+      "target": "senml/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/senml/senml/senml_base.py",
+      "target": "senml/senml_base.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/senml/senml/senml_pack.py",
+      "target": "senml/senml_pack.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/senml/senml/senml_record.py",
+      "target": "senml/senml_record.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/senml/senml/senml_unit.py",
+      "target": "senml/senml_unit.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/display/ssd1306/ssd1306.py",
+      "target": "ssd1306.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/ssl/ssl.py",
+      "target": "ssl.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/uaiohttpclient/uaiohttpclient.py",
+      "target": "uaiohttpclient.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/ucontextlib/ucontextlib.py",
+      "target": "ucontextlib.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/udnspkt/udnspkt.py",
+      "target": "udnspkt.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/umqtt.robust/umqtt/robust.py",
+      "target": "umqtt/robust.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/umqtt.simple/umqtt/simple.py",
+      "target": "umqtt/simple.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/upysh/upysh.py",
+      "target": "upysh.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/urequests/urequests.py",
+      "target": "urequests.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/urllib.urequest/urllib/urequest.py",
+      "target": "urllib/urequest.py"
     },
     {
       "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/usb/usb-device/usb/device/__init__.py",
@@ -23,20 +243,116 @@
     {
       "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/usb/usb-device/usb/device/core.py",
       "target": "usb/device/core.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/usb/usb-device-hid/usb/device/hid.py",
+      "target": "usb/device/hid.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/usb/usb-device-keyboard/usb/device/keyboard.py",
+      "target": "usb/device/keyboard.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/usb/usb-device-midi/usb/device/midi.py",
+      "target": "usb/device/midi.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/usb/usb-device-mouse/usb/device/mouse.py",
+      "target": "usb/device/mouse.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/utop/utop.py",
+      "target": "utop.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/net/webrepl/webrepl.py",
+      "target": "webrepl.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/net/webrepl/webrepl_setup.py",
+      "target": "webrepl_setup.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/drivers/codec/wm8960/wm8960.py",
+      "target": "wm8960.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/micropython/xmltok/xmltok.py",
+      "target": "xmltok.py"
     }
   ],
   "enrichment": [
     {
       "source": "/home/jos/mypython/micropython-stubs/reference/micropython",
-      "matches": 0,
-      "enriched": 0,
+      "matches": 6,
+      "enriched": 6,
       "unmatched": [
+        "aioble/__init__.pyi",
+        "aioble/central.pyi",
+        "aioble/client.pyi",
+        "aioble/core.pyi",
+        "aioble/device.pyi",
+        "aioble/l2cap.pyi",
+        "aioble/peripheral.pyi",
+        "aioble/security.pyi",
+        "aioble/server.pyi",
         "aiorepl.pyi",
-        "logging.pyi",
+        "argparse.pyi",
+        "bmi270.pyi",
+        "bmm150.pyi",
+        "cbor2/__init__.pyi",
+        "cbor2/_decoder.pyi",
+        "cbor2/_encoder.pyi",
+        "dht.pyi",
+        "ds18x20.pyi",
+        "espflash.pyi",
+        "hs3003.pyi",
+        "hts221.pyi",
+        "lora/__init__.pyi",
+        "lora/async_modem.pyi",
+        "lora/modem.pyi",
+        "lora/stm32wl5.pyi",
+        "lora/sx126x.pyi",
+        "lora/sx127x.pyi",
+        "lora/sync_modem.pyi",
+        "lps22h.pyi",
+        "lsm6dsox.pyi",
+        "lsm9ds1.pyi",
+        "mhz19.pyi",
+        "mip/__init__.pyi",
+        "mip/__main__.pyi",
+        "nrf24l01.pyi",
+        "ntptime.pyi",
+        "requests/__init__.pyi",
+        "sdcard.pyi",
+        "senml/__init__.pyi",
+        "senml/senml_base.pyi",
+        "senml/senml_pack.pyi",
+        "senml/senml_record.pyi",
+        "senml/senml_unit.pyi",
+        "ssd1306.pyi",
+        "uaiohttpclient.pyi",
+        "ucontextlib.pyi",
+        "udnspkt.pyi",
+        "umqtt/__init__.pyi",
+        "umqtt/robust.pyi",
+        "umqtt/simple.pyi",
+        "upysh.pyi",
+        "urequests.pyi",
+        "urllib/__init__.pyi",
+        "urllib/urequest.pyi",
         "usb/__init__.pyi",
         "usb/device/__init__.pyi",
         "usb/device/cdc.pyi",
-        "usb/device/core.pyi"
+        "usb/device/core.pyi",
+        "usb/device/hid.pyi",
+        "usb/device/keyboard.pyi",
+        "usb/device/midi.pyi",
+        "usb/device/mouse.pyi",
+        "utop.pyi",
+        "webrepl.pyi",
+        "webrepl_setup.pyi",
+        "xmltok.pyi"
       ]
     }
   ]

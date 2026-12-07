@@ -1,0 +1,66 @@
+"""
+Module: 'curses.ascii' from micropython-lib
+
+location: python-stdlib/curses.ascii/curses/ascii.py
+"""
+
+from _typeshed import Incomplete
+
+NUL: int
+SOH: int
+STX: int
+ETX: int
+EOT: int
+ENQ: int
+ACK: int
+BEL: int
+BS: int
+TAB: int
+HT: int
+LF: int
+NL: int
+VT: int
+FF: int
+CR: int
+SO: int
+SI: int
+DLE: int
+DC1: int
+DC2: int
+DC3: int
+DC4: int
+NAK: int
+SYN: int
+ETB: int
+CAN: int
+EM: int
+SUB: int
+ESC: int
+FS: int
+GS: int
+RS: int
+US: int
+SP: int
+DEL: int
+controlnames: Incomplete
+
+def _ctoi(c): ...
+def isalnum(c): ...
+def isalpha(c): ...
+def isascii(c): ...
+def isblank(c): ...
+def iscntrl(c): ...
+def isdigit(c): ...
+def isgraph(c): ...
+def islower(c): ...
+def isprint(c): ...
+def ispunct(c): ...
+def isspace(c): ...
+def isupper(c): ...
+def isxdigit(c): ...
+def isctrl(c): ...
+def ismeta(c): ...
+def ascii(c): ...
+def ctrl(c): ...
+def alt(c): ...
+def unctrl(c): ...
