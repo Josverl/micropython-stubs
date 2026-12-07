@@ -10,7 +10,8 @@ from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Button, Checkbox, Input, Label, ListItem, ListView, RichLog, Select, Static
+from textual.widgets import Button, Checkbox, Input, Label, ListItem, ListView, RichLog, Select, Static, Tree
+from textual.widgets.tree import TreeNode
 from textual.worker import Worker, WorkerState
 
 if TYPE_CHECKING:
@@ -71,6 +72,7 @@ class _DirectoryBrowser(ModalScreen[Optional[str]]):
             yield Label("Choose a project folder")
             yield Static(str(self.current), id="directory-current")
             yield Static("", id="directory-error")
+            yield Input(placeholder="Filter folders", id="directory-search")
             yield ListView(id="directories")
             with Horizontal(id="directory-buttons"):
                 yield Button("Use this folder (.)", variant="success", id="choose-directory")
@@ -78,6 +80,7 @@ class _DirectoryBrowser(ModalScreen[Optional[str]]):
 
     def on_mount(self) -> None:
         self._refresh()
+        self.query_one("#directory-search", Input).focus()
 
     def _refresh(self) -> None:
         self.query_one("#directory-current", Static).update(str(self.current))
@@ -86,8 +89,9 @@ class _DirectoryBrowser(ModalScreen[Optional[str]]):
         self._entries = [None]
         view.append(ListItem(Static("..", markup=False)))
         try:
+            query = self.query_one("#directory-search", Input).value.casefold().strip()
             folders = sorted(
-                (entry for entry in self.current.iterdir() if entry.is_dir()),
+                (entry for entry in self.current.iterdir() if entry.is_dir() and query in entry.name.casefold()),
                 key=lambda entry: entry.name.casefold(),
             )
         except OSError as exc:
@@ -111,7 +115,12 @@ class _DirectoryBrowser(ModalScreen[Optional[str]]):
             folder = self._entries[index]
             if folder is not None:
                 self.current = folder
+        self.query_one("#directory-search", Input).value = ""
         self._refresh()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        if event.input.id == "directory-search":
+            self._refresh()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "choose-directory":
@@ -160,19 +169,22 @@ class SetupApp(App[int]):
     """Interactive package and project configuration flow."""
 
     CSS = """
-    Screen {
+    Screen.setup-screen {
         layout: grid;
-        grid-size: 1 3;
-        grid-rows: 1fr 3 8;
+        grid-size: 1 4;
+        grid-rows: 1 1fr 3 8;
     }
+    #title { text-style: bold; text-align: center; }
     #workspace {
         height: 1fr;
         layout: grid;
         grid-size: 2 1;
-        grid-columns: 1fr 2fr;
+        grid-columns: 1fr 1fr;
     }
     #browser, #settings-scroll { height: 1fr; border: round $accent; padding: 0 1; }
     #settings-scroll { scrollbar-size: 1 1; }
+    #project-row { height: 3; }
+    #project-dir { width: 1fr; min-width: 1; }
     #packages { height: 1fr; }
     #checkers { height: auto; }
     #actions { height: 3; align-horizontal: right; }
@@ -225,11 +237,12 @@ class SetupApp(App[int]):
         self._refresh_defaults(str(args.project_dir), initial=True)
 
     def compose(self) -> ComposeResult:
+        yield Static("mpstubs", id="title")
         with Horizontal(id="workspace"):
             with Vertical(id="browser"):
-                yield Label("Ports and stub packages")
-                yield Input(placeholder="Search port or package", id="search")
-                yield ListView(id="packages")
+                yield Label("Ports and boards")
+                yield Input(placeholder="Search port, board or package", id="search")
+                yield Tree("Ports", id="packages")
             with VerticalScroll(id="settings-scroll"):
                 yield Label("Project folder")
                 with Horizontal(id="project-row"):
@@ -246,6 +259,8 @@ class SetupApp(App[int]):
                 with Vertical(id="checkers"):
                     for checker in self._template_checkers:
                         yield Checkbox(checker, value=checker in self._checker_defaults, id=f"checker-{checker}")
+                yield Label("Selected package")
+                yield Static(self._package or "None", id="selected-package")
                 yield Label("Selected package version")
                 yield Select(
                     [(version, version) for version in self._version_choices] or [("No version available", "")],
@@ -270,6 +285,7 @@ class SetupApp(App[int]):
 
     def on_mount(self) -> None:
         self._ui_ready = True
+        self.screen.add_class("setup-screen")
         self._render_packages()
         self._sync_controls()
         self._adapt_layout(self.size.width, self.size.height)
@@ -293,10 +309,10 @@ class SetupApp(App[int]):
         else:
             workspace.styles.grid_size_columns = 2
             workspace.styles.grid_size_rows = 1
-            workspace.styles.grid_columns = "1fr 2fr"
+            workspace.styles.grid_columns = "1fr 1fr"
             workspace.styles.grid_rows = "1fr"
         output_height = 5 if height < 28 else 8
-        self.screen.styles.grid_rows = f"1fr 3 {output_height}"
+        self.screen.styles.grid_rows = f"1 1fr 3 {output_height}"
         self.query_one("#output-panel", Vertical).styles.height = output_height
 
     def _available_package_names(self) -> list[str]:
@@ -374,7 +390,7 @@ class SetupApp(App[int]):
         self.query_one("#source-location", Select).disabled = self._busy
         self.query_one("#version", Select).disabled = self._busy or self._version_locked
         self.query_one("#gitignore-mode", Select).disabled = self._busy or self._gitignore_locked
-        self.query_one("#packages", ListView).disabled = self._busy or self._package_locked
+        self.query_one("#packages", Tree).disabled = self._busy or self._package_locked
         self.query_one("#search", Input).disabled = self._busy
         self.query_one("#apply", Button).disabled = self._busy
         for checker in self._template_checkers:
@@ -397,6 +413,7 @@ class SetupApp(App[int]):
         self._sync_controls()
 
     def _refresh_version_widget(self) -> None:
+        self.query_one("#selected-package", Static).update(self._package or "None")
         widget = self.query_one("#version", Select)
         options = [(version, version) for version in self._version_choices] or [("No version available", "")]
         widget.set_options(options)
@@ -406,22 +423,45 @@ class SetupApp(App[int]):
         if not self.is_mounted:
             return
         query = self.query_one("#search", Input).value.casefold().strip()
-        view = self.query_one("#packages", ListView)
-        view.clear()
-        selected_index = None
-        matching = []
-        for name in self._package_names:
-            records = [pkg for pkg in self.packages if pkg.package.lower() == name.lower()]
-            ports = ", ".join(sorted({pkg.port for pkg in records}))
-            boards = ", ".join(sorted({pkg.board for pkg in records if pkg.board}))
-            label = f"{ports} / {boards} / {name}".strip(" /")
-            if query and query not in label.casefold():
+        tree = self.query_one("#packages", Tree)
+        tree.clear()
+        tree.show_root = False
+        tree.root.expand()
+        candidates = self.packages
+        if self.args.version:
+            candidates = self._cli.filter_packages_by_version(candidates, self.args.version)
+        grouped: dict[str, dict[str, list[StubPackage]]] = {}
+        for package in candidates:
+            grouped.setdefault(package.port, {}).setdefault(package.package, []).append(package)
+
+        first_match: TreeNode[str] | None = None
+        selected: TreeNode[str] | None = None
+        for port in sorted(grouped, key=str.casefold):
+            entries = []
+            for name in sorted(grouped[port], key=self._cli.package_sort_key):
+                records = grouped[port][name]
+                matching_boards = [record for record in records if query and query in record.board.casefold()]
+                if query and query not in port.casefold() and query not in name.casefold() and not matching_boards:
+                    continue
+                record = max(matching_boards or records, key=lambda item: self._cli._version_key(item.version))
+                entries.append((name, record.board or "default"))
+            if not entries:
                 continue
-            matching.append(name)
-            if name.lower() == self._package.lower():
-                selected_index = len(matching) - 1
-            view.append(ListItem(Static(label, markup=False)))
-        view.index = selected_index if matching else None
+            branch = tree.root.add(port, expand=bool(query))
+            for name, board in entries:
+                leaf = branch.add_leaf(f"{board} / {name}", data=name)
+                if first_match is None:
+                    first_match = leaf
+                if name.lower() == self._package.lower():
+                    selected = leaf
+        if query:
+            target = selected or first_match
+
+            def focus_match() -> None:
+                if target is not None and target.parent is not None and target.parent.parent is tree.root:
+                    tree.move_cursor(target)
+
+            tree.call_after_refresh(focus_match)
 
     def _write_output(self, message: str) -> None:
         if not self._ui_ready:
@@ -435,26 +475,12 @@ class SetupApp(App[int]):
         elif event.input.id == "project-dir":
             self._refresh_defaults(event.value)
 
-    def on_list_view_selected(self, event: ListView.Selected) -> None:
-        if event.list_view.id != "packages" or self._package_locked or self._busy:
+    def on_tree_node_selected(self, event: Tree.NodeSelected[str]) -> None:
+        if event.node.tree.id != "packages" or self._package_locked or self._busy or event.node.data is None:
             return
-        filtered = [
-            name
-            for name in self._package_names
-            if not self.query_one("#search", Input).value.casefold().strip()
-            or self.query_one("#search", Input).value.casefold().strip() in self._package_display(name).casefold()
-        ]
-        if event.index is None or event.index >= len(filtered):
-            return
-        self._package = filtered[event.index]
+        self._package = event.node.data
         self._set_versions()
         self._refresh_version_widget()
-
-    def _package_display(self, name: str) -> str:
-        records = [pkg for pkg in self.packages if pkg.package.lower() == name.lower()]
-        ports = ", ".join(sorted({pkg.port for pkg in records}))
-        boards = ", ".join(sorted({pkg.board for pkg in records if pkg.board}))
-        return f"{ports} / {boards} / {name}".strip(" /")
 
     def on_select_changed(self, event: Select.Changed) -> None:
         if event.select.id == "version" and event.value is not Select.NULL and event.value:

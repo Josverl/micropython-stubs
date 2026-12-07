@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from textual.widgets import Checkbox, Input, ListView, RichLog, Select, Static
+from textual.widgets import Checkbox, Input, ListView, RichLog, Select, Static, Tree
 
 from mpstubs import cli, ui
 from mpstubs.ui import SetupApp, SetupRequest, _DirectoryBrowser, _GitignoreConfirmation
@@ -165,8 +165,8 @@ def test_preview_only_warning_appears_after_package_selection(tmp_path: Path):
         async with app.run_test() as pilot:
             app.query_one("#search", Input).value = "stm32"
             await pilot.pause()
-            app.query_one("#packages", ListView).focus()
-            await pilot.press("down", "enter")
+            app.query_one("#packages", Tree).focus()
+            await pilot.press("enter")
             await pilot.pause()
             assert app._package == PACKAGE_C
             assert any("no released versions" in message for message in messages)
@@ -274,10 +274,10 @@ def test_search_navigation_older_version_and_compact_layout(tmp_path: Path):
             await pilot.click("#search")
             await pilot.press("r", "p", "2")
             await pilot.pause()
-            view = app.query_one("#packages", ListView)
-            assert len(view.children) == 1
+            view = app.query_one("#packages", Tree)
+            assert len(view.root.children) == 1
             view.focus()
-            await pilot.press("down", "enter")
+            await pilot.press("enter")
             await pilot.pause()
             assert app._package == PACKAGE_A
             assert app._version == "1.28.0"
@@ -294,6 +294,87 @@ def test_search_navigation_older_version_and_compact_layout(tmp_path: Path):
             assert app._build_request().gitignore_mode == "always"
             app.query_one("#gitignore-mode", Select).value = "never"
             assert app._build_request().gitignore_mode == "never"
+
+    asyncio.run(exercise())
+
+
+def test_port_tree_search_and_keyboard_selection(tmp_path: Path):
+    packages = _packages() + [
+        cli.StubPackage("micropython-rp2-pico-w-stubs", "1.28.0", "rp2", "pico_w"),
+        cli.StubPackage("micropython-esp32-alternate-stubs", "1.28.0", "esp32", "generic"),
+    ]
+    app = SetupApp(packages, _args(tmp_path), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            assert str(app.query_one("#title", Static).content) == "mpstubs"
+            tree = app.query_one("#packages", Tree)
+            branches = tree.root.children
+            assert [str(branch.label) for branch in branches] == ["esp32", "rp2", "stm32"]
+            assert all(not branch.is_expanded for branch in branches)
+            assert app.query_one("#browser").region.width >= 55
+            project_row = app.query_one("#project-row")
+            assert project_row.region.height == 3
+            assert app.query_one("#source-location").region.y - project_row.region.bottom <= 2
+            tree.focus()
+            await pilot.press("down", "enter")
+            await pilot.pause()
+            assert branches[0].is_expanded
+            assert len(branches[0].children) == 2
+            assert branches[0].children[0].data != branches[0].children[1].data
+
+            search = app.query_one("#search", Input)
+            search.value = "PICO_W"
+            await pilot.pause()
+            assert len(tree.root.children) == 1
+            branch = tree.root.children[0]
+            assert str(branch.label) == "rp2"
+            assert branch.is_expanded and len(branch.children) == 1
+            assert app._package == ""
+            tree.focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app._package == "micropython-rp2-pico-w-stubs"
+            assert app._build_request().package_name == app._package
+            assert app._package in str(app.query_one("#selected-package", Static).content)
+
+            search.value = "ESP32"
+            await pilot.pause()
+            assert len(tree.root.children) == 1
+            assert tree.root.children[0].is_expanded
+            assert len(tree.root.children[0].children) == 2
+            search.value = "no-such-board"
+            await pilot.pause()
+            assert len(tree.root.children) == 0
+            assert app._package == "micropython-rp2-pico-w-stubs"
+            search.value = ""
+            await pilot.pause()
+            assert all(not branch.is_expanded for branch in tree.root.children)
+            assert app._package == "micropython-rp2-pico-w-stubs"
+
+    asyncio.run(exercise())
+
+
+def test_tree_search_finds_board_names_from_older_releases(tmp_path: Path):
+    packages = _packages() + [cli.StubPackage(PACKAGE_A, "1.26.0", "rp2", "old_pico")]
+    app = SetupApp(packages, _args(tmp_path), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test() as pilot:
+            search = app.query_one("#search", Input)
+            search.value = "OLD_PICO"
+            await pilot.pause()
+            tree = app.query_one("#packages", Tree)
+            assert len(tree.root.children) == 1
+            leaves = tree.root.children[0].children
+            assert len(leaves) == 1 and leaves[0].data == PACKAGE_A
+            assert "old_pico" in str(leaves[0].label)
+            tree.focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app._package == PACKAGE_A
+            assert app._version == "1.28.0"
 
     asyncio.run(exercise())
 
@@ -326,6 +407,33 @@ def test_directory_browser_navigation_and_current_folder(tmp_path: Path, monkeyp
             await pilot.click("#choose-directory")
             await pilot.pause()
             assert app.query_one("#project-dir", Input).value == "."
+
+    asyncio.run(exercise())
+
+
+def test_directory_browser_filters_folders_before_selecting(tmp_path: Path):
+    (tmp_path / "firmware").mkdir()
+    (tmp_path / "examples").mkdir()
+    app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 32)) as pilot:
+            await pilot.click("#browse")
+            await pilot.pause()
+            browser = app.screen
+            search = browser.query_one("#directory-search", Input)
+            assert search.has_focus
+            await pilot.press("f", "i", "r")
+            await pilot.pause()
+            assert len(browser.query_one("#directories", ListView).children) == 2
+            browser.query_one("#directories", ListView).focus()
+            await pilot.press("down", "down", "enter")
+            await pilot.pause()
+            assert browser.current == tmp_path / "firmware"
+            assert search.value == ""
+            await pilot.click("#choose-directory")
+            await pilot.pause()
+            assert app.query_one("#project-dir", Input).value == str(tmp_path / "firmware")
 
     asyncio.run(exercise())
 

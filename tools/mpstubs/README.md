@@ -27,20 +27,23 @@ pip install mpstubs
 Then run `mpstubs` (or `python -m mpstubs` in the environment where it is
 installed). Use `mpstubs --help` to see all options.
 
-The interactive terminal UI provides a searchable package browser, project and
-checker settings, version selection, and a setup output panel. It can update
+The interactive terminal UI provides a searchable port/board tree, project and
+checker settings, version selection, and a setup output panel. Ports start
+collapsed; searching a port, board, or package opens matching branches. Select
+a board entry to choose its package. It can update
 `pyproject.toml` and `.gitignore`, install stubs into `typings`, and generate a
 Ty-compatible stdlib typeshed when needed. Choose the project folder by typing
-its path or browsing directories; `.` means the current folder.
+its path or using Browse to filter and navigate directories; `.` means the
+current folder.
 Existing checker settings are preserved unless you pass `--force`.
 Select any of Pyright, mypy, Pyrefly, Ruff, Ty, and Zuban. Leave all checkboxes
 unchecked to skip checker configuration. Existing checker sections in the
 selected project's `pyproject.toml` are preselected; otherwise Pyright is
 selected initially.
 
-Use Tab and Shift+Tab to move between controls, arrow keys to navigate lists,
-Space to toggle checkboxes, and Enter to select or activate a control. Escape
-or Ctrl+C cancels.
+Use Tab and Shift+Tab to move between controls, arrow keys to navigate and
+expand or collapse the port tree, Space to toggle checkboxes, and Enter to
+select or activate a control. Escape or Ctrl+C cancels.
 
 Setup runs inside the UI and displays progress and errors. Cancelling during
 setup stops further work; changes already made are not rolled back.
