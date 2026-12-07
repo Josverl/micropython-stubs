@@ -21,6 +21,9 @@ from textual.worker import Worker, WorkerState
 if TYPE_CHECKING:
     from .cli import StubPackage
 
+_STDLIB_PACKAGE = "micropython-stdlib-stubs"
+_STDLIB_NOTE = "automatically included by all board stubs"
+
 
 class _OutputHighlighter(Highlighter):
     _path_start = r"(?:[a-zA-Z]:[\\/]|\\\\[^\\\s]+\\|/(?!/)|~[\\/]|\.{1,2}[\\/])"
@@ -292,7 +295,7 @@ class SetupApp(App[int]):
                     for checker in self._template_checkers:
                         yield _CheckerCheckbox(checker, value=checker in self._checker_defaults, id=f"checker-{checker}")
                 yield Label("Selected package")
-                yield Static(self._package or "None", id="selected-package")
+                yield Static(self._package_description(), id="selected-package")
                 yield Label("Selected package version")
                 yield Select(
                     [(version, version) for version in self._version_choices] or [("No version available", "")],
@@ -318,6 +321,7 @@ class SetupApp(App[int]):
     def on_mount(self) -> None:
         self._ui_ready = True
         self.screen.add_class("setup-screen")
+        self.watch(self.query_one("#packages", Tree), "hover_line", self._update_package_tooltip, init=False)
         self._render_packages()
         self._sync_controls()
         self._adapt_layout(self.size.width, self.size.height)
@@ -445,11 +449,16 @@ class SetupApp(App[int]):
         self._sync_controls()
 
     def _refresh_version_widget(self) -> None:
-        self.query_one("#selected-package", Static).update(self._package or "None")
+        self.query_one("#selected-package", Static).update(self._package_description())
         widget = self.query_one("#version", Select)
         options = [(version, version) for version in self._version_choices] or [("No version available", "")]
         widget.set_options(options)
         widget.value = self._version if self._version in self._version_choices else ""
+
+    def _package_description(self) -> str:
+        if self._package.casefold() == _STDLIB_PACKAGE:
+            return f"{self._package}\n{_STDLIB_NOTE}"
+        return self._package or "None"
 
     def _render_packages(self) -> None:
         if not self.is_mounted:
@@ -457,6 +466,8 @@ class SetupApp(App[int]):
         query = self.query_one("#search", Input).value.casefold().strip()
         tree = self.query_one("#packages", Tree)
         tree.clear()
+        tree.hover_line = -1
+        tree.tooltip = None
         tree.show_root = False
         tree.root.expand()
         candidates = self.packages
@@ -495,6 +506,11 @@ class SetupApp(App[int]):
                     tree.move_cursor(target)
 
             tree.call_after_refresh(focus_match)
+
+    def _update_package_tooltip(self, line: int) -> None:
+        tree = self.query_one("#packages", Tree)
+        node = tree.get_node_at_line(line) if line >= 0 else None
+        tree.tooltip = _STDLIB_NOTE if node is not None and node.data == _STDLIB_PACKAGE else None
 
     def _write_output(self, message: str) -> None:
         if not self._ui_ready:

@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from textual.widgets import Checkbox, Input, ListView, RichLog, Select, Static, Tree
+from textual.widgets import Checkbox, Input, ListView, RichLog, Select, Static, Tooltip, Tree
 
 from mpstubs import cli, ui
 from mpstubs.ui import SetupApp, SetupRequest, _DirectoryBrowser, _GitignoreConfirmation
@@ -574,9 +574,39 @@ def test_empty_port_libraries_are_last_searchable_and_selectable(tmp_path: Path)
             await pilot.press("enter")
             await pilot.pause()
             assert app._build_request().package_name == library.package
+            assert "automatically included by all board stubs" in str(app.query_one("#selected-package", Static).content)
             search.value = "stdlib"
             await pilot.pause()
             assert [str(branch.label) for branch in tree.root.children] == ["Libraries"]
+
+    asyncio.run(exercise())
+
+
+def test_stdlib_tree_tooltip_only_appears_for_stdlib(tmp_path: Path):
+    library = cli.StubPackage("micropython-stdlib-stubs", "1.28.0", "", "")
+    app = SetupApp(_packages() + [library], _args(tmp_path), lambda *_: None)
+    app.TOOLTIP_DELAY = 0.05
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30), tooltips=True) as pilot:
+            search = app.query_one("#search", Input)
+            search.value = "libraries"
+            await pilot.pause()
+            tree = app.query_one("#packages", Tree)
+            assert await pilot.hover(tree, offset=(8, 1))
+            await pilot.pause(0.1)
+            assert tree.tooltip == "automatically included by all board stubs"
+            assert app.screen.query_one(Tooltip).display
+            await pilot.hover(tree, offset=(3, 0))
+            await pilot.pause(0.1)
+            assert tree.tooltip is None
+            assert not app.screen.query_one(Tooltip).display
+            search.value = "rp2"
+            await pilot.pause()
+            await pilot.hover(tree, offset=(8, 1))
+            await pilot.pause(0.1)
+            assert tree.tooltip is None
+            assert not app.screen.query_one(Tooltip).display
 
     asyncio.run(exercise())
 
