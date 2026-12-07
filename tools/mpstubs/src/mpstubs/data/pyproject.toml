@@ -1,10 +1,12 @@
 # folder structure:
 # .
 # ├── pyproject.toml
-# └── src
-#   ├── main.py
-#   └── lib
-#     └── helper.py
+# ├── src
+# | ├── main.py
+# | └── lib
+# |   ├── foo.mpy
+# |   └── helper.py
+# └── typings
 
 # ###################################################################
 # pyright options:
