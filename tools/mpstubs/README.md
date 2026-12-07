@@ -30,7 +30,8 @@ installed). Use `mpstubs --help` to see all options.
 The interactive terminal UI provides a searchable port/board tree, project and
 checker settings, version selection, and a setup output panel. Ports start
 collapsed; searching a port, board, or package opens matching branches. Select
-a board entry to choose its package. It can update
+a board entry to choose its package. Packages without a port, such as the
+standard library stubs, appear under Libraries at the bottom. It can update
 `pyproject.toml` and `.gitignore`, install stubs into `typings`, and generate a
 Ty-compatible stdlib typeshed when needed. Choose the project folder by typing
 its path or using Browse to filter and navigate directories; `.` means the

@@ -555,6 +555,32 @@ def test_tree_search_finds_board_names_from_older_releases(tmp_path: Path):
     asyncio.run(exercise())
 
 
+def test_empty_port_libraries_are_last_searchable_and_selectable(tmp_path: Path):
+    library = cli.StubPackage("micropython-stdlib-stubs", "1.28.0", "", "")
+    app = SetupApp(_packages() + [library], _args(tmp_path), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            tree = app.query_one("#packages", Tree)
+            assert [str(branch.label) for branch in tree.root.children] == ["esp32", "rp2", "stm32", "Libraries"]
+            assert not tree.root.children[-1].is_expanded
+            search = app.query_one("#search", Input)
+            search.value = "libraries"
+            await pilot.pause()
+            assert [str(branch.label) for branch in tree.root.children] == ["Libraries"]
+            assert tree.root.children[0].is_expanded
+            tree.focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app._build_request().package_name == library.package
+            search.value = "stdlib"
+            await pilot.pause()
+            assert [str(branch.label) for branch in tree.root.children] == ["Libraries"]
+
+    asyncio.run(exercise())
+
+
 def test_directory_browser_navigation_and_current_folder(tmp_path: Path, monkeypatch):
     (tmp_path / "firmware").mkdir()
     monkeypatch.chdir(tmp_path)

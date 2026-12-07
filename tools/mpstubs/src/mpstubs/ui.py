@@ -468,18 +468,19 @@ class SetupApp(App[int]):
 
         first_match: TreeNode[str] | None = None
         selected: TreeNode[str] | None = None
-        for port in sorted(grouped, key=str.casefold):
+        for port in sorted(grouped, key=lambda value: (not bool(value), value.casefold())):
+            port_label = port or "Libraries"
             entries = []
             for name in sorted(grouped[port], key=self._cli.package_sort_key):
                 records = grouped[port][name]
                 matching_boards = [record for record in records if query and query in record.board.casefold()]
-                if query and query not in port.casefold() and query not in name.casefold() and not matching_boards:
+                if query and query not in port_label.casefold() and query not in name.casefold() and not matching_boards:
                     continue
                 record = max(matching_boards or records, key=lambda item: self._cli._version_key(item.version))
                 entries.append((name, record.board or "default"))
             if not entries:
                 continue
-            branch = tree.root.add(port, expand=bool(query))
+            branch = tree.root.add(port_label, expand=bool(query))
             for name, board in entries:
                 leaf = branch.add_leaf(f"{board} / {name}", data=name)
                 if first_match is None:
