@@ -102,6 +102,7 @@ def test_distribution_contents_and_metadata(distributions: Path):
             "mpstubs/__init__.py",
             "mpstubs/__main__.py",
             "mpstubs/cli.py",
+            "mpstubs/ui.py",
             "mpstubs/data/pyproject.toml",
             "mpstubs/data/stub-packages.json",
         }
@@ -113,7 +114,7 @@ def test_distribution_contents_and_metadata(distributions: Path):
         assert metadata["Version"] == __version__
         assert metadata["Requires-Python"] == ">=3.9"
         assert {Requirement(value) for value in metadata.get_all("Requires-Dist", [])} == {
-            Requirement("questionary"),
+            Requirement("textual>=8.2,<9"),
             Requirement("tomli; python_version < '3.11'"),
         }
 
@@ -124,6 +125,7 @@ def test_distribution_contents_and_metadata(distributions: Path):
             "src/mpstubs/__init__.py",
             "src/mpstubs/__main__.py",
             "src/mpstubs/cli.py",
+            "src/mpstubs/ui.py",
             "src/mpstubs/data/pyproject.toml",
             "data/stub-packages.json",
             "hatch_build.py",

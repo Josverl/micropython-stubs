@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
 ]
-dependencies = ["questionary", "tomli; python_version < '3.11'"]
+dependencies = ["textual>=8.2,<9", "tomli; python_version < '3.11'"]
 
 [project.urls]
 Homepage = "https://github.com/Josverl/micropython-stubs"
