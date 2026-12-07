@@ -30,6 +30,9 @@ Stubs are like cheat sheets for your code. They provide hints, auto-completion, 
 
 The stubs are packaged and published to PyPi as [Pep 561 stub-only](https://peps.python.org/pep-0561/#stub-only-packages) packages to allow them to be installed and used with ease.
 
+For the simplest project setup, use [mpstubs](12_mpstubs.md) to choose and
+install a stub package and configure your type checker.
+
 Type stubs are used by IDEs, linters, and static type checkers to provide a better development experience. They’re especially useful for MicroPython, where the dynamic nature of the language , and the differences between the different ports and boards can make it hard to catch errors early.
 
 ## Benefits of using MicroPython Stubs

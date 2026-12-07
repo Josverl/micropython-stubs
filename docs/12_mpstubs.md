@@ -8,7 +8,7 @@ computer, not on the MicroPython board. It requires Python 3.9 or newer.
 ## Run or install mpstubs
 
 :::{note}
-`mpstubs` has not yet been published to PyPI. The PyPI commands below will
+`mpstubs` May not yet have been published to PyPI. The PyPI commands below will
 work after its first release. Until then, run it from a checkout of this
 repository with [uv](https://docs.astral.sh/uv/):
 

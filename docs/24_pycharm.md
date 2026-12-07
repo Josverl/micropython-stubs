@@ -3,7 +3,11 @@
 
 ## Configure PyCharm to use the selected stub folders
 
-PyCharm supports Python stub files, so the simplest option to enable it to 'understand' MicroPython is to install the micropython-stubs for your port/board from PyPi.  
+PyCharm supports Python stub files. The simplest way to install the stubs for
+your project is [mpstubs](12_mpstubs.md), which installs them into `typings`
+by default. Add that folder to PyCharm's project source folders as described
+under [Verify the paths](#verify-the-paths). Alternatively, install the stubs
+into the project's virtual environment as shown below.
 
 ```{figure} img/pycharm-completion-2.png
 
@@ -14,7 +18,7 @@ Example of code completion in Pycharm
 
 Install the stubs as documented in [](project:#install-stubs)
 
-Example: `pip install -U micropython-stm32-stubs==1.19.1.*`
+Example: `pip install -U "micropython-stm32-stubs==1.19.1.*"`
 
 If you have a `requirements-dev.txt` file you can add the stubs to it, and PyCharm will offer to install them automatically into the project's environment
 

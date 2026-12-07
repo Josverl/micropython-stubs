@@ -13,6 +13,9 @@ As of version *v1.24.1.post2*, the stubs have been adjusted to be compatible wit
 
 There are several configuration options required to make this work, I prefer to add them all in a pyproject.toml file, but they can likely also be added in a `mypy.ini` file or though command line options or environment settings.
 
+For the simplest setup, use [mpstubs](12_mpstubs.md) and select mypy to
+install the stubs and configure `pyproject.toml`. Install mypy separately.
+
 ### mypy configuration using pyproject.toml
 
 Using pyproject.toml for configuration is the preferred way, as it can also be used for the configuration of other tools in the Python ecosystem, such as for configuration of multiple tools and the installation of the stubs.
