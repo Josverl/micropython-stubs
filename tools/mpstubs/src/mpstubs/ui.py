@@ -312,8 +312,8 @@ class SetupApp(App[int]):
             workspace.styles.grid_size_rows = 1
             workspace.styles.grid_columns = "1fr 1fr"
             workspace.styles.grid_rows = "1fr"
-        output_height = 5 if height < 28 else 8
-        self.screen.styles.grid_rows = f"1 1fr 3 {output_height}"
+        output_height = max(1, height // 2) if self._busy or self._terminal else (5 if height < 28 else 8)
+        workspace.screen.styles.grid_rows = f"1 1fr 3 {output_height}"
         self.query_one("#output-panel", Vertical).styles.height = output_height
 
     def _available_package_names(self) -> list[str]:
@@ -562,6 +562,7 @@ class SetupApp(App[int]):
             self._write_output("Setup cancelled before applying changes; no files were written.")
             return
         self._busy = True
+        self._adapt_layout(self.size.width, self.size.height)
         self.cancel_event.clear()
         self._sync_controls()
         self._write_output(f"Applying setup for {request.package_name} ({request.version})…")

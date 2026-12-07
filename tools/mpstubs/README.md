@@ -45,8 +45,9 @@ Use Tab and Shift+Tab to move between controls, arrow keys to navigate and
 expand or collapse the port tree, Space to toggle checkboxes, and Enter to
 select or activate a control. Escape or Ctrl+C cancels.
 
-Setup runs inside the UI and displays progress and errors. Cancelling during
-setup stops further work; changes already made are not rolled back.
+Setup runs inside the UI and expands the output panel to half the terminal
+height to display progress and errors. Cancelling during setup stops further
+work; changes already made are not rolled back.
 
 If the selected project already has a MicroPython requirement in
 `[project.optional-dependencies].stubs`, its package is preselected. After

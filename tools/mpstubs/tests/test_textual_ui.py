@@ -266,6 +266,51 @@ def test_setup_failure_stays_visible_and_does_not_report_success(tmp_path: Path)
     asyncio.run(exercise())
 
 
+def test_output_expands_after_confirmation_and_tracks_terminal_size(tmp_path: Path):
+    started = threading.Event()
+    release = threading.Event()
+
+    def apply(request: SetupRequest, report, cancel: threading.Event) -> None:
+        started.set()
+        assert release.wait(5)
+        report("finished")
+
+    app = SetupApp(_packages(), _args(tmp_path, package=PACKAGE_A), apply)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            await pilot.pause()
+            output = app.query_one("#output-panel")
+            workspace = app.query_one("#workspace")
+            initial_height = workspace.region.height
+            assert output.region.height == 8
+            await pilot.click("#apply")
+            await pilot.click("#confirm")
+            assert await asyncio.to_thread(started.wait, 3)
+            await pilot.pause()
+            assert output.region.height == 15
+            assert workspace.region.height == initial_height - 7
+            await pilot.resize_terminal(70, 24)
+            await pilot.pause()
+            assert output.region.height == 12
+            assert app.query_one("#actions").region.bottom <= 24
+            release.set()
+            for _ in range(10):
+                await pilot.pause(0.1)
+                if app._terminal:
+                    break
+            assert app._terminal and output.region.height == 12
+            await pilot.resize_terminal(100, 40)
+            await pilot.pause()
+            assert output.region.height == 20
+            await pilot.click("#cancel")
+
+    try:
+        asyncio.run(exercise())
+    finally:
+        release.set()
+
+
 def test_search_navigation_older_version_and_compact_layout(tmp_path: Path):
     app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
 
