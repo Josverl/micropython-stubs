@@ -1,18 +1,20 @@
 from __future__ import annotations
 
 import importlib.util
-from types import ModuleType
-from typing import Any
-import pytest
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+pytest.importorskip("mpstubs", reason="Install tools/mpstubs to run the CLI tests")
 
 
 def _load_setup_script_module():
-    repo_root = Path(__file__).resolve().parents[2]
-    script_path = repo_root / "setup_micropython_stubs.py"
-    spec = importlib.util.spec_from_file_location("setup_micropython_stubs", script_path)
+    installed = importlib.util.find_spec("mpstubs.cli")
+    assert installed is not None
+    spec = importlib.util.spec_from_file_location("mpstubs.cli_under_test", installed.origin)
     assert spec is not None
     module = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
@@ -20,6 +22,32 @@ def _load_setup_script_module():
     spec.loader.exec_module(module)
     setattr(module, "qprint", lambda *args, **kwargs: None)
     return module
+
+
+@pytest.mark.parametrize("argv", [["--help"], ["--not-an-option"]])
+def test_cli_argument_handling_does_not_access_network(monkeypatch, capsys, argv):
+    mod = _load_setup_script_module()
+
+    def unexpected_download(*args, **kwargs):
+        pytest.fail("Argument handling must not access the network")
+
+    monkeypatch.setattr(mod, "_load_stub_packages_from_url", unexpected_download)
+    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", unexpected_download)
+    with pytest.raises(SystemExit) as exc:
+        mod.main(argv)
+
+    assert exc.value.code == (0 if argv == ["--help"] else 2)
+    captured = capsys.readouterr()
+    assert "usage: mpstubs" in captured.out + captured.err
+
+
+@pytest.mark.parametrize("entrypoint", [["mpstubs"], [sys.executable, "-m", "mpstubs"]])
+def test_installed_entrypoints_work_outside_checkout(entrypoint, tmp_path: Path):
+    result = subprocess.run([*entrypoint, "--help"], cwd=tmp_path, capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stderr
+    assert "usage: mpstubs" in result.stdout
+    assert "--type-checker" in result.stdout
 
 
 def test_pick_package_by_name_prefers_latest_stable():

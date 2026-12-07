@@ -1,0 +1,99 @@
+# mpstubs
+
+A lightweight interactive tool for installing MicroPython stubs and configuring
+your project's type checker. Requires Python 3.9 or newer; `questionary` is the
+only direct runtime dependency.
+
+## Run or install
+
+Run without permanently installing the tool:
+
+```bash
+uvx mpstubs
+# or
+pipx run mpstubs
+```
+
+Install the command for repeated use:
+
+```bash
+uv tool install mpstubs
+# or
+pipx install mpstubs
+# or, in a Python virtual environment:
+pip install mpstubs
+```
+
+Then run `mpstubs` (or `python -m mpstubs` in the environment where it is
+installed). Use `mpstubs --help` to see all options.
+
+The interactive form selects the project folder, source layout, type checker,
+and stub package. It can update `pyproject.toml` and `.gitignore`, install stubs
+into `typings`, and generate a Ty-compatible stdlib typeshed when needed.
+Existing checker settings are preserved unless you pass `--force`.
+
+For example, configure Pyright without the interactive form:
+
+```bash
+mpstubs --package micropython-rp2-stubs --version "v1.28.0.*" \
+  --type-checker pyright --project-dir . --target typings \
+  --update-gitignore always
+```
+
+`--version` selects the **MicroPython stub version**, not the tool version.
+The startup banner displays the tool version. Omitting required selections
+opens the interactive form and requires a terminal. Selecting `none` as the
+type checker retains the existing interactive setup behavior and skips
+`pyproject.toml` changes.
+
+## Requirements and behavior
+
+- Internet access is required: package metadata and checker configuration
+  templates are downloaded from the `main` branch of
+  [micropython-stubs](https://github.com/Josverl/micropython-stubs).
+- Stub installation uses the first available command in this order: `uv`,
+  `pipx` (running pip), then `pip`. At least one must be available on `PATH`.
+- Stubs are installed into the target directory, not into mpstubs' environment.
+- This package replaces `setup_micropython_stubs.py`. The old standalone script
+  and raw-GitHub-URL `uv run` command are retired; use `uvx mpstubs` instead.
+- The package does not bundle stub sets, metadata databases, or type checkers.
+
+## Development
+
+From the repository root, without installing the root project's extras:
+
+```bash
+uv run --directory tools/mpstubs pytest
+uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tests/scripts/test_setup_micropython_stubs.py tests/scripts/test_mpstubs_distribution.py
+uv run --project tools/mpstubs pyright --project tools/mpstubs
+uv build --project tools/mpstubs --out-dir tools/mpstubs/dist
+uv run --project tools/mpstubs twine check tools/mpstubs/dist/*
+```
+
+Set `MPSTUBS_DIST` to the absolute distribution directory to additionally run
+the pytest artifact checks, including isolated wheel/sdist installs outside the
+checkout. These checks require `uv` on `PATH`. CI also tests local artifacts
+with uvx and pipx before publishing.
+
+Before the first PyPI release, use a local build to try the tool:
+
+```bash
+uvx --from ./tools/mpstubs mpstubs --help
+```
+
+## Publishing
+
+The dedicated workflow is `.github/workflows/mpstubs.yml`.
+
+1. Establish ownership of the `mpstubs` PyPI project (or configure a pending
+   publisher for the first release).
+2. Configure a PyPI Trusted Publisher with owner `Josverl`, repository
+   `micropython-stubs`, workflow `mpstubs.yml`, and environment `pypi`.
+3. Configure the repository's `pypi` environment and any desired approval rules.
+4. Update `__version__` in `src/mpstubs/__init__.py`.
+5. After review, create and push a matching tag such as `mpstubs-v0.1.28`.
+
+The workflow requires the tag version to match package metadata, runs tool-only
+checks, builds and verifies the wheel and sdist, then publishes those exact
+artifacts using OIDC. No API token is needed. Pull requests and ordinary branch
+pushes never publish.

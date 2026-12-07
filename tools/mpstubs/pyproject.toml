@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mpstubs"
+dynamic = ["version"]
+description = "Set up MicroPython stubs and type checker configuration"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Jos Verlinde" }]
+keywords = ["micropython", "stubs", "typing"]
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+]
+dependencies = ["questionary"]
+
+[project.urls]
+Homepage = "https://github.com/Josverl/micropython-stubs"
+Documentation = "https://micropython-stubs.readthedocs.io/"
+Issues = "https://github.com/Josverl/micropython-stubs/issues"
+
+[project.scripts]
+mpstubs = "mpstubs.cli:main"
+
+[tool.hatch.version]
+path = "src/mpstubs/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mpstubs"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/mpstubs", "/pyproject.toml", "/README.md", "/LICENSE.md"]
+
+[dependency-groups]
+dev = ["pytest>=7", "ruff", "pyright", "twine", "pipx"]
+
+[tool.pytest.ini_options]
+testpaths = ["../../tests/scripts/test_setup_micropython_stubs.py", "../../tests/scripts/test_mpstubs_distribution.py"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 140
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.9"
+typeCheckingMode = "standard"

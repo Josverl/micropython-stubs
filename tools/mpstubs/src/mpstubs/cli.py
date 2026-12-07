@@ -1,8 +1,3 @@
-#!/usr/bin/env python3
-# /// script
-# requires-python = ">=3.9"
-# dependencies = ["questionary"]
-# ///
 from __future__ import annotations
 
 import argparse
@@ -17,11 +12,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.request import urlopen
+
 import questionary
 from questionary import Style
 from questionary import print as qprint
 
-__version__ = "0.1.28"
+from . import __version__
+
 BRANCH_NAME = "main"
 REPO_ROOT_URL = f"https://raw.githubusercontent.com/Josverl/micropython-stubs/{BRANCH_NAME}"
 DEFAULT_STUB_PACKAGES_URL = f"{REPO_ROOT_URL}/data/stub-packages.json"
@@ -581,7 +578,7 @@ def build_ty_stdlib_typeshed(typings_dir: Path, output_dir: Path, clean: bool = 
 
 
 def cli_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Set up MicroPython stubs in a local project using uv.")
+    parser = argparse.ArgumentParser(prog="mpstubs", description="Set up MicroPython stubs in a local project.")
     parser.add_argument("--package", help="Exact package name (for example: micropython-rp2-rpi_pico_w-stubs).")
     parser.add_argument(
         "--version",
@@ -607,7 +604,7 @@ def cli_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    qprint(f"MicroPython-stubs setup script (version {__version__})", style=STYLE_BOLD)
+    qprint(f"mpstubs (version {__version__})", style=STYLE_BOLD)
     parser = cli_parser()
     args = parser.parse_args(argv)
     type_checker = normalize_type_checker_selection(args.type_checker)
