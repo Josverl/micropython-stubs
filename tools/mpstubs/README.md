@@ -48,6 +48,8 @@ select or activate a control. Escape or Ctrl+C cancels.
 Setup runs inside the UI and expands the output panel to half the terminal
 height to display progress and errors. Cancelling during setup stops further
 work; changes already made are not rolled back.
+On Windows, cancellation stops the installer process, but child processes it
+started may continue running.
 
 If the selected project already has a MicroPython requirement in
 `[project.optional-dependencies].stubs`, its package is preselected. After
