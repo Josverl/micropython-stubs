@@ -3,13 +3,28 @@
 
 There are two main ways to install the stubs into your environment:
 
-## Quick setup script (`uv run`)
+## Quick setup with `mpstubs`
 
-Use the repository setup script to create a `pyproject.toml` using the test template and install stubs into `typings`:
+Use `mpstubs` to configure your type checker in `pyproject.toml` and install stubs into `typings`:
 
 ```bash
-uv run https://raw.githubusercontent.com/Josverl/micropython-stubs/refs/heads/main/setup_micropython_stubs.py
+uvx mpstubs
 ```
+
+Alternatively, run `pipx run mpstubs`, or install it with `pip install mpstubs`
+and run `mpstubs` (or `python -m mpstubs`). Python 3.9+ and internet access are
+required. The tool downloads current package metadata and checker templates,
+then installs stubs using `uv`, `pipx` running pip, or `pip`, in that order.
+The previous standalone setup script and its raw-URL command are retired.
+
+Run `mpstubs --help` for the existing setup options. For example:
+
+```bash
+mpstubs --package micropython-rp2-stubs --version "v1.28.0.*" --type-checker pyright --update-gitignore always
+```
+
+For development and local usage before the first PyPI release, see the
+[mpstubs guide](https://github.com/Josverl/micropython-stubs/blob/main/tools/mpstubs/README.md).
 
 
 ## 1: Install to `typings` folder
