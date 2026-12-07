@@ -14,7 +14,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.content import Content
 from textual.screen import ModalScreen
-from textual.widgets import Button, Checkbox, Input, Label, ListItem, ListView, RichLog, Select, Static, Tree
+from textual.widgets import Button, Checkbox, Header, Input, Label, ListItem, ListView, RichLog, Select, Static, Tree
 from textual.widgets.tree import TreeNode
 from textual.worker import Worker, WorkerState
 
@@ -199,6 +199,8 @@ class _GitignoreConfirmation(App[bool]):
 class SetupApp(App[int]):
     """Interactive package and project configuration flow."""
 
+    TITLE = "mpstubs - Configure your project to use the MicroPython stubs."
+
     CSS = """
     Screen.setup-screen {
         layout: grid;
@@ -207,7 +209,8 @@ class SetupApp(App[int]):
     }
     .confirmation-screen { align: center middle; }
     Input > .input--placeholder { color: $foreground; }
-    #title { text-style: bold; text-align: center; }
+    #title { dock: none; height: 1; background: $primary; color: white; text-style: bold; }
+    #title HeaderIcon, #title HeaderClockSpace { width: 3; }
     #workspace {
         height: 1fr;
         layout: grid;
@@ -281,7 +284,7 @@ class SetupApp(App[int]):
         self._refresh_defaults(str(args.project_dir), initial=True)
 
     def compose(self) -> ComposeResult:
-        yield Static("mpstubs", id="title")
+        yield Header(id="title")
         with Horizontal(id="workspace"):
             with Vertical(id="browser") as browser:
                 browser.border_title = "Boards"

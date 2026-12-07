@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from textual.widgets import Checkbox, Input, ListView, RichLog, Select, Static, Tooltip, Tree
+from textual.widgets import Checkbox, Header, Input, ListView, RichLog, Select, Static, Tooltip, Tree
 
 from mpstubs import cli, ui
 from mpstubs.ui import SetupApp, SetupRequest, _DirectoryBrowser, _GitignoreConfirmation
@@ -101,6 +101,29 @@ def test_search_placeholder_has_sufficient_contrast(tmp_path: Path, theme: str):
             segment = next(segment for segment in search.render_line(0) if "earch port" in segment.text)
             assert segment.style and segment.style.color and segment.style.bgcolor
             assert _contrast_ratio(tuple(segment.style.color.get_truecolor()), tuple(segment.style.bgcolor.get_truecolor())) >= 4.5
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("theme", ["textual-dark", "textual-light"])
+def test_header_preserves_title_and_layout(tmp_path: Path, theme: str):
+    app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
+    app.theme = theme
+
+    async def exercise() -> None:
+        async with app.run_test(size=(70, 24)) as pilot:
+            await pilot.pause()
+            header = app.query_one("#title", Header)
+            title = header.query_one("HeaderTitle", Static)
+            segments = list(title.render_line(0))
+            assert "mpstubs - Configure your project to use the MicroPython stubs." in "".join(s.text for s in segments)
+            text = next(segment for segment in segments if "mpstubs" in segment.text)
+            assert text.style and text.style.color and text.style.bgcolor
+            assert _contrast_ratio(tuple(text.style.color.get_truecolor()), tuple(text.style.bgcolor.get_truecolor())) >= 4.5
+            await pilot.click(header, offset=(35, 0))
+            await pilot.pause()
+            assert header.region.height == 1
+            assert header.region.bottom == app.query_one("#workspace").region.y
 
     asyncio.run(exercise())
 
@@ -506,7 +529,12 @@ def test_port_tree_search_and_keyboard_selection(tmp_path: Path):
     async def exercise() -> None:
         async with app.run_test(size=(120, 40)) as pilot:
             await pilot.pause()
-            assert str(app.query_one("#title", Static).content) == "mpstubs"
+            header = app.query_one("#title", Header)
+            assert str(header.query_one("HeaderTitle", Static).content) == (
+                "mpstubs - Configure your project to use the MicroPython stubs."
+            )
+            assert header.region.height == 1
+            assert header.region.bottom == app.query_one("#workspace").region.y
             tree = app.query_one("#packages", Tree)
             branches = tree.root.children
             assert [str(branch.label) for branch in branches] == ["esp32", "rp2", "stm32"]
