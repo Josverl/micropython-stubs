@@ -299,6 +299,16 @@ def prompt_for_selection(message: str, choices: list[str], default: str | None =
     return answer
 
 
+def prompt_for_package_version(packages: list[StubPackage], package_name: str) -> str:
+    versions = {pkg.version for pkg in packages if pkg.package.lower() == package_name.lower()}
+    if not versions:
+        raise ValueError(f"No matching stub package found for package '{package_name}'.")
+    choices = sorted(versions, key=lambda version: ("preview" not in version.lower(), _version_key(version)), reverse=True)
+    if all("preview" in version.lower() for version in choices):
+        qprint(f"Warning: no released versions available for '{package_name}'; showing preview versions.", style=STYLE_WARNING)
+    return prompt_for_selection("Select stub package version :", choices=choices, default=choices[0])
+
+
 def prompt_for_gitignore_update(project_dir: Path, pattern: str) -> bool:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         qprint(
@@ -755,14 +765,14 @@ def main(argv: list[str] | None = None) -> int:
             )
 
         if not args.package:
-            filtered = filter_packages_by_version(packages, version=version)
+            filtered = filter_packages_by_version(packages, version=args.version) if args.version else packages
             choices = sorted({pkg.package for pkg in filtered}, key=package_sort_key)
             if not choices:
-                parser.error(f"No packages available for version filter '{version}'.")
+                parser.error(f"No packages available for version filter '{args.version}'.")
             default_package = next((name for name in choices if saved and name.lower() == saved[0].lower()), "")
             if saved and not default_package:
                 qprint(
-                    f"Warning: saved package '{saved[0]}' is unavailable for version '{version}'; select another package.",
+                    f"Warning: saved package '{saved[0]}' is unavailable; select another package.",
                     style=STYLE_WARNING,
                     file=sys.stderr,
                 )
@@ -776,27 +786,40 @@ def main(argv: list[str] | None = None) -> int:
                 style=STUB_STYLE,
             )
 
+        answers = questionary.form(**form_fields).ask()
+        if not answers:
+            qprint("Setup cancelled before applying changes.", style=STYLE_WARNING)
+            raise SystemExit()
+        if not checker_supplied:
+            type_checkers = answers["type_checker"]
+        package_name = args.package or answers.get("package_name")
+        if not package_name:
+            parser.error("Package selection is required.")
+        if not args.version:
+            try:
+                version = prompt_for_package_version(packages, package_name)
+            except ValueError as exc:
+                parser.error(str(exc))
+
+        confirm_fields: dict[str, Any] = {}
         if gitignore_mode == "ask":
-            form_fields["update_gitignore"] = questionary.confirm(
+            confirm_fields["update_gitignore"] = questionary.confirm(
                 "Add 'typings*' to .gitignore ?:",
                 default=True,
                 style=STUB_STYLE,
             )
 
-        form_fields["confirm_apply"] = questionary.confirm(
+        confirm_fields["confirm_apply"] = questionary.confirm(
             "Apply configuration and install stubs now? :",
             default=True,
             style=STUB_STYLE,
         )
 
-        answers = questionary.form(**form_fields).ask()
+        answers = questionary.form(**confirm_fields).ask()
         if not answers or not answers.get("confirm_apply"):
             qprint("Setup cancelled before applying changes.", style=STYLE_WARNING)
             raise SystemExit()
 
-        if not checker_supplied:
-            type_checkers = answers["type_checker"]
-        package_name = args.package or answers.get("package_name")
         if gitignore_mode == "ask":
             gitignore_mode = "always" if answers.get("update_gitignore", False) else "never"
 

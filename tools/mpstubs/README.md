@@ -28,7 +28,7 @@ Then run `mpstubs` (or `python -m mpstubs` in the environment where it is
 installed). Use `mpstubs --help` to see all options.
 
 The interactive form selects the project folder, source layout, type checker,
-and stub package. It can update `pyproject.toml` and `.gitignore`, install stubs
+stub package, and package version. It can update `pyproject.toml` and `.gitignore`, install stubs
 into `typings`, and generate a Ty-compatible stdlib typeshed when needed.
 At the project-folder prompt, press Tab to browse folders or Enter to select the
 displayed default (the current folder, unless `--project-dir` was supplied).
@@ -39,12 +39,12 @@ sections in the selected project's `pyproject.toml` are preselected; otherwise
 Pyright is selected initially.
 
 If the selected project already has a MicroPython requirement in
-`[project.optional-dependencies].stubs`, its package and version are used as
-defaults. For example, `"micropython-esp32-esp32_generic_c6-stubs==1.28.0.*"`
-prefills that package in the interactive form and uses version `1.28.0.*`.
-You can select a different package; `--package` and `--version` each override
-the corresponding saved default. With `--type-checker` supplied, a saved package
-also allows setup without `--package` or an interactive form.
+`[project.optional-dependencies].stubs`, its package is preselected. After
+choosing a package, choose its version; the latest available release is selected
+by default. Preview versions are also offered. `--version` skips this question.
+For non-interactive setup, the saved package and version remain defaults, and
+`--package` and `--version` override them. With `--type-checker` supplied, a
+saved package also allows setup without `--package` or an interactive form.
 
 For example, configure Pyright without the interactive form:
 

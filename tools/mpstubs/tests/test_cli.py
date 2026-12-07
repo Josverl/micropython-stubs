@@ -333,7 +333,7 @@ def test_main_prefills_defaults_from_interactively_selected_project(monkeypatch,
     monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
     monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(project))
-    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda message, *args, **kwargs: kwargs["default"] if "version" in message else "src")
     monkeypatch.setattr(mod.questionary, "checkbox", lambda *args, **kwargs: object())
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
     captured = {}
@@ -354,9 +354,157 @@ def test_main_prefills_defaults_from_interactively_selected_project(monkeypatch,
     assert mod.main(["--project-dir", str(initial), "--update-gitignore", "never"]) == 0
 
     assert captured["default"] == saved_name
-    assert set(captured["choices"]) == {saved_name, "micropython-esp32-stubs"}
+    assert set(captured["choices"]) == {saved_name, "micropython-esp32-stubs", "micropython-rp2-stubs"}
     assert installed == [(selected_name, "1.27.0", project / "typings")]
     assert (initial / "pyproject.toml").read_text(encoding="utf-8") == initial_config
+
+
+@pytest.mark.parametrize(("selected_version", "expected_version"), [(None, "1.10.0"), ("1.9.0", "1.9.0")])
+def test_interactive_version_follows_selected_package(monkeypatch, tmp_path: Path, selected_version, expected_version):
+    mod = _load_setup_script_module()
+    package_name = "micropython-rp2-stubs"
+    (tmp_path / "pyproject.toml").write_text(
+        '[project.optional-dependencies]\nstubs = ["micropython-old-stubs==1.9.0.*"]\n', encoding="utf-8"
+    )
+    packages = [mod.StubPackage(package_name, version, "rp2", "GENERIC") for version in ("1.9.0", "1.10.0", "1.11.0-preview", "1.8.0")] + [
+        mod.StubPackage("micropython-old-stubs", "1.9.0", "old", "GENERIC")
+    ]
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
+    events = []
+
+    def selection(message, choices, default=None):
+        if "version" not in message:
+            return "src"
+        events.append(("version", choices, default))
+        return selected_version or default
+
+    monkeypatch.setattr(mod, "prompt_for_selection", selection)
+    monkeypatch.setattr(mod.questionary, "autocomplete", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
+
+    class Form:
+        def __init__(self, fields):
+            self.fields = fields
+
+        def ask(self):
+            if "package_name" in self.fields:
+                events.append(("package",))
+                return {"package_name": package_name}
+            events.append(("confirm",))
+            return {"confirm_apply": True}
+
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form(kwargs))
+    installed = []
+    monkeypatch.setattr(mod, "install_stubs", lambda package, target: installed.append((package.package, package.version)))
+
+    assert mod.main(["--type-checker", "pyright", "--update-gitignore", "never"]) == 0
+    assert events == [
+        ("package",),
+        ("version", ["1.10.0", "1.9.0", "1.8.0", "1.11.0-preview"], "1.10.0"),
+        ("confirm",),
+    ]
+    assert installed == [(package_name, expected_version)]
+    config = tomllib.loads((tmp_path / "pyproject.toml").read_text(encoding="utf-8"))
+    assert config["project"]["optional-dependencies"]["stubs"] == [f"{package_name}=={expected_version}.*"]
+
+
+@pytest.mark.parametrize(("keys", "expected"), [(["\r"], "1.10.0"), (["\x1b[B", "\r"], "1.9.0")])
+def test_version_prompt_accepts_default_and_older_release(monkeypatch, keys: list[str], expected: str):
+    mod = _load_setup_script_module()
+    packages = [mod.StubPackage("micropython-rp2-stubs", version, "rp2", "GENERIC") for version in ("1.9.0", "1.10.0")]
+    real_select = mod.questionary.select
+    with create_pipe_input() as pipe:
+        monkeypatch.setattr(
+            mod.questionary,
+            "select",
+            lambda *args, **kwargs: real_select(*args, **kwargs, input=pipe, output=DummyOutput()),
+        )
+
+        def send_keys():
+            for key in keys:
+                time.sleep(0.1)
+                pipe.send_text(key)
+
+        sender = threading.Thread(target=send_keys, daemon=True)
+        sender.start()
+        answer = mod.prompt_for_package_version(packages, "micropython-rp2-stubs")
+        sender.join(timeout=2)
+    assert answer == expected
+
+
+def test_interactive_explicit_version_skips_version_question(monkeypatch, tmp_path: Path):
+    mod = _load_setup_script_module()
+    packages = [mod.StubPackage("micropython-rp2-stubs", version, "rp2", "GENERIC") for version in ("1.9.0", "1.10.0")]
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod.questionary, "autocomplete", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
+    monkeypatch.setattr(
+        mod, "prompt_for_package_version", lambda *args, **kwargs: pytest.fail("Explicit --version must skip the version prompt")
+    )
+
+    class Form:
+        def __init__(self, fields):
+            self.fields = fields
+
+        def ask(self):
+            return {"package_name": "micropython-rp2-stubs"} if "package_name" in self.fields else {"confirm_apply": True}
+
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form(kwargs))
+    installed = []
+    monkeypatch.setattr(mod, "install_stubs", lambda package, target: installed.append(package.version))
+    assert mod.main(["--type-checker", "none", "--version", "1.9.0", "--update-gitignore", "never"]) == 0
+    assert installed == ["1.9.0"]
+
+
+def test_cancel_version_selection_leaves_project_unchanged(monkeypatch, tmp_path: Path):
+    mod = _load_setup_script_module()
+    package = mod.StubPackage("micropython-rp2-stubs", "1.10.0", "rp2", "GENERIC")
+    monkeypatch.setattr(mod, "_load_stub_packages", lambda: [package])
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
+
+    class Prompt:
+        def ask(self):
+            return None
+
+    monkeypatch.setattr(mod.questionary, "select", lambda *args, **kwargs: Prompt())
+    prompt_selection = mod.prompt_for_selection
+
+    def selection(message, *args, **kwargs):
+        if "version" not in message:
+            return "src"
+        return prompt_selection(message, *args, **kwargs)
+
+    monkeypatch.setattr(mod, "prompt_for_selection", selection)
+    monkeypatch.setattr(mod.questionary, "autocomplete", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: pytest.fail("Confirmation must follow version selection"))
+
+    class Form:
+        def ask(self):
+            return {"package_name": package.package}
+
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form())
+    with pytest.raises(SystemExit, match="Setup cancelled"):
+        mod.main(["--type-checker", "none", "--update-gitignore", "never"])
+    assert not list(tmp_path.iterdir())
+
+
+def test_preview_only_package_warns_before_version_selection(monkeypatch):
+    mod = _load_setup_script_module()
+    packages = [mod.StubPackage("micropython-rp2-stubs", "1.11.0-preview", "rp2", "GENERIC")]
+    warnings = []
+    monkeypatch.setattr(mod, "qprint", lambda message, **kwargs: warnings.append(message))
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda message, choices, default: default)
+    assert mod.prompt_for_package_version(packages, "micropython-rp2-stubs") == "1.11.0-preview"
+    assert any("no released versions" in warning for warning in warnings)
 
 
 def test_pick_package_by_name_prefers_latest_stable():
@@ -923,7 +1071,7 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
             }
 
     def _form(**kwargs):
-        captured["fields"] = sorted(kwargs)
+        captured.setdefault("fields", []).append(sorted(kwargs))
         return _FormPrompt()
 
     def _path(*args, **kwargs):
@@ -931,7 +1079,7 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
 
     def _select(*args, **kwargs):
         select_calls.append(kwargs)
-        return _Prompt("lib_src")
+        return _Prompt(kwargs["default"] if "version" in args[0] else "lib_src")
 
     def _checkbox(*args, **kwargs):
         captured["checker_choices"] = [(choice.title, choice.checked) for choice in kwargs["choices"]]
@@ -968,8 +1116,8 @@ def test_main_with_type_checker_none_installs_without_pyproject_changes(monkeypa
     )
 
     assert rc == 0
-    assert captured["fields"] == ["confirm_apply", "type_checker", "update_gitignore"]
-    assert len(select_calls) == 1
+    assert captured["fields"] == [["type_checker"], ["confirm_apply", "update_gitignore"]]
+    assert len(select_calls) == 2
     assert select_calls[0]["choices"] == ["src", ".", "lib_src"]
     assert select_calls[0]["default"] == "src"
     assert captured["checker_choices"] == [("pyright", True), ("mypy", False)]
@@ -993,7 +1141,7 @@ def test_main_configures_multiple_checkers_including_ty(monkeypatch, tmp_path: P
     monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
     monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
-    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda message, *args, **kwargs: kwargs["default"] if "version" in message else "src")
     monkeypatch.setattr(mod.questionary, "checkbox", lambda *args, **kwargs: object())
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
 
@@ -1068,10 +1216,13 @@ def test_checker_defaults_follow_selected_project(monkeypatch, tmp_path: Path, p
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
 
     class Form:
-        def ask(self):
-            return {"confirm_apply": False}
+        def __init__(self, fields):
+            self.fields = fields
 
-    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form())
+        def ask(self):
+            return {"type_checker": []} if "type_checker" in self.fields else {"confirm_apply": False}
+
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form(kwargs))
     with pytest.raises(SystemExit):
         mod.main(["--project-dir", str(initial), "--package", package.package, "--update-gitignore", "never"])
 
@@ -1095,6 +1246,7 @@ def test_interactive_checkbox_selection(monkeypatch, tmp_path: Path, keys: list[
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
     monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
     monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod, "prompt_for_package_version", lambda *args, **kwargs: "1.28.0")
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
     monkeypatch.setattr(mod, "install_stubs", lambda *args, **kwargs: None)
     real_checkbox = mod.questionary.checkbox
@@ -1111,7 +1263,9 @@ def test_interactive_checkbox_selection(monkeypatch, tmp_path: Path, keys: list[
                 self.fields = fields
 
             def ask(self):
-                return {"type_checker": self.fields["type_checker"].ask(), "confirm_apply": True}
+                if "type_checker" in self.fields:
+                    return {"type_checker": self.fields["type_checker"].ask()}
+                return {"confirm_apply": True}
 
         monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form(kwargs))
 
@@ -1168,7 +1322,7 @@ def test_multiple_checker_choices_validate_before_writing(monkeypatch, tmp_path:
     monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
     monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(tmp_path))
-    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda message, *args, **kwargs: kwargs["default"] if "version" in message else "src")
     monkeypatch.setattr(mod.questionary, "checkbox", lambda *args, **kwargs: object())
     monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
 
@@ -1212,7 +1366,7 @@ def test_main_creates_selected_source_folder_when_missing(monkeypatch, tmp_path:
 
     def _select(*args, **kwargs):
         select_calls.append(kwargs)
-        return _Prompt("src")
+        return _Prompt(kwargs["default"] if "version" in args[0] else "src")
 
     monkeypatch.setattr(mod, "_load_stub_packages", lambda: packages)
     monkeypatch.setattr(mod, "_load_pyproject_template", lambda: '[tool.mypy]\nmypy_path = "typings"\n')
@@ -1265,7 +1419,7 @@ def test_main_collects_upfront_questions_before_changes(monkeypatch, tmp_path: P
             }
 
     def _form(**kwargs):
-        captured["fields"] = sorted(kwargs)
+        captured.setdefault("fields", []).append(sorted(kwargs))
         return _FormPrompt()
 
     def _path(*args, **kwargs):
@@ -1273,7 +1427,7 @@ def test_main_collects_upfront_questions_before_changes(monkeypatch, tmp_path: P
 
     def _select(*args, **kwargs):
         select_calls.append(kwargs)
-        return _Prompt("different")
+        return _Prompt(kwargs["default"] if "version" in args[0] else "different")
 
     def _checkbox(*args, **kwargs):
         captured["checker_choices"] = [(choice.title, choice.checked) for choice in kwargs["choices"]]
@@ -1307,8 +1461,8 @@ def test_main_collects_upfront_questions_before_changes(monkeypatch, tmp_path: P
     rc = mod.main([])
 
     assert rc == 0
-    assert captured["fields"] == ["confirm_apply", "package_name", "type_checker", "update_gitignore"]
-    assert len(select_calls) == 1
+    assert captured["fields"] == [["package_name", "type_checker"], ["confirm_apply", "update_gitignore"]]
+    assert len(select_calls) == 2
     assert select_calls[0]["choices"] == ["src", ".", "different"]
     assert select_calls[0]["default"] == "src"
     assert captured["checker_choices"] == [("pyright", True), ("mypy", False)]
