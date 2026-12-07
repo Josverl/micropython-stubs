@@ -13,6 +13,8 @@ Nothing is uploaded or registered in the package database.
 Generated files are never written to the source trees.
 Use --enrich-from PATH to select additional existing doc/reference stubs.
 Recipes: just build-lib; just publish-lib-test (TestPyPI token in UV_PUBLISH_TOKEN).
+Before combining packages, use --check-overlaps PACKAGE_FOLDER [PACKAGE_FOLDER ...].
+The experimental layout is Pyright-first; mypy discovery and stdlib replacements are deferred.
 """
 
 from __future__ import annotations
@@ -43,6 +45,72 @@ MANIFESTS = Path(__file__).with_name("package_manifests")
 INITIAL_VERSION = "0.0.1.dev0"
 STDLIB_BASELINE = "1.29.0"
 MARKER = ".lib-stubs-experiment"
+
+
+def installed_stub_path(relative: Path) -> Path:
+    if relative.suffix != ".pyi":
+        raise ValueError(f"Not a stub path: {relative}")
+    if len(relative.parts) == 1:
+        return Path(f"{relative.stem}-stubs") / "__init__.pyi"
+    return Path(f"{relative.parts[0]}-stubs", *relative.parts[1:])
+
+
+def stub_layout(sources: Path, records: list[dict[str, str]]) -> dict[Path, Path]:
+    originals = {Path(record["target"]).with_suffix(".pyi") for record in records}
+    destinations: dict[Path, Path] = {}
+    for source in sorted(sources.rglob("*.pyi")):
+        relative = source.relative_to(sources)
+        if relative.name == "__init__.pyi" and relative not in originals:
+            continue
+        target = installed_stub_path(relative)
+        if target in destinations:
+            raise ValueError(f"Conflicting installed target {target}: {destinations[target]} and {relative}")
+        destinations[target] = relative
+    for target, relative in destinations.items():
+        module = Path(relative.parts[0]) if len(relative.parts) > 1 else relative.with_suffix("")
+        if len(relative.parts) > 1 and (sources / module.with_suffix(".pyi")).is_file():
+            raise ValueError(f"Ambiguous module/package: {module.with_suffix('.pyi')} and {relative} (target {target})")
+    return destinations
+
+
+def package_inventory(package: Path) -> dict[str, Path]:
+    modules: dict[str, Path] = {}
+    for stub in sorted(package.rglob("*.pyi")):
+        relative = stub.relative_to(package)
+        if relative.parts[0] in {"stdlib", "stubs", "_mpy_shed", "dist"}:
+            continue
+        parts = list(relative.with_suffix("").parts)
+        parts[0] = parts[0].removesuffix("-stubs")
+        if parts[-1] == "__init__":
+            parts.pop()
+        name = ".".join(parts)
+        if name in modules:
+            raise ValueError(f"Duplicate import {name} in {package}: {modules[name]} and {relative}")
+        modules[name] = relative
+    return modules
+
+
+def check_overlaps(packages: list[Path]) -> None:
+    providers: dict[str, list[tuple[Path, Path]]] = {}
+    for package in packages:
+        if not package.is_dir():
+            raise FileNotFoundError(f"Package folder does not exist: {package}")
+        for name, relative in package_inventory(package).items():
+            providers.setdefault(name, []).append((package, relative))
+    conflicts = []
+    for name, entries in providers.items():
+        if len(entries) > 1:
+            conflicts.append(f"{name}: " + ", ".join(f"{package}/{relative}" for package, relative in entries))
+        ancestors = name.split(".")
+        for length in range(1, len(ancestors)):
+            parent = ".".join(ancestors[:length])
+            for package, relative in providers.get(parent, []):
+                for child_package, child_relative in entries:
+                    if package != child_package:
+                        conflicts.append(f"{name}: {package}/{relative} also owns parent of {child_package}/{child_relative}")
+    if conflicts:
+        raise ValueError("Overlapping stub providers:\n" + "\n".join(sorted(conflicts)))
+    print(f"No overlapping stub providers in {len(packages)} package folders")
 
 
 def discover_manifests(selection: Path) -> list[Path]:
@@ -183,10 +251,19 @@ def assemble_package(
     existing_metadata: Path | None = None,
 ) -> None:
     package.mkdir()
-    for stub in sources.rglob("*.pyi"):
-        target = package / stub.relative_to(sources)
+    layout = stub_layout(sources, records)
+    for installed, relative in layout.items():
+        target = package / installed
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(stub, target)
+        shutil.copyfile(sources / relative, target)
+    provenance["installed_files"] = [
+        {"target": relative.as_posix(), "installed": installed.as_posix()} for installed, relative in layout.items()
+    ]
+    stdlib = root / "publish/micropython-stdlib-stubs/stdlib"
+    stdlib_names = {path.stem if path.is_file() else path.name for path in stdlib.iterdir()}
+    stdlib_names.update(sys.stdlib_module_names)
+    deferred = sorted({relative.parts[0].removesuffix(".pyi") for relative in layout.values()} & stdlib_names)
+    provenance["deferred_stdlib_imports"] = deferred
     metadata_path = (
         existing_metadata
         if existing_metadata is not None and existing_metadata.is_file()
@@ -205,9 +282,17 @@ def assemble_package(
         project["dependencies"] = [f"micropython-stdlib-stubs>={STDLIB_BASELINE}"]
     targets = metadata["tool"]["hatch"]["build"]["targets"]
     targets.pop("sdist", None)
-    targets["wheel"]["include"] = list(
-        dict.fromkeys(targets["wheel"]["include"] + ["provenance.json", "UPSTREAM_LICENSE.md", "UPSTREAM_NOTICES.md"])
-    )
+    targets["wheel"] = {
+        "include": [
+            "**/*.pyi",
+            "README.md",
+            "LICENSE.md",
+            "pyproject.toml",
+            "provenance.json",
+            "UPSTREAM_LICENSE.md",
+            "UPSTREAM_NOTICES.md",
+        ]
+    }
     (package / "pyproject.toml").write_text(tomli_w.dumps(metadata), encoding="utf-8")
     (package / "LICENSE.md").write_text(
         (root / "LICENSE.md").read_text(encoding="utf-8").rstrip() + "\n\n## Upstream licensing\n\n"
@@ -261,15 +346,28 @@ this package's pyproject.toml, or run the build script with `--version 0.0.1.dev
 Rebuilds preserve the existing package version unless `--version` overrides it.
 
 Install the wheel with `uv pip install --target ./typings dist/*.whl`.
-Configure your type checker to use `typings` as its stub path. Install compatible
-board stubs in the same target first, then this collection. Overlapping modules
-(notably logging and possibly board-frozen libraries) are replaced by this collection.
+Configure Pyright to use `typings` as its stub path.
+Each top-level import is installed in its own `<import>-stubs` directory:
+single modules become `<import>-stubs/__init__.pyi`; package children retain their names.
+Namespace-only directories have no synthetic initializer. Python imports are unchanged.
+Before combining this collection with board or library stubs, validate the original
+package folders with `python experiment/build_lib_stubs.py --check-overlaps FOLDER FOLDER`.
+Overlapping imports are rejected, including legacy flat versus new stub-package copies.
+Install order is not a supported way to select an API. Build/install alternatives separately.
 No Python runtime implementations are included.
+
+This layout is experimental and initially validated with Pyright for non-stdlib imports.
+Mypy discovery through `mypy_path` alone is not supported by this layout.
+Firmware rollout remains blocked until mypy support with `typings` is resolved.
+Stdlib replacements are deferred: installing `<name>-stubs` does not establish that it
+overrides the configured custom typeshed stdlib. Keep the existing stdlib QA configuration.
+Imports excluded from the initial non-stdlib validation: {", ".join(f"`{name}`" for name in deferred) or "none"}.
 
 Source-backed imports in this build: {", ".join(f"`{name}`" for name in imports)}.
 The manifest resolver includes dependencies; edit the manifest to expand the set.
 The exact manifest, file inventory, commits, stubber version and enrichment coverage
 are recorded in provenance.json. Source commits are not a firmware compatibility claim.
+The installed_files inventory maps source-relative stub targets to wheel payload paths.
 Before enrichment, each stub receives a module docstring identifying its source repository
 and relative source location; enrichment may replace it with reference documentation.
 For synthetic namespace initializers, locations refer to the contributing source folders.
@@ -379,7 +477,14 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=ROOT / "publish", help="Parent folder for per-manifest package directories")
     parser.add_argument("--version", help="Override every selected package version (each existing version is preserved by default)")
     parser.add_argument("--enrich-from", type=Path, action="append", help="Existing matching doc/reference stubs; repeatable")
+    parser.add_argument("--check-overlaps", type=Path, nargs="+", help="Validate package folders before combining their installed stubs")
     args = parser.parse_args()
+    if args.check_overlaps:
+        try:
+            check_overlaps([path.resolve() for path in args.check_overlaps])
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        return
     try:
         manifests = discover_manifests(args.manifest.resolve())
     except (OSError, ValueError) as error:
