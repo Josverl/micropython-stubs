@@ -1,7 +1,7 @@
 # mpstubs
 
 A lightweight interactive tool for installing MicroPython stubs and configuring
-your project's type checker. Requires Python 3.9 or newer and `questionary`;
+your project's type checker. Requires Python 3.9 or newer and `textual`;
 Python 3.9/3.10 also use the small `tomli` package to read TOML.
 
 ## Run or install
@@ -27,16 +27,23 @@ pip install mpstubs
 Then run `mpstubs` (or `python -m mpstubs` in the environment where it is
 installed). Use `mpstubs --help` to see all options.
 
-The interactive form selects the project folder, source layout, type checker,
-stub package, and package version. It can update `pyproject.toml` and `.gitignore`, install stubs
-into `typings`, and generate a Ty-compatible stdlib typeshed when needed.
-At the project-folder prompt, press Tab to browse folders or Enter to select the
-displayed default (the current folder, unless `--project-dir` was supplied).
+The interactive terminal UI provides a searchable package browser, project and
+checker settings, version selection, and a setup output panel. It can update
+`pyproject.toml` and `.gitignore`, install stubs into `typings`, and generate a
+Ty-compatible stdlib typeshed when needed. Choose the project folder by typing
+its path or browsing directories; `.` means the current folder.
 Existing checker settings are preserved unless you pass `--force`.
-Select one or more of Pyright, mypy, Pyrefly, Ruff, Ty, and Zuban with Space.
-Leave all checkboxes unchecked to skip checker configuration. Existing checker
-sections in the selected project's `pyproject.toml` are preselected; otherwise
-Pyright is selected initially.
+Select any of Pyright, mypy, Pyrefly, Ruff, Ty, and Zuban. Leave all checkboxes
+unchecked to skip checker configuration. Existing checker sections in the
+selected project's `pyproject.toml` are preselected; otherwise Pyright is
+selected initially.
+
+Use Tab and Shift+Tab to move between controls, arrow keys to navigate lists,
+Space to toggle checkboxes, and Enter to select or activate a control. Escape
+or Ctrl+C cancels.
+
+Setup runs inside the UI and displays progress and errors. Cancelling during
+setup stops further work; changes already made are not rolled back.
 
 If the selected project already has a MicroPython requirement in
 `[project.optional-dependencies].stubs`, its package is preselected. After

@@ -38,9 +38,9 @@ Allows you to select :
 - your project folder
 - the source layout of your project (src/flat) 
 - the static type checkers you use (pyright, mypy, pyrefly, ruff, ty, zuban)
-- Select the stubs package you want to use
+- the stubs package and version you want to use
 
-![Screenshot of the setup script](docs/img/setup-stubs.png)
+The interactive terminal UI shows setup progress and installer output.
 
 This will create or update a pyproject.toml file , with the settings for your preferred type cheker or IDE  and install the stubs into a `typings` folder in your project folder.
 
