@@ -1,0 +1,95 @@
+name: mpstubs
+
+on:
+  pull_request:
+    paths:
+      - "tools/mpstubs/**"
+      - "tests/scripts/test_setup_micropython_stubs.py"
+      - "tests/scripts/test_mpstubs_distribution.py"
+      - ".github/workflows/mpstubs.yml"
+  push:
+    branches: [main]
+    tags: ["mpstubs-v*"]
+    paths:
+      - "tools/mpstubs/**"
+      - "tests/scripts/test_setup_micropython_stubs.py"
+      - "tests/scripts/test_mpstubs_distribution.py"
+      - ".github/workflows/mpstubs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.x"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: astral-sh/setup-uv@v6
+      - name: Install tool and development dependencies
+        run: uv sync --project tools/mpstubs --python python
+      - name: Lint
+        run: uv run --project tools/mpstubs ruff check --config tools/mpstubs/pyproject.toml tools/mpstubs/src tests/scripts/test_setup_micropython_stubs.py tests/scripts/test_mpstubs_distribution.py
+      - name: Type check
+        run: uv run --project tools/mpstubs pyright --project tools/mpstubs
+      - name: Regression tests
+        run: uv run --directory tools/mpstubs pytest
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - uses: astral-sh/setup-uv@v6
+      - name: Build wheel and sdist
+        run: uv build --project tools/mpstubs --out-dir dist
+      - name: Check distribution metadata
+        run: uv run --project tools/mpstubs twine check dist/*
+      - name: Check release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          uv run --project tools/mpstubs python -c "import os; from mpstubs import __version__; expected = 'mpstubs-v' + __version__; actual = os.environ['RELEASE_TAG']; assert actual == expected, f'{actual} does not match {expected}'"
+      - name: Verify contents and isolated wheel/sdist installs
+        env:
+          MPSTUBS_DIST: ${{ github.workspace }}/dist
+        run: uv run --directory tools/mpstubs pytest -c pyproject.toml ../../tests/scripts/test_mpstubs_distribution.py
+      - name: Verify uvx and pipx runners outside the checkout
+        run: |
+          wheel="$(realpath dist/*.whl)"
+          cd "$RUNNER_TEMP"
+          uvx --from "$wheel" mpstubs --help
+          uv run --project "$GITHUB_WORKSPACE/tools/mpstubs" pipx run --spec "$wheel" mpstubs --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mpstubs-distributions
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mpstubs-v')
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/mpstubs
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mpstubs-distributions
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
