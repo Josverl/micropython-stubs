@@ -295,7 +295,7 @@ class SetupApp(App[int]):
                     for checker in self._template_checkers:
                         yield _CheckerCheckbox(checker, value=checker in self._checker_defaults, id=f"checker-{checker}")
                 yield Label("Selected package")
-                yield Static(self._package_description(), id="selected-package")
+                yield Static(self._package or "None", id="selected-package")
                 yield Label("Selected package version")
                 yield Select(
                     [(version, version) for version in self._version_choices] or [("No version available", "")],
@@ -449,16 +449,11 @@ class SetupApp(App[int]):
         self._sync_controls()
 
     def _refresh_version_widget(self) -> None:
-        self.query_one("#selected-package", Static).update(self._package_description())
+        self.query_one("#selected-package", Static).update(self._package or "None")
         widget = self.query_one("#version", Select)
         options = [(version, version) for version in self._version_choices] or [("No version available", "")]
         widget.set_options(options)
         widget.value = self._version if self._version in self._version_choices else ""
-
-    def _package_description(self) -> str:
-        if self._package.casefold() == _STDLIB_PACKAGE:
-            return f"{self._package}\n{_STDLIB_NOTE}"
-        return self._package or "None"
 
     def _render_packages(self) -> None:
         if not self.is_mounted:

@@ -36,6 +36,8 @@ standard library stubs, appear under Libraries at the bottom. It can update
 Ty-compatible stdlib typeshed when needed. Choose the project folder by typing
 its path or using Browse to filter and navigate directories; `.` means the
 current folder.
+Hover over `micropython-stdlib-stubs` to see that board stubs include it
+automatically.
 Existing checker settings are preserved unless you pass `--force`.
 Select any of Pyright, mypy, Pyrefly, Ruff, Ty, and Zuban. Leave all checkboxes
 unchecked to skip checker configuration. Existing checker sections in the

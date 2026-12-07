@@ -574,7 +574,7 @@ def test_empty_port_libraries_are_last_searchable_and_selectable(tmp_path: Path)
             await pilot.press("enter")
             await pilot.pause()
             assert app._build_request().package_name == library.package
-            assert "automatically included by all board stubs" in str(app.query_one("#selected-package", Static).content)
+            assert str(app.query_one("#selected-package", Static).content) == library.package
             search.value = "stdlib"
             await pilot.pause()
             assert [str(branch.label) for branch in tree.root.children] == ["Libraries"]
@@ -596,7 +596,9 @@ def test_stdlib_tree_tooltip_only_appears_for_stdlib(tmp_path: Path):
             assert await pilot.hover(tree, offset=(8, 1))
             await pilot.pause(0.1)
             assert tree.tooltip == "automatically included by all board stubs"
-            assert app.screen.query_one(Tooltip).display
+            tooltip = app.screen.query_one(Tooltip)
+            assert tooltip.display
+            assert str(tooltip.content) == "automatically included by all board stubs"
             await pilot.hover(tree, offset=(3, 0))
             await pilot.pause(0.1)
             assert tree.tooltip is None
