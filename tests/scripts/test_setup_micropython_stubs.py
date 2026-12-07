@@ -10,6 +10,11 @@ import pytest
 
 pytest.importorskip("mpstubs", reason="Install tools/mpstubs to run the CLI tests")
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
+
 
 def _load_setup_script_module():
     installed = importlib.util.find_spec("mpstubs.cli")
@@ -179,6 +184,115 @@ def test_main_builds_ty_stdlib_after_install(monkeypatch, tmp_path: Path):
     assert sleep_calls == [1]
     assert (tmp_path / "typings-stdlib" / "stdlib" / "math.pyi").exists()
     assert (tmp_path / "typings-stdlib" / "stdlib" / "time.pyi").exists()
+
+
+@pytest.mark.parametrize(
+    ("existing_checker", "force"),
+    [(False, False), (True, False), (True, True)],
+    ids=["add-missing-checker", "keep-existing-checker", "force-replace-checker"],
+)
+def test_main_preserves_brownfield_project(monkeypatch, tmp_path: Path, existing_checker: bool, force: bool):
+    mod = _load_setup_script_module()
+    project = tmp_path / "firmware"
+    project.mkdir()
+    monkeypatch.chdir(tmp_path)
+    config = project / "pyproject.toml"
+    initial = """# Existing firmware project
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "existing-firmware"
+version = "2.3.4"
+requires-python = ">=3.9"
+dependencies = ["requests>=2"]
+
+[tool.ruff]
+line-length = 99
+"""
+    if existing_checker:
+        initial += """
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+stubs = ["micropython-old-stubs==1.0.0.*"]
+
+[tool.pyright]
+typeCheckingMode = "basic"
+stubPath = "existing-stubs"
+pythonPlatform = "Windows"
+
+[tool.pyright.defineConstant]
+DEBUG = true
+"""
+    initial += """
+[tool.mypy]
+strict = true
+"""
+    config.write_text(initial, encoding="utf-8")
+    (project / ".gitignore").write_text(".venv/\n", encoding="utf-8")
+    (project / "src").mkdir()
+    source = project / "src" / "main.py"
+    source.write_text("print('existing firmware')\n", encoding="utf-8")
+    target = project / "custom-typings"
+    target.mkdir()
+    existing_stub = target / "custom.pyi"
+    existing_stub.write_text("existing: int\n", encoding="utf-8")
+
+    package = mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
+    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: [package])
+    monkeypatch.setattr(
+        mod,
+        "_load_pyproject_template_from_url",
+        lambda timeout=15: '[tool.pyright]\ntypeCheckingMode = "standard"\nstubPath = "typings"\n',
+    )
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: False)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: False)
+    monkeypatch.setattr(mod.shutil, "which", lambda command: "uv" if command == "uv" else None)
+    install_calls: list[list[str]] = []
+
+    def fake_run(command, **kwargs):
+        install_calls.append(command)
+        (target / "machine.pyi").write_text("class Pin: ...\n", encoding="utf-8")
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(mod.subprocess, "run", fake_run)
+    argv = [
+        "--project-dir",
+        str(project),
+        "--package",
+        package.package,
+        "--type-checker",
+        "pyright",
+        "--target",
+        target.name,
+        "--update-gitignore",
+        "always",
+    ]
+    if force:
+        argv.append("--force")
+
+    assert mod.main(argv) == 0
+
+    expected = tomllib.loads(initial)
+    expected["project"].setdefault("optional-dependencies", {})["stubs"] = ["micropython-rp2-stubs==1.28.0.*"]
+    if not existing_checker or force:
+        expected["tool"]["pyright"] = {"typeCheckingMode": "standard", "stubPath": target.name}
+        if existing_checker:
+            expected["tool"]["pyright"]["defineConstant"] = {"DEBUG": True}
+    first_config = config.read_text(encoding="utf-8")
+    assert tomllib.loads(first_config) == expected
+    assert first_config.startswith("# Existing firmware project\n")
+
+    assert mod.main(argv) == 0
+
+    assert config.read_text(encoding="utf-8") == first_config
+    assert (project / ".gitignore").read_text(encoding="utf-8") == ".venv/\ntypings*\n"
+    assert source.read_text(encoding="utf-8") == "print('existing firmware')\n"
+    assert existing_stub.read_text(encoding="utf-8") == "existing: int\n"
+    assert (target / "machine.pyi").exists()
+    assert install_calls == [["uv", "pip", "install", "-U", "micropython-rp2-stubs==1.28.0.*", "--target", str(target)]] * 2
+    assert not (tmp_path / "pyproject.toml").exists()
 
 
 def test_write_optional_dependencies_creates_section(tmp_path: Path):

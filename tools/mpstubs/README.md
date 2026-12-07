@@ -70,6 +70,9 @@ uv build --project tools/mpstubs --out-dir tools/mpstubs/dist
 uv run --project tools/mpstubs twine check tools/mpstubs/dist/*
 ```
 
+Regression tests cover existing `pyproject.toml` projects, including preservation
+of unrelated settings, checker updates with and without `--force`, and repeat runs.
+
 Set `MPSTUBS_DIST` to the absolute distribution directory to additionally run
 the pytest artifact checks, including isolated wheel/sdist installs outside the
 checkout. These checks require `uv` on `PATH`. CI also tests local artifacts

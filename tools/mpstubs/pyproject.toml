@@ -37,7 +37,7 @@ packages = ["src/mpstubs"]
 include = ["/src/mpstubs", "/pyproject.toml", "/README.md", "/LICENSE.md"]
 
 [dependency-groups]
-dev = ["pytest>=7", "ruff", "pyright", "twine", "pipx"]
+dev = ["pytest>=7", "ruff", "pyright", "twine", "pipx", "tomli; python_version < '3.11'"]
 
 [tool.pytest.ini_options]
 testpaths = ["../../tests/scripts/test_setup_micropython_stubs.py", "../../tests/scripts/test_mpstubs_distribution.py"]
