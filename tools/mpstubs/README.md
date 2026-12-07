@@ -30,6 +30,8 @@ installed). Use `mpstubs --help` to see all options.
 The interactive form selects the project folder, source layout, type checker,
 and stub package. It can update `pyproject.toml` and `.gitignore`, install stubs
 into `typings`, and generate a Ty-compatible stdlib typeshed when needed.
+At the project-folder prompt, press Tab to browse folders or Enter to select the
+displayed default (the current folder, unless `--project-dir` was supplied).
 Existing checker settings are preserved unless you pass `--force`.
 Checker choices are Pyright, mypy, Pyrefly, Ruff, Ty, Zuban, and `none`.
 

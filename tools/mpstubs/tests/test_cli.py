@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import socket
 import subprocess
 import sys
+import threading
+import time
 from importlib.resources import files
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+from prompt_toolkit.input import create_pipe_input
+from prompt_toolkit.output import DummyOutput
 
 pytest.importorskip("mpstubs", reason="Install tools/mpstubs to run the CLI tests")
 
@@ -55,6 +60,53 @@ def test_installed_entrypoints_work_outside_checkout(entrypoint, tmp_path: Path)
     assert result.returncode == 0, result.stderr
     assert "usage: mpstubs" in result.stdout
     assert "--type-checker" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("default", "keys", "expected"),
+    [
+        (".", ["\r"], "."),
+        (".", [".", "\r"], "."),
+        ("existing-default", ["\r"], "existing-default"),
+        (".", ["\t", "\t", "\r", "\r"], "firmware"),
+        ("existing-default", ["\t", "\t", "\r", "\r"], "firmware"),
+        (".", ["\t", "\t", "\t", "\r", "\r"], "zeta"),
+        (".", [f"firmware{os.sep}", "\t", "\r", "\r"], f"firmware{os.sep}nested"),
+    ],
+)
+def test_project_folder_prompt_allows_enter_and_tab(monkeypatch, tmp_path: Path, default, keys, expected):
+    mod = _load_setup_script_module()
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "firmware").mkdir()
+    (tmp_path / "firmware" / "nested").mkdir()
+    (tmp_path / "zeta").mkdir()
+    real_path = mod.questionary.path
+
+    with create_pipe_input() as pipe:
+        monkeypatch.setattr(
+            mod.questionary,
+            "path",
+            lambda *args, **kwargs: real_path(*args, **kwargs, input=pipe, output=DummyOutput()),
+        )
+
+        def send_keys():
+            for key in keys:
+                time.sleep(0.1)
+                pipe.send_text(key)
+
+        sender = threading.Thread(target=send_keys, daemon=True)
+        sender.start()
+        answer = mod.prompt_for_path("Project folder :", default=default, only_directories=True)
+        sender.join(timeout=2)
+    assert answer == expected
+
+
+def test_project_folder_prompt_cancel_stops_setup(monkeypatch):
+    mod = _load_setup_script_module()
+    monkeypatch.setattr(mod.questionary, "path", lambda *args, **kwargs: type("Prompt", (), {"ask": lambda self: None})())
+
+    with pytest.raises(SystemExit, match="Setup cancelled"):
+        mod.prompt_for_path("Project folder :", default=".", only_directories=True)
 
 
 @pytest.mark.parametrize(

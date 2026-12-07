@@ -262,14 +262,14 @@ def prompt_for_path(
     only_directories: bool,
 ) -> str:
     answer = questionary.path(
-        message,
-        default=default,
+        f"{message} (Enter: {default}; Tab: browse)",
+        default="",
         only_directories=only_directories,
         style=STUB_STYLE,
     ).ask()
-    if not answer:
+    if answer is None:
         raise SystemExit("Setup cancelled before applying changes.")
-    return answer
+    return answer or default
 
 
 def prompt_for_selection(message: str, choices: list[str], default: str | None = None) -> str:
