@@ -108,6 +108,14 @@ Before the first PyPI release, use a local build to try the tool:
 uvx --from ./tools/mpstubs mpstubs --help
 ```
 
+For an existing stale local `uvx` cache, refresh this package once:
+
+```bash
+uvx --refresh-package mpstubs --from ./tools/mpstubs mpstubs
+```
+
+The local package cache tracks changes to the source and bundled resources.
+
 ## Publishing
 
 The dedicated workflow is `.github/workflows/mpstubs.yml`.

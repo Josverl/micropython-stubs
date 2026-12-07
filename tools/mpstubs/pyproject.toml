@@ -39,6 +39,19 @@ include = ["/src/mpstubs", "/pyproject.toml", "/README.md", "/LICENSE.md"]
 [dependency-groups]
 dev = ["pytest>=7", "ruff", "pyright", "twine", "pipx", "tomli"]
 
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "README.md" },
+    { file = "LICENSE.md" },
+    { file = "src/**/*.py" },
+    { file = "src/**/*.toml" },
+    { file = "src/**/*.json" },
+    { dir = "src" },
+    { dir = "src/mpstubs" },
+    { dir = "src/mpstubs/data" },
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

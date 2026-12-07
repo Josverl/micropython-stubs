@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -12,6 +13,42 @@ import pytest
 from packaging.requirements import Requirement
 
 __version__ = pytest.importorskip("mpstubs", reason="Install tools/mpstubs to run the artifact tests").__version__
+
+
+def test_uvx_rebuilds_local_package_after_source_change(tmp_path: Path):
+    source = Path(__file__).resolve().parents[1]
+    project = tmp_path / "mpstubs"
+    project.mkdir()
+    for name in ("pyproject.toml", "README.md", "LICENSE.md"):
+        shutil.copy2(source / name, project / name)
+    shutil.copytree(source / "src", project / "src")
+    command = ["uvx", "--offline", "--from", str(project), "mpstubs", "--help"]
+    before = subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    assert "Set up MicroPython stubs in a local project." in before.stdout
+
+    cli = project / "src" / "mpstubs" / "cli.py"
+    text = cli.read_text(encoding="utf-8")
+    cli.write_text(text.replace("Set up MicroPython stubs in a local project.", "Updated local CLI."), encoding="utf-8")
+
+    after = subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    assert "Updated local CLI." in after.stdout
+
+    resource = project / "src" / "mpstubs" / "data" / "pyproject.toml"
+    resource_command = [
+        "uvx",
+        "--offline",
+        "--from",
+        str(project),
+        "python",
+        "-c",
+        "from mpstubs.cli import _load_pyproject_template; print(_load_pyproject_template())",
+    ]
+    before_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    assert "# updated resource" not in before_resource.stdout
+    with resource.open("a", encoding="utf-8") as file:
+        file.write("\n# updated resource\n")
+    after_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True)
+    assert "# updated resource" in after_resource.stdout
 
 
 @pytest.fixture
