@@ -80,7 +80,8 @@ def test_brownfield_defaults_refresh_on_project_change_and_choose_latest_stable(
     asyncio.run(exercise())
 
 
-def test_apply_confirmation_cancel_does_not_invoke_backend_or_write(tmp_path: Path):
+@pytest.mark.parametrize("size", [(100, 30), (70, 24)])
+def test_apply_confirmation_cancel_does_not_invoke_backend_or_write(tmp_path: Path, size: tuple[int, int]):
     project = tmp_path / "project"
     project.mkdir()
     calls: list[SetupRequest] = []
@@ -91,9 +92,13 @@ def test_apply_confirmation_cancel_does_not_invoke_backend_or_write(tmp_path: Pa
     app = SetupApp(_packages(), _args(project, package=PACKAGE_A), apply)
 
     async def exercise() -> None:
-        async with app.run_test(size=(100, 30)) as pilot:
+        async with app.run_test(size=size) as pilot:
             await pilot.click("#apply")
             await pilot.pause()
+            dialog = app.screen.query_one("#confirmation").region
+            screen = app.screen.region
+            assert abs((2 * dialog.x + dialog.width) - (2 * screen.x + screen.width)) <= 1
+            assert abs((2 * dialog.y + dialog.height) - (2 * screen.y + screen.height)) <= 1
             await pilot.click("#dismiss")
             await pilot.pause()
             assert calls == []

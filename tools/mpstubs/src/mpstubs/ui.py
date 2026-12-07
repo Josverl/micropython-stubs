@@ -32,7 +32,7 @@ class _Confirmation(ModalScreen[bool]):
     BINDINGS = [("escape", "cancel", "Cancel")]
 
     def __init__(self, message: str, *, confirm_label: str = "Apply", cancel_label: str = "Go back") -> None:
-        super().__init__()
+        super().__init__(classes="confirmation-screen")
         self.message = message
         self.confirm_label = confirm_label
         self.cancel_label = cancel_label
@@ -174,6 +174,7 @@ class SetupApp(App[int]):
         grid-size: 1 4;
         grid-rows: 1 1fr 3 8;
     }
+    .confirmation-screen { align: center middle; }
     #title { text-style: bold; text-align: center; }
     #workspace {
         height: 1fr;
