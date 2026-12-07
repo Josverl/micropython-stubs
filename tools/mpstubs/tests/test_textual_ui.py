@@ -106,6 +106,28 @@ def test_search_placeholder_has_sufficient_contrast(tmp_path: Path, theme: str):
 
 
 @pytest.mark.parametrize("theme", ["textual-dark", "textual-light"])
+def test_tree_displays_readable_guides_and_selection(tmp_path: Path, theme: str):
+    app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
+    app.theme = theme
+
+    async def exercise() -> None:
+        async with app.run_test(size=(120, 40)) as pilot:
+            tree = app.query_one("#packages", Tree)
+            tree.focus()
+            await pilot.pause()
+            assert app.query_one("#browser").border_title == "Boards"
+            assert tree.show_root and str(tree.root.label) == "MicroPython"
+            selected = next(segment for segment in tree.render_line(0) if "MicroPython" in segment.text)
+            guide = next(segment for segment in tree.render_line(1) if "├" in segment.text)
+            for segment, minimum in ((selected, 4.5), (guide, 3.0)):
+                assert segment.style and segment.style.color and segment.style.bgcolor
+                assert _contrast_ratio(tuple(segment.style.color.get_truecolor()), tuple(segment.style.bgcolor.get_truecolor())) >= minimum
+            assert guide.style.color.get_truecolor().blue > guide.style.color.get_truecolor().red
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("theme", ["textual-dark", "textual-light"])
 def test_checker_checkbox_shows_distinct_symbols_and_toggles_with_space(tmp_path: Path, theme: str):
     app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
     app.theme = theme
@@ -593,7 +615,7 @@ def test_stdlib_tree_tooltip_only_appears_for_stdlib(tmp_path: Path):
             search.value = "libraries"
             await pilot.pause()
             tree = app.query_one("#packages", Tree)
-            assert await pilot.hover(tree, offset=(8, 1))
+            assert await pilot.hover(tree, offset=(12, 2))
             await pilot.pause(0.1)
             assert tree.tooltip == "automatically included by all board stubs"
             tooltip = app.screen.query_one(Tooltip)
@@ -605,7 +627,7 @@ def test_stdlib_tree_tooltip_only_appears_for_stdlib(tmp_path: Path):
             assert not app.screen.query_one(Tooltip).display
             search.value = "rp2"
             await pilot.pause()
-            await pilot.hover(tree, offset=(8, 1))
+            await pilot.hover(tree, offset=(12, 2))
             await pilot.pause(0.1)
             assert tree.tooltip is None
             assert not app.screen.query_one(Tooltip).display

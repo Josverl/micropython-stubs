@@ -215,10 +215,19 @@ class SetupApp(App[int]):
         grid-columns: 1fr 1fr;
     }
     #browser, #settings-scroll { height: 1fr; border: round $accent; padding: 0 1; }
+    #browser { border: round $primary; }
     #settings-scroll { scrollbar-size: 1 1; }
     #project-row { height: 3; }
     #project-dir { width: 1fr; min-width: 1; }
     #packages { height: 1fr; }
+    #packages > .tree--guides,
+    #packages > .tree--guides-hover,
+    #packages > .tree--guides-selected { color: $primary; }
+    #packages:focus > .tree--guides,
+    #packages:focus > .tree--guides-hover,
+    #packages:focus > .tree--guides-selected { color: $primary; }
+    #packages:focus > .tree--cursor { color: white; background: $primary; text-style: bold; }
+    #packages:focus:nocolor > .tree--cursor { text-style: reverse bold; }
     #checkers { height: auto; }
     #checkers Checkbox > .toggle--button { color: $foreground; background: $surface; text-style: bold; }
     #checkers Checkbox.-on > .toggle--button { color: $foreground; background: $surface; }
@@ -274,10 +283,10 @@ class SetupApp(App[int]):
     def compose(self) -> ComposeResult:
         yield Static("mpstubs", id="title")
         with Horizontal(id="workspace"):
-            with Vertical(id="browser"):
-                yield Label("Ports and boards")
+            with Vertical(id="browser") as browser:
+                browser.border_title = "Boards"
                 yield Input(placeholder="Search port, board or package", id="search")
-                yield Tree("Ports", id="packages")
+                yield Tree("MicroPython", id="packages")
             with VerticalScroll(id="settings-scroll"):
                 yield Label("Project folder")
                 with Horizontal(id="project-row"):
@@ -463,7 +472,6 @@ class SetupApp(App[int]):
         tree.clear()
         tree.hover_line = -1
         tree.tooltip = None
-        tree.show_root = False
         tree.root.expand()
         candidates = self.packages
         if self.args.version:

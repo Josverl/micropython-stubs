@@ -28,8 +28,9 @@ Then run `mpstubs` (or `python -m mpstubs` in the environment where it is
 installed). Use `mpstubs --help` to see all options.
 
 The interactive terminal UI provides a searchable port/board tree, project and
-checker settings, version selection, and a setup output panel. Ports start
-collapsed; searching a port, board, or package opens matching branches. Select
+checker settings, version selection, and a setup output panel. Under the
+MicroPython tree root, ports start collapsed; searching a port, board, or
+package opens matching branches. Select
 a board entry to choose its package. Packages without a port, such as the
 standard library stubs, appear under Libraries at the bottom. It can update
 `pyproject.toml` and `.gitignore`, install stubs into `typings`, and generate a
