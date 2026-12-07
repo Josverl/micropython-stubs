@@ -1,8 +1,8 @@
 # mpstubs
 
 A lightweight interactive tool for installing MicroPython stubs and configuring
-your project's type checker. Requires Python 3.9 or newer; `questionary` is the
-only direct runtime dependency.
+your project's type checker. Requires Python 3.9 or newer and `questionary`;
+Python 3.9/3.10 also use the small `tomli` package to read TOML.
 
 ## Run or install
 
@@ -31,6 +31,14 @@ The interactive form selects the project folder, source layout, type checker,
 and stub package. It can update `pyproject.toml` and `.gitignore`, install stubs
 into `typings`, and generate a Ty-compatible stdlib typeshed when needed.
 Existing checker settings are preserved unless you pass `--force`.
+
+If the selected project already has a MicroPython requirement in
+`[project.optional-dependencies].stubs`, its package and version are used as
+defaults. For example, `"micropython-esp32-esp32_generic_c6-stubs==1.28.0.*"`
+prefills that package in the interactive form and uses version `1.28.0.*`.
+You can select a different package; `--package` and `--version` each override
+the corresponding saved default. With `--type-checker` supplied, a saved package
+also allows setup without `--package` or an interactive form.
 
 For example, configure Pyright without the interactive form:
 

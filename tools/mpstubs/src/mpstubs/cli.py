@@ -19,6 +19,11 @@ from questionary import print as qprint
 
 from . import __version__
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
+
 BRANCH_NAME = "main"
 REPO_ROOT_URL = f"https://raw.githubusercontent.com/Josverl/micropython-stubs/{BRANCH_NAME}"
 DEFAULT_STUB_PACKAGES_URL = f"{REPO_ROOT_URL}/data/stub-packages.json"
@@ -90,6 +95,47 @@ def _stub_version_specifier(version: str) -> str:
 
 def _stub_requirement(package: StubPackage) -> str:
     return f"{package.package}{_stub_version_specifier(package.version)}"
+
+
+def read_project_stub_requirement(project_dir: str | Path) -> tuple[str, str | None] | None:
+    config_path = Path(project_dir) / "pyproject.toml"
+    if not config_path.exists():
+        return None
+
+    try:
+        with config_path.open("rb") as config:
+            data = tomllib.load(config)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ValueError(f"Could not read stub defaults from {config_path}: {exc}") from exc
+
+    project = data.get("project", {})
+    extras = project.get("optional-dependencies", {}) if isinstance(project, dict) else None
+    requirements = extras.get("stubs", []) if isinstance(extras, dict) else None
+    if not isinstance(requirements, list) or not all(isinstance(item, str) for item in requirements):
+        raise ValueError(f"Expected a list of strings in [project.optional-dependencies].stubs in {config_path}")
+
+    selections: list[tuple[str, str | None]] = []
+    for requirement in requirements:
+        match = re.fullmatch(r"(micropython-[a-z0-9_.-]+-stubs)(?:\s*==\s*([^\s,;]+))?", requirement.strip(), re.IGNORECASE)
+        if match:
+            selections.append((match[1], match[2]))
+        elif requirement.strip().lower().startswith("micropython-"):
+            qprint(
+                f"Warning: cannot use '{requirement}' as a stub default from {config_path}; "
+                "expected a package name with an optional ==version. Select a package explicitly.",
+                style=STYLE_WARNING,
+                file=sys.stderr,
+            )
+            return None
+
+    if len(selections) > 1:
+        qprint(
+            f"Warning: multiple MicroPython stub requirements in {config_path}; select a package explicitly.",
+            style=STYLE_WARNING,
+            file=sys.stderr,
+        )
+        return None
+    return selections[0] if selections else None
 
 
 def _version_key(version: str) -> tuple[int, int, int, int]:
@@ -579,11 +625,16 @@ def build_ty_stdlib_typeshed(typings_dir: Path, output_dir: Path, clean: bool = 
 
 def cli_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mpstubs", description="Set up MicroPython stubs in a local project.")
-    parser.add_argument("--package", help="Exact package name (for example: micropython-rp2-rpi_pico_w-stubs).")
+    parser.add_argument(
+        "--package",
+        help="Exact package name (for example: micropython-rp2-rpi_pico_w-stubs). Defaults to the project's stubs extra.",
+    )
     parser.add_argument(
         "--version",
-        default=DEFAULT_STABLE_VERSION,
-        help=f"Version number or wildcard (for example: 1.28.0, v1.28.0, v1.28.0.*) or 'stable'. Default: {DEFAULT_STABLE_VERSION}",
+        help=(
+            "Version number or wildcard (for example: 1.28.0, v1.28.0, v1.28.0.*) or 'stable'. "
+            f"Defaults to the project's stubs extra, otherwise {DEFAULT_STABLE_VERSION}."
+        ),
     )
     parser.add_argument("--target", default="typings", help="Destination folder for installed stubs.")
     parser.add_argument("--project-dir", default=".", help="Project folder where pyproject.toml is created.")
@@ -628,8 +679,13 @@ def main(argv: list[str] | None = None) -> int:
         if not checkers:
             parser.error(f"No tool sections found in template URL payload: {PYPROJECT_TEMPLATE_URL}")
 
-    package_name = args.package
     project_dir = args.project_dir
+    try:
+        saved = read_project_stub_requirement(project_dir)
+    except ValueError as exc:
+        parser.error(str(exc))
+    package_name = args.package or (saved[0] if saved else None)
+    version = args.version or (saved[1] if saved else None) or DEFAULT_STABLE_VERSION
     source_location = DEFAULT_SOURCE_LOCATION
     gitignore_mode = args.update_gitignore
 
@@ -640,9 +696,14 @@ def main(argv: list[str] | None = None) -> int:
 
         project_dir = prompt_for_path(
             "Project folder :",
-            default="./",
+            default=project_dir,
             only_directories=True,
         )
+        try:
+            saved = read_project_stub_requirement(project_dir)
+        except ValueError as exc:
+            parser.error(str(exc))
+        version = args.version or (saved[1] if saved else None) or DEFAULT_STABLE_VERSION
         source_location = prompt_for_selection(
             "Where is the code located in the project?",
             choices=source_location_choices(project_dir),
@@ -669,14 +730,22 @@ def main(argv: list[str] | None = None) -> int:
                 style=STUB_STYLE,
             )
 
-        if not package_name:
-            filtered = filter_packages_by_version(packages, version=args.version)
+        if not args.package:
+            filtered = filter_packages_by_version(packages, version=version)
             choices = sorted({pkg.package for pkg in filtered}, key=package_sort_key)
             if not choices:
-                parser.error(f"No packages available for version filter '{args.version}'.")
+                parser.error(f"No packages available for version filter '{version}'.")
+            default_package = next((name for name in choices if saved and name.lower() == saved[0].lower()), "")
+            if saved and not default_package:
+                qprint(
+                    f"Warning: saved package '{saved[0]}' is unavailable for version '{version}'; select another package.",
+                    style=STYLE_WARNING,
+                    file=sys.stderr,
+                )
             form_fields["package_name"] = questionary.autocomplete(
                 "Select MicroPython stubs package (type to search) :",
                 choices=choices,
+                default=default_package,
                 ignore_case=True,
                 match_middle=True,
                 validate=lambda text: True if text in choices else "Please select a package from the list",
@@ -702,7 +771,7 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit()
 
         type_checker = type_checker or normalize_type_checker_selection(answers.get("type_checker"))
-        package_name = package_name or answers.get("package_name")
+        package_name = args.package or answers.get("package_name")
         if gitignore_mode == "ask":
             gitignore_mode = "always" if answers.get("update_gitignore", False) else "never"
 
@@ -725,7 +794,7 @@ def main(argv: list[str] | None = None) -> int:
         selected = select_stub_package(
             packages,
             package_name=package_name,
-            version=args.version,
+            version=version,
         )
     except ValueError as exc:
         parser.error(str(exc))

@@ -9,6 +9,7 @@ from email.parser import Parser
 from pathlib import Path
 
 import pytest
+from packaging.requirements import Requirement
 
 __version__ = pytest.importorskip("mpstubs", reason="Install tools/mpstubs to run the artifact tests").__version__
 
@@ -40,7 +41,10 @@ def test_distribution_contents_and_metadata(distributions: Path):
         assert metadata["Name"] == "mpstubs"
         assert metadata["Version"] == __version__
         assert metadata["Requires-Python"] == ">=3.9"
-        assert metadata.get_all("Requires-Dist") == ["questionary"]
+        assert {Requirement(value) for value in metadata.get_all("Requires-Dist", [])} == {
+            Requirement("questionary"),
+            Requirement("tomli; python_version < '3.11'"),
+        }
 
     with tarfile.open(distributions / f"mpstubs-{__version__}.tar.gz") as sdist:
         paths = {str(Path(name).relative_to(f"mpstubs-{__version__}")) for name in sdist.getnames()}

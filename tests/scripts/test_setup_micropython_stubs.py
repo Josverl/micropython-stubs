@@ -55,6 +55,159 @@ def test_installed_entrypoints_work_outside_checkout(entrypoint, tmp_path: Path)
     assert "--type-checker" in result.stdout
 
 
+@pytest.mark.parametrize("version", ["==1.28.0.*", ""])
+def test_read_project_stub_requirement_with_comments(tmp_path: Path, version: str):
+    mod = _load_setup_script_module()
+    (tmp_path / "pyproject.toml").write_text(
+        "[project.optional-dependencies]\n"
+        "# install to folder typings\n"
+        "# uv pip install -r pyproject.toml --extra stubs --target typings\n"
+        f'stubs = [\n  "micropython-esp32-esp32_generic_c6-stubs{version}"\n]\n',
+        encoding="utf-8",
+    )
+
+    assert mod.read_project_stub_requirement(tmp_path) == (
+        "micropython-esp32-esp32_generic_c6-stubs",
+        "1.28.0.*" if version else None,
+    )
+
+
+@pytest.mark.parametrize(
+    "content",
+    ['[project]\nname = "firmware"\n', '[project.optional-dependencies]\ndev = ["pytest"]\n'],
+)
+def test_read_project_without_stub_requirement(tmp_path: Path, content: str):
+    mod = _load_setup_script_module()
+    assert mod.read_project_stub_requirement(tmp_path) is None
+    (tmp_path / "pyproject.toml").write_text(content, encoding="utf-8")
+    assert mod.read_project_stub_requirement(tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        ("[project\n", "Could not read stub defaults"),
+        ('[project.optional-dependencies]\nstubs = "micropython-rp2-stubs"\n', "Expected a list of strings"),
+    ],
+)
+def test_read_project_reports_invalid_config(tmp_path: Path, content: str, message: str):
+    mod = _load_setup_script_module()
+    (tmp_path / "pyproject.toml").write_text(content, encoding="utf-8")
+
+    with pytest.raises(ValueError, match=message):
+        mod.read_project_stub_requirement(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "requirements",
+    [
+        '"micropython-rp2-stubs>=1.28"',
+        '"micropython-rp2-stubs==1.28.0.*", "micropython-esp32-stubs==1.28.0.*"',
+    ],
+)
+def test_read_project_warns_when_no_single_default_can_be_used(monkeypatch, tmp_path: Path, requirements: str):
+    mod = _load_setup_script_module()
+    (tmp_path / "pyproject.toml").write_text(f"[project.optional-dependencies]\nstubs = [{requirements}]\n", encoding="utf-8")
+    warnings: list[str] = []
+    monkeypatch.setattr(mod, "qprint", lambda message, **kwargs: warnings.append(message))
+
+    assert mod.read_project_stub_requirement(tmp_path) is None
+    assert len(warnings) == 1
+    assert "select a package explicitly" in warnings[0].lower()
+
+
+@pytest.mark.parametrize(
+    ("overrides", "expected_name", "expected_version"),
+    [
+        ([], "micropython-esp32-esp32_generic_c6-stubs", "1.27.0"),
+        (["--version", "1.28.0.*"], "micropython-esp32-esp32_generic_c6-stubs", "1.28.0"),
+        (["--package", "micropython-rp2-stubs"], "micropython-rp2-stubs", "1.27.0"),
+        (["--package", "micropython-rp2-stubs", "--version", "1.28.0.*"], "micropython-rp2-stubs", "1.28.0"),
+    ],
+)
+def test_main_uses_saved_defaults_with_cli_overrides(monkeypatch, tmp_path: Path, overrides, expected_name, expected_version):
+    mod = _load_setup_script_module()
+    project = tmp_path / "firmware"
+    project.mkdir()
+    monkeypatch.chdir(tmp_path)
+    config = project / "pyproject.toml"
+    config.write_text(
+        '[project]\nname = "firmware"\nversion = "0.1.0"\n'
+        '[project.optional-dependencies]\nstubs = ["micropython-esp32-esp32_generic_c6-stubs==1.27.0.*"]\n',
+        encoding="utf-8",
+    )
+    packages = [
+        mod.StubPackage(name, version, "port", "BOARD")
+        for name in ("micropython-esp32-esp32_generic_c6-stubs", "micropython-rp2-stubs")
+        for version in ("1.27.0", "1.28.0")
+    ]
+    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
+    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", lambda timeout=15: '[tool.pyright]\nstubPath = "typings"\n')
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: False)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: False)
+    installed = []
+    monkeypatch.setattr(mod, "install_stubs", lambda package, target: installed.append((package.package, package.version, target)))
+
+    assert mod.main(["--project-dir", str(project), "--type-checker", "pyright", "--update-gitignore", "never", *overrides]) == 0
+
+    assert installed == [(expected_name, expected_version, project / "typings")]
+    assert tomllib.loads(config.read_text(encoding="utf-8"))["project"]["optional-dependencies"]["stubs"] == [
+        f"{expected_name}=={expected_version}.*"
+    ]
+
+
+@pytest.mark.parametrize("choose_another_package", [False, True])
+def test_main_prefills_defaults_from_interactively_selected_project(monkeypatch, tmp_path: Path, choose_another_package: bool):
+    mod = _load_setup_script_module()
+    initial = tmp_path / "initial"
+    project = tmp_path / "selected"
+    for folder in (initial, project):
+        folder.mkdir()
+    initial_config = '[project.optional-dependencies]\nstubs = ["micropython-rp2-stubs==1.28.0.*"]\n'
+    (initial / "pyproject.toml").write_text(initial_config, encoding="utf-8")
+    (project / "pyproject.toml").write_text(
+        '[project]\nname = "firmware"\nversion = "0.1.0"\n'
+        '[project.optional-dependencies]\nstubs = ["micropython-esp32-esp32_generic_c6-stubs==1.27.0.*"]\n',
+        encoding="utf-8",
+    )
+    saved_name = "micropython-esp32-esp32_generic_c6-stubs"
+    selected_name = "micropython-esp32-stubs" if choose_another_package else saved_name
+    packages = [
+        mod.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC"),
+        mod.StubPackage(saved_name, "1.27.0", "esp32", "ESP32_GENERIC_C6"),
+        mod.StubPackage("micropython-esp32-stubs", "1.27.0", "esp32", "GENERIC"),
+    ]
+    monkeypatch.setattr(mod, "_load_stub_packages_from_url", lambda timeout=15: packages)
+    monkeypatch.setattr(mod, "_load_pyproject_template_from_url", lambda timeout=15: '[tool.pyright]\nstubPath = "typings"\n')
+    monkeypatch.setattr(mod.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(mod.sys.stdout, "isatty", lambda: True)
+    monkeypatch.setattr(mod, "prompt_for_path", lambda *args, **kwargs: str(project))
+    monkeypatch.setattr(mod, "prompt_for_selection", lambda *args, **kwargs: "src")
+    monkeypatch.setattr(mod.questionary, "select", lambda *args, **kwargs: object())
+    monkeypatch.setattr(mod.questionary, "confirm", lambda *args, **kwargs: object())
+    captured = {}
+
+    def autocomplete(*args, **kwargs):
+        captured.update(kwargs)
+        return object()
+
+    class Form:
+        def ask(self):
+            return {"type_checker": "pyright", "package_name": selected_name, "confirm_apply": True}
+
+    monkeypatch.setattr(mod.questionary, "autocomplete", autocomplete)
+    monkeypatch.setattr(mod.questionary, "form", lambda **kwargs: Form())
+    installed = []
+    monkeypatch.setattr(mod, "install_stubs", lambda package, target: installed.append((package.package, package.version, target)))
+
+    assert mod.main(["--project-dir", str(initial), "--update-gitignore", "never"]) == 0
+
+    assert captured["default"] == saved_name
+    assert set(captured["choices"]) == {saved_name, "micropython-esp32-stubs"}
+    assert installed == [(selected_name, "1.27.0", project / "typings")]
+    assert (initial / "pyproject.toml").read_text(encoding="utf-8") == initial_config
+
+
 def test_pick_package_by_name_prefers_latest_stable():
     mod: ModuleType = _load_setup_script_module()
     packages = [
@@ -262,6 +415,8 @@ strict = true
         str(project),
         "--package",
         package.package,
+        "--version",
+        "v1.28.0.*",
         "--type-checker",
         "pyright",
         "--target",
@@ -556,13 +711,13 @@ def test_filter_packages_by_wildcard_version():
     assert [pkg.version for pkg in filtered] == ["1.28.0"]
 
 
-def test_build_parser_defaults_stable_version():
+def test_build_parser_leaves_version_unset_for_project_defaults():
     mod = _load_setup_script_module()
     parser = mod.cli_parser()
 
     args = parser.parse_args([])
 
-    assert args.version == "v1.28.0.*"
+    assert args.version is None
     assert args.type_checker is None
     assert args.force is False
     assert args.update_gitignore == "ask"
