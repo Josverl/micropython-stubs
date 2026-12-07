@@ -51,6 +51,132 @@ def _write_project(path: Path, package: str, version: str, checkers: tuple[str, 
     )
 
 
+def _contrast_ratio(first: tuple[int, int, int], second: tuple[int, int, int]) -> float:
+    def luminance(rgb: tuple[int, int, int]) -> float:
+        channels = [component / 255 for component in rgb]
+        linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4 for value in channels]
+        return sum(weight * value for weight, value in zip((0.2126, 0.7152, 0.0722), linear))
+
+    low, high = sorted((luminance(first), luminance(second)))
+    return (high + 0.05) / (low + 0.05)
+
+
+@pytest.mark.parametrize("theme", ["textual-dark", "textual-light"])
+@pytest.mark.parametrize(
+    "path", ["/home/user/typings", r"C:\Users\user\typings", r"C:\Users\My Project\typings", r"\\server\share\typings", "./typings"]
+)
+def test_output_path_colors_are_readable_in_builtin_themes(tmp_path: Path, theme: str, path: str):
+    app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
+    app.theme = theme
+
+    async def exercise() -> None:
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause()
+            app._write_output(f"Installed '{path}'")
+            output = app.query_one("#output", RichLog)
+            await pilot.pause()
+            styled = [segment for line in output.lines for segment in line if path in segment.text]
+            assert styled and styled[0].style and styled[0].style.color
+            color = styled[0].style.color.get_truecolor()
+            for focused in (False, True):
+                if focused:
+                    output.focus()
+                    await pilot.pause()
+                background = output.background_colors[1]
+                assert _contrast_ratio(tuple(color), (background.r, background.g, background.b)) >= 4.5
+            assert color.blue > color.red
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("theme", ["textual-dark", "textual-light"])
+def test_search_placeholder_has_sufficient_contrast(tmp_path: Path, theme: str):
+    app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
+    app.theme = theme
+
+    async def exercise() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            search = app.query_one("#search", Input)
+            segment = next(segment for segment in search.render_line(0) if "earch port" in segment.text)
+            assert segment.style and segment.style.color and segment.style.bgcolor
+            assert _contrast_ratio(tuple(segment.style.color.get_truecolor()), tuple(segment.style.bgcolor.get_truecolor())) >= 4.5
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("theme", ["textual-dark", "textual-light"])
+def test_checker_checkbox_shows_distinct_symbols_and_toggles_with_space(tmp_path: Path, theme: str):
+    app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
+    app.theme = theme
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            checkbox = app.query_one("#checker-mypy", Checkbox)
+            checkbox.focus()
+            await pilot.pause()
+            assert not checkbox.value
+            unchecked = next(segment for segment in checkbox.render_line(0) if "[ ]" in segment.text)
+            assert unchecked.style and unchecked.style.color and unchecked.style.bgcolor
+            assert _contrast_ratio(tuple(unchecked.style.color.get_truecolor()), tuple(unchecked.style.bgcolor.get_truecolor())) >= 4.5
+            await pilot.press("space")
+            await pilot.pause()
+            assert checkbox.value
+            checked = next(segment for segment in checkbox.render_line(0) if "[X]" in segment.text)
+            assert checked.style and checked.style.color and checked.style.bgcolor
+            assert _contrast_ratio(tuple(checked.style.color.get_truecolor()), tuple(checked.style.bgcolor.get_truecolor())) >= 4.5
+            await pilot.press("space")
+            assert not checkbox.value
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("size", [(100, 30), (70, 24)])
+def test_keyboard_navigation_reaches_controls_and_modals(tmp_path: Path, size: tuple[int, int]):
+    (tmp_path / "firmware").mkdir()
+    app = SetupApp(_packages(), _args(tmp_path), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=size) as pilot:
+            await pilot.press("r", "p", "2")
+            await pilot.pause()
+            await pilot.press("tab", "enter")
+            assert app._package == PACKAGE_A
+            await pilot.press("tab", "tab", "tab")
+            assert app.focused and app.focused.id == "browse"
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.focused and app.focused.id == "directory-search"
+            await pilot.press("tab")
+            assert app.focused and app.focused.id == "directories"
+            await pilot.press("tab")
+            assert app.focused and app.focused.id == "choose-directory"
+            await pilot.press("shift+tab")
+            assert app.focused and app.focused.id == "directories"
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.focused and app.focused.id == "browse"
+            visited: set[str] = set()
+            for _ in range(20):
+                if app.focused and app.focused.id:
+                    visited.add(app.focused.id)
+                    if app.focused.id == "apply":
+                        break
+                await pilot.press("tab")
+            assert {"source-location", "checker-pyright", "checker-mypy", "version", "gitignore-mode", "apply"} <= visited
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.focused and app.focused.id == "confirm"
+            await pilot.press("tab")
+            assert app.focused and app.focused.id == "dismiss"
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.focused and app.focused.id == "apply"
+            assert not (tmp_path / "pyproject.toml").exists()
+
+    asyncio.run(exercise())
+
+
 def test_brownfield_defaults_refresh_on_project_change_and_choose_latest_stable(tmp_path: Path):
     first = tmp_path / "first"
     second = tmp_path / "second"
@@ -548,6 +674,7 @@ def test_busy_cancellation_waits_for_cleanup_and_retains_output(tmp_path: Path):
 
 def test_expanded_project_path_reads_defaults_and_reaches_backend(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     project = tmp_path / "project"
     _write_project(project, PACKAGE_A, "1.27.0", ("mypy",))
     app = SetupApp(_packages(), _args(Path("~/project")), lambda *_: None)

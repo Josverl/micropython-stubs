@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 import argparse
+import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
+from rich.highlighter import Highlighter
+from rich.text import Text
 from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.content import Content
 from textual.screen import ModalScreen
 from textual.widgets import Button, Checkbox, Input, Label, ListItem, ListView, RichLog, Select, Static, Tree
 from textual.widgets.tree import TreeNode
@@ -16,6 +20,30 @@ from textual.worker import Worker, WorkerState
 
 if TYPE_CHECKING:
     from .cli import StubPackage
+
+
+class _OutputHighlighter(Highlighter):
+    _path_start = r"(?:[a-zA-Z]:[\\/]|\\\\[^\\\s]+\\|/(?!/)|~[\\/]|\.{1,2}[\\/])"
+    _quoted_path = re.compile(rf"""(["'])({_path_start}[^"'\r\n]*)\1""")
+    _path = re.compile(rf"""(?<![\w/\\]){_path_start}[^\s"'<>|]*""")
+
+    def __init__(self, path_color: str) -> None:
+        self.path_color = path_color
+
+    def highlight(self, text: Text) -> None:
+        quoted_paths = list(self._quoted_path.finditer(text.plain))
+        for match in quoted_paths:
+            text.stylize(self.path_color, *match.span(2))
+        for match in self._path.finditer(text.plain):
+            if not any(quoted.start(2) <= match.start() < quoted.end(2) for quoted in quoted_paths):
+                text.stylize(self.path_color, *match.span())
+
+
+class _CheckerCheckbox(Checkbox):
+    @property
+    def _button(self) -> Content:
+        # Textual's default renders X in both states and changes only its color.
+        return Content.assemble(("[X]" if self.value else "[ ]", self.get_visual_style("toggle--button")))
 
 
 @dataclass(frozen=True)
@@ -175,6 +203,7 @@ class SetupApp(App[int]):
         grid-rows: 1 1fr 3 8;
     }
     .confirmation-screen { align: center middle; }
+    Input > .input--placeholder { color: $foreground; }
     #title { text-style: bold; text-align: center; }
     #workspace {
         height: 1fr;
@@ -188,6 +217,8 @@ class SetupApp(App[int]):
     #project-dir { width: 1fr; min-width: 1; }
     #packages { height: 1fr; }
     #checkers { height: auto; }
+    #checkers Checkbox > .toggle--button { color: $foreground; background: $surface; text-style: bold; }
+    #checkers Checkbox.-on > .toggle--button { color: $foreground; background: $surface; }
     #actions { height: 3; align-horizontal: right; }
     #actions Button { margin-left: 1; }
     #output-panel { height: 8; border: round $primary; }
@@ -259,7 +290,7 @@ class SetupApp(App[int]):
                 yield Label("Static type checkers")
                 with Vertical(id="checkers"):
                     for checker in self._template_checkers:
-                        yield Checkbox(checker, value=checker in self._checker_defaults, id=f"checker-{checker}")
+                        yield _CheckerCheckbox(checker, value=checker in self._checker_defaults, id=f"checker-{checker}")
                 yield Label("Selected package")
                 yield Static(self._package or "None", id="selected-package")
                 yield Label("Selected package version")
@@ -468,7 +499,9 @@ class SetupApp(App[int]):
         if not self._ui_ready:
             self._output_lines.append(message)
             return
-        self.query_one("#output", RichLog).write(message)
+        output = self.query_one("#output", RichLog)
+        output.highlighter = _OutputHighlighter("#005080" if output.background_colors[1].brightness >= 0.5 else "#82cfff")
+        output.write(message)
 
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id == "search":
