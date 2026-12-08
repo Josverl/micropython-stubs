@@ -45,14 +45,15 @@ def test_uvx_rebuilds_local_package_after_source_change(tmp_path: Path):
         str(project),
         "python",
         "-c",
-        "from mpstubs.cli import _load_pyproject_template; print(_load_pyproject_template())",
+        "from mpstubs.cli import _load_pyproject_template; print('# updated resource' in _load_pyproject_template())",
     ]
-    before_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True)
-    assert "# updated resource" not in before_resource.stdout
+    resource_env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    before_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True, env=resource_env)
+    assert before_resource.stdout.strip() == "False"
     with resource.open("a", encoding="utf-8") as file:
         file.write("\n# updated resource\n")
-    after_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True)
-    assert "# updated resource" in after_resource.stdout
+    after_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True, env=resource_env)
+    assert after_resource.stdout.strip() == "True"
 
     metadata_command = [
         "uvx",
