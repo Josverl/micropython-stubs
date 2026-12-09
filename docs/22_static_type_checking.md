@@ -42,7 +42,7 @@ The viper emitter accepts `object`, `bool`, `int`, `uint`, `ptr`, `ptr8`, `ptr16
 
 These names exist only in the MicroPython compiler; they cannot be imported at runtime. The stdlib stub package declares them in its custom `builtins.pyi`. Pyright and Pylance additionally receive them through the MicroPython core `__builtins__.pyi` overlay. Mypy resolves them when `custom_typeshed_dir` points to the installed MicroPython stdlib stubs.
 
-Ty has an equivalent `[tool.ty.environment] typeshed` setting, which the setup script configures. Ty 0.0.65 currently crashes while loading this custom stdlib, so support cannot yet be validated. Ruff does not load type stubs; configure its `builtins` setting as described in {ref}`ruff_config`.
+Ty has an equivalent `[tool.ty.environment] typeshed` setting, which [mpstubs](12_mpstubs.md) configures. Ty 0.0.65 currently crashes while loading this custom stdlib, so support cannot yet be validated. Ruff does not load type stubs; configure its `builtins` setting as described in {ref}`ruff_config`.
 
 Type checkers and linters expose these names globally. They cannot enforce MicroPython's rule that pointer operations are valid only in native/Viper code, so code outside those functions may still pass static checks and fail when compiled or run.
 

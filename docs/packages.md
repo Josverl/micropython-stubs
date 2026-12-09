@@ -4,6 +4,7 @@
 ## Packages on PyPi
 
 Overview of the published ports and boards.
+For a guided way to select and install a package, use [mpstubs](12_mpstubs.md).
 
 ```{include} modules_pypi_body.md
 ```

@@ -28,25 +28,25 @@ Try the stubs with your own code in your browser in the [Stubs Playground](https
 
 #### One CLI install on your machine.
 
-Use the setup script to create a `pyproject.toml` using the test template and install stubs into `typings`:
+Use `mpstubs` to configure your type checker in `pyproject.toml` and install stubs into `typings`:
 
 ```bash
-uv run https://raw.githubusercontent.com/Josverl/micropython-stubs/refs/heads/main/setup_micropython_stubs.py
+uvx mpstubs
 ```
 
 Allows you to select :
 - your project folder
 - the source layout of your project (src/flat) 
-- the static type checker you use (pyright, mypy, ty, none)
-- Select the stubs package you want to use
+- the static type checkers you use (pyright, mypy, pyrefly, ruff, ty, zuban)
+- the stubs package and version you want to use
 
-![Screenshot of the setup script](docs/img/setup-stubs.png)
+The interactive terminal UI shows setup progress and installer output.
 
 This will create or update a pyproject.toml file , with the settings for your preferred type cheker or IDE  and install the stubs into a `typings` folder in your project folder.
 
-No need to wade through pages of documentation to get started, just run the script and you are good to go!
+No need to wade through pages of documentation to get started, just run the tool and you are good to go!
 
-**Note:** The setup script is in early beta, so expect some rough edges and please share your feedback and suggestions for improvement. `uv` is still the recommended runner for the one-line setup command above. For package installation, the script now auto-falls back to `pipx run --spec pip pip install ... --target ...` when `uv` is not available.
+**Note:** `mpstubs` replaces the standalone setup script and requires Python 3.9+. You can also use `pipx run mpstubs`, or install it with `pip install mpstubs` and run `mpstubs`. Stub installation uses `uv`, then falls back to `pipx` running pip, then `pip`. See the [mpstubs guide](tools/mpstubs/README.md) for options and local usage before its first PyPI release.
 
 #### Installation
 

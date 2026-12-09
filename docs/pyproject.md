@@ -1,6 +1,9 @@
 (pyproject-config)=
 # Configuration using pyproject.toml
 
+[mpstubs](12_mpstubs.md) is the simplest way to create or update the relevant
+checker configuration and install the selected stubs. The following is a manual
+example.
 
 ## Configuration using pyproject.toml with stubs in a `typings` folder
 

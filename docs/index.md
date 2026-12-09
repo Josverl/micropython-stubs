@@ -6,6 +6,7 @@
 
 10_introduction.md
 11_install_stubs.md
+12_mpstubs.md
 22_static_type_checking.md
 definitions.md
 ```

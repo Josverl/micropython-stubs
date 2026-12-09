@@ -25,7 +25,12 @@ See <project:#pyproject-config> for a sample.
 
 ## Install the stubs from PyPi.
 
-You should install the micropython type-stubs locally into a `typings` folder or into the `.venv` folder of your project.
+The simplest setup is [mpstubs](12_mpstubs.md): select your board and Pyright
+to install the stubs into `typings` and configure Pyright in `pyproject.toml`.
+Install the VS Code extensions separately, as described below.
+
+Alternatively, install the MicroPython type stubs manually into a `typings`
+folder or into the `.venv` folder of your project.
 Both locations will work, but some paths need to be adjusted to your chosen install location.  
 
 For details see <project:#install-stubs>
