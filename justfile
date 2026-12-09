@@ -41,6 +41,30 @@ publish_stdlib:
         cwd="publish/micropython-stdlib-stubs",
     )
 
+# Publish mpstubs from the latest origin/main using its committed version.
+[script]
+release-mpstubs:
+    import ast
+    import subprocess
+    import sys
+
+    subprocess.run(["git", "fetch", "origin", "main"], check=True)
+    commit = subprocess.check_output(["git", "rev-parse", "FETCH_HEAD^{commit}"], text=True).strip()
+    source = subprocess.check_output(
+        ["git", "show", f"{commit}:tools/mpstubs/src/mpstubs/__init__.py"], text=True
+    )
+    assignments = [
+        node.value for node in ast.parse(source).body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "__version__" for target in node.targets)
+    ]
+    if len(assignments) != 1 or not isinstance(assignments[0], ast.Constant) or not isinstance(assignments[0].value, str):
+        sys.exit("Could not read the mpstubs version from origin/main.")
+    version = assignments[0].value
+    tag = f"mpstubs-v{version}"
+    subprocess.run(["git", "tag", "-a", tag, commit, "-m", f"Release mpstubs {version}"], check=True)
+    subprocess.run(["git", "push", "origin", f"refs/tags/{tag}"], check=True)
+
 # do all steps to build stubs for all ports and boards for a specific version (default: stable)
 do-all v="stable":
     @just docstubs {{v}}

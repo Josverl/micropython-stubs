@@ -149,7 +149,9 @@ The dedicated workflow is `.github/workflows/mpstubs.yml`.
 3. Configure the repository's `pypi` environment and any desired approval rules.
 4. Update `__version__` in `src/mpstubs/__init__.py` and refresh the bundled
    template with the development command above.
-5. After review, create and push a matching tag such as `mpstubs-v0.1.28`.
+5. After review, run `just release-mpstubs`. It fetches `origin/main`, reads
+   the committed version, and pushes a matching tag such as `mpstubs-v0.1.28`.
+   Pushing the tag triggers publication.
 
 The workflow requires the tag version to match package metadata, runs tool-only
 checks, builds and verifies the wheel and sdist, then publishes those exact
