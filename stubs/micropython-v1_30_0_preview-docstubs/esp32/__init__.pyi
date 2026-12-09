@@ -771,6 +771,8 @@ def gpio_deep_sleep_hold(enable: bool, /) -> None:
     """
     Configure whether non-RTC GPIO pin configuration is retained during
     deep-sleep mode for held pads. *enable* should be a boolean value.
+
+    ``Note:`` This is only available on ESP32, ESP32-C2, ESP32-C3, ESP32-S2, and ESP32-S3.
     """
     ...
 
@@ -840,5 +842,16 @@ def idf_task_info() -> tuple[int | None, list[tuple[int, str, int, int, int | No
     ``Note:`` For an easier to use output based on this function you can use the
        `utop library <https://github.com/micropython/micropython-lib/tree/master/micropython/utop>`_,
        which implements a live overview similar to the Unix ``top`` command.
+    """
+    ...
+
+def bt_controller_mem_release() -> Incomplete:
+    """
+    ``Note:`` This function is only present on the original ESP32 chip.
+
+    Permanently disables all :mod:`Bluetooth <bluetooth>` functionality until the
+    next :ref:`hard_reset`. Must be called when Bluetooth is not in use.
+
+    This function frees around 40KB of RAM (not all contiguous).
     """
     ...
