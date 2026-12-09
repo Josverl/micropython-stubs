@@ -36,6 +36,7 @@ def _args(project_dir: Path, **overrides: object) -> argparse.Namespace:
         "version": None,
         "type_checker": None,
         "update_gitignore": "ask",
+        "scaffold": None,
         "force": False,
     }
     values.update(overrides)
@@ -139,10 +140,10 @@ def test_tree_displays_readable_guides_and_selection(tmp_path: Path, theme: str)
             tree = app.query_one("#packages", Tree)
             tree.focus()
             await pilot.pause()
-            assert app.query_one("#browser").border_title == "Boards"
-            assert tree.show_root and str(tree.root.label) == "MicroPython"
+            assert app.query_one("#browser").border_title == "Stubs"
+            assert tree.show_root and str(tree.root.label) == "MicroPython-stubs"
             selected = next(segment for segment in tree.render_line(0) if "MicroPython" in segment.text)
-            guide = next(segment for segment in tree.render_line(1) if "├" in segment.text)
+            guide = next(segment for segment in tree.render_line(2) if "├" in segment.text)
             for segment, minimum in ((selected, 4.5), (guide, 3.0)):
                 assert segment.style and segment.style.color and segment.style.bgcolor
                 assert _contrast_ratio(tuple(segment.style.color.get_truecolor()), tuple(segment.style.bgcolor.get_truecolor())) >= minimum
@@ -175,6 +176,132 @@ def test_checker_checkbox_shows_distinct_symbols_and_toggles_with_space(tmp_path
             assert not checkbox.value
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("mode,checked,locked", [("ask", True, False), ("always", True, True), ("never", False, True)])
+def test_gitignore_checkbox_respects_defaults_and_overrides(tmp_path: Path, mode: str, checked: bool, locked: bool):
+    app = SetupApp(_packages(), _args(tmp_path, package=PACKAGE_A, update_gitignore=mode), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            checkbox = app.query_one("#gitignore-mode", Checkbox)
+            assert checkbox.value is checked
+            assert checkbox.disabled is locked
+            assert app._build_request().gitignore_mode == ("always" if checked else "never")
+            if not locked:
+                checkbox.focus()
+                await pilot.pause()
+                assert any("[X]" in segment.text for segment in checkbox.render_line(0))
+                await pilot.press("space")
+                assert not checkbox.value
+                assert any("[ ]" in segment.text for segment in checkbox.render_line(0))
+                assert app._build_request().gitignore_mode == "never"
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("override", [None, True, False])
+def test_scaffold_defaults_follow_project_path_and_cli_override(tmp_path: Path, override: bool | None):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    existing = tmp_path / "existing"
+    _write_project(existing, PACKAGE_A, "1.28.0", ("pyright",))
+    missing = tmp_path / "new folder"
+    app = SetupApp(_packages(), _args(empty, package=PACKAGE_A, scaffold=override), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            checkbox = app.query_one("#scaffold", Checkbox)
+            path = app.query_one("#project-dir", Input)
+            for project, default in ((empty, True), (existing, False), (missing, True)):
+                path.value = str(project)
+                await pilot.pause()
+                assert checkbox.value is (default if override is None else override)
+                assert checkbox.disabled is (override is not None)
+                assert app._build_request().scaffold is checkbox.value
+            assert not missing.exists()
+            if override is None:
+                checkbox.value = False
+                assert not app._build_request().scaffold
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("locked", [False, True])
+def test_saved_or_locked_package_is_revealed_and_marked_in_tree(tmp_path: Path, locked: bool):
+    library = cli.StubPackage("micropython-stdlib-stubs", "1.28.0", "", "")
+    project = tmp_path / "project"
+    _write_project(project, library.package, library.version, ("pyright",))
+    app = SetupApp(_packages() + [library], _args(project, package=library.package if locked else None), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            await pilot.pause()
+            tree = app.query_one("#packages", Tree)
+            assert tree.cursor_node.data == library.package
+            assert "[*]" in str(tree.cursor_node.label)
+            assert tree.root.children[-1].is_expanded
+            assert not app.query("#selected-package")
+            search = app.query_one("#search", Input)
+            search.value = "rp2"
+            await pilot.pause()
+            assert tree.cursor_node.data == PACKAGE_A
+            assert app._package == library.package
+            search.value = ""
+            await pilot.pause()
+            assert tree.cursor_node.data == library.package
+            assert "[*]" in str(tree.cursor_node.label)
+            assert tree.root.children[-1].is_expanded
+
+    asyncio.run(exercise())
+
+
+def test_switching_projects_reveals_saved_selection_and_warns_when_unavailable(tmp_path: Path):
+    first, second, missing = (tmp_path / name for name in ("first", "second", "missing"))
+    _write_project(first, PACKAGE_A, "1.28.0", ("pyright",))
+    _write_project(second, PACKAGE_B, "1.27.0", ("pyright",))
+    _write_project(missing, "micropython-unknown-stubs", "1.28.0", ("pyright",))
+    app = SetupApp(_packages(), _args(first), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            path = app.query_one("#project-dir", Input)
+            tree = app.query_one("#packages", Tree)
+            await pilot.pause()
+            assert tree.cursor_node.data == PACKAGE_A
+            path.value = str(second)
+            await pilot.pause()
+            assert tree.cursor_node.data == PACKAGE_B
+            assert "[*]" in str(tree.cursor_node.label)
+            path.value = str(missing)
+            await pilot.pause()
+            assert not app._package
+            assert "unavailable" in str(app.query_one("#status", Static).content)
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    "result,message",
+    [
+        (0, "Successfully configured project for package."),
+        (1, "Setup cancelled. Changes already made remain; no rollback was performed."),
+        (1, None),
+    ],
+)
+def test_run_ui_reports_outcome_after_screen_closes(monkeypatch, tmp_path: Path, capsys, result: int, message: str | None):
+    class FakeApp:
+        def __init__(self, packages, args, apply):
+            self.exit_message = message
+
+        def run(self):
+            return result
+
+    monkeypatch.setattr(ui, "SetupApp", FakeApp)
+    assert ui.run_ui(_packages(), _args(tmp_path), lambda *_: None) == result
+    captured = capsys.readouterr()
+    assert captured.out == (f"{message}\n" if message and result == 0 else "")
+    assert captured.err == (f"{message}\n" if message and result != 0 else "")
 
 
 @pytest.mark.parametrize("size", [(100, 30), (70, 24)])
@@ -210,14 +337,6 @@ def test_keyboard_navigation_reaches_controls_and_modals(tmp_path: Path, size: t
                         break
                 await pilot.press("tab")
             assert {"source-location", "checker-pyright", "checker-mypy", "version", "gitignore-mode", "apply"} <= visited
-            await pilot.press("enter")
-            await pilot.pause()
-            assert app.focused and app.focused.id == "confirm"
-            await pilot.press("tab")
-            assert app.focused and app.focused.id == "dismiss"
-            await pilot.press("enter")
-            await pilot.pause()
-            assert app.focused and app.focused.id == "apply"
             assert not (tmp_path / "pyproject.toml").exists()
 
     asyncio.run(exercise())
@@ -253,7 +372,7 @@ def test_brownfield_defaults_refresh_on_project_change_and_choose_latest_stable(
 
 
 @pytest.mark.parametrize("size", [(100, 30), (70, 24)])
-def test_apply_confirmation_cancel_does_not_invoke_backend_or_write(tmp_path: Path, size: tuple[int, int]):
+def test_invalid_apply_does_not_invoke_backend_or_write(tmp_path: Path, size: tuple[int, int]):
     project = tmp_path / "project"
     project.mkdir()
     calls: list[SetupRequest] = []
@@ -261,19 +380,14 @@ def test_apply_confirmation_cancel_does_not_invoke_backend_or_write(tmp_path: Pa
     def apply(request: SetupRequest, report, cancel: threading.Event) -> None:
         calls.append(request)
 
-    app = SetupApp(_packages(), _args(project, package=PACKAGE_A), apply)
+    app = SetupApp(_packages(), _args(project), apply)
 
     async def exercise() -> None:
         async with app.run_test(size=size) as pilot:
             await pilot.click("#apply")
             await pilot.pause()
-            dialog = app.screen.query_one("#confirmation").region
-            screen = app.screen.region
-            assert abs((2 * dialog.x + dialog.width) - (2 * screen.x + screen.width)) <= 1
-            assert abs((2 * dialog.y + dialog.height) - (2 * screen.y + screen.height)) <= 1
-            await pilot.click("#dismiss")
-            await pilot.pause()
             assert calls == []
+            assert "Select an available stub package" in str(app.query_one("#status", Static).content)
             assert not (project / "pyproject.toml").exists()
             await pilot.click("#cancel")
             await pilot.pause()
@@ -304,9 +418,12 @@ def test_explicit_none_checker_and_cli_overrides_are_preserved(tmp_path: Path):
                 package_name=PACKAGE_A,
                 version="1.27.0",
                 gitignore_mode="never",
+                scaffold=True,
             )
             assert app.query_one("#checker-pyright", Checkbox).disabled
             assert app.query_one("#version", Select).disabled
+            assert app.query_one("#gitignore-mode", Checkbox).disabled
+            assert not app.query_one("#gitignore-mode", Checkbox).value
             await pilot.click("#cancel")
 
     asyncio.run(exercise())
@@ -366,6 +483,8 @@ def test_gitignore_confirmation_ctrl_c_returns_false(tmp_path: Path):
 def test_setup_uses_worker_and_reports_progress(tmp_path: Path):
     project = tmp_path / "project"
     project.mkdir()
+    selected_project = tmp_path / "selected project"
+    selected_project.mkdir()
     worker_done = threading.Event()
     worker_thread: list[int] = []
     messages: list[str] = []
@@ -386,23 +505,19 @@ def test_setup_uses_worker_and_reports_progress(tmp_path: Path):
 
     async def exercise() -> None:
         async with app.run_test(size=(100, 30)) as pilot:
-            await pilot.click("#apply")
+            app.query_one("#project-dir", Input).value = str(selected_project)
             await pilot.pause()
-            await pilot.click("#confirm")
+            await pilot.click("#apply")
             assert await asyncio.to_thread(worker_done.wait, 3)
             for _ in range(10):
                 await pilot.pause(0.1)
-                if app._terminal:
+                if app.return_value is not None:
                     break
             assert app._terminal
-            assert app.return_value is None
+            assert app.return_value == 0
+            assert app.exit_message == f"Successfully configured {selected_project} for {PACKAGE_A}."
             assert worker_thread and worker_thread[0] != threading.get_ident()
             assert "worker progress" in messages
-            assert "Setup complete." in messages
-            assert app.query_one("#output", RichLog).lines
-            await pilot.click("#cancel")
-            await pilot.pause()
-            assert app.return_value == 0
 
     asyncio.run(exercise())
 
@@ -421,8 +536,6 @@ def test_setup_failure_stays_visible_and_does_not_report_success(tmp_path: Path)
     async def exercise() -> None:
         async with app.run_test(size=(100, 30)) as pilot:
             await pilot.click("#apply")
-            await pilot.pause()
-            await pilot.click("#confirm")
             assert await asyncio.to_thread(worker_done.wait, 3)
             for _ in range(10):
                 await pilot.pause(0.1)
@@ -430,7 +543,10 @@ def test_setup_failure_stays_visible_and_does_not_report_success(tmp_path: Path)
                     break
             assert app._terminal
             assert app.return_value is None
+            assert app.exit_message is None
             assert str(app.query_one("#status", Static).content) == "Setup failed; see output."
+            assert not app.query_one("#apply").display
+            assert str(app.query_one("#cancel").label) == "Close"
             await pilot.click("#cancel")
             await pilot.pause()
             assert app.return_value == 1
@@ -438,7 +554,7 @@ def test_setup_failure_stays_visible_and_does_not_report_success(tmp_path: Path)
     asyncio.run(exercise())
 
 
-def test_output_expands_after_confirmation_and_tracks_terminal_size(tmp_path: Path):
+def test_output_expands_after_apply_and_tracks_terminal_size(tmp_path: Path):
     started = threading.Event()
     release = threading.Event()
 
@@ -457,7 +573,6 @@ def test_output_expands_after_confirmation_and_tracks_terminal_size(tmp_path: Pa
             initial_height = workspace.region.height
             assert output.region.height == 8
             await pilot.click("#apply")
-            await pilot.click("#confirm")
             assert await asyncio.to_thread(started.wait, 3)
             await pilot.pause()
             assert output.region.height == 15
@@ -466,16 +581,15 @@ def test_output_expands_after_confirmation_and_tracks_terminal_size(tmp_path: Pa
             await pilot.pause()
             assert output.region.height == 12
             assert app.query_one("#actions").region.bottom <= 24
-            release.set()
-            for _ in range(10):
-                await pilot.pause(0.1)
-                if app._terminal:
-                    break
-            assert app._terminal and output.region.height == 12
             await pilot.resize_terminal(100, 40)
             await pilot.pause()
             assert output.region.height == 20
-            await pilot.click("#cancel")
+            release.set()
+            for _ in range(10):
+                await pilot.pause(0.1)
+                if app.return_value is not None:
+                    break
+            assert app.return_value == 0
 
     try:
         asyncio.run(exercise())
@@ -514,7 +628,7 @@ def test_search_navigation_older_version_and_compact_layout(tmp_path: Path):
             assert "mypy" in app._build_request().checkers
             assert app.query_one("#actions").region.bottom <= 24
             assert app._build_request().gitignore_mode == "always"
-            app.query_one("#gitignore-mode", Select).value = "never"
+            app.query_one("#gitignore-mode", Checkbox).value = False
             assert app._build_request().gitignore_mode == "never"
 
     asyncio.run(exercise())
@@ -537,7 +651,8 @@ def test_port_tree_search_and_keyboard_selection(tmp_path: Path):
             assert header.region.height == 1
             assert header.region.bottom == app.query_one("#workspace").region.y
             tree = app.query_one("#packages", Tree)
-            branches = tree.root.children
+            assert [str(node.label) for node in tree.root.children] == ["MicroPython"]
+            branches = tree.root.children[0].children
             assert [str(branch.label) for branch in branches] == ["esp32", "rp2", "stm32"]
             assert all(not branch.is_expanded for branch in branches)
             assert app.query_one("#browser").region.width >= 55
@@ -545,7 +660,7 @@ def test_port_tree_search_and_keyboard_selection(tmp_path: Path):
             assert project_row.region.height == 3
             assert app.query_one("#source-location").region.y - project_row.region.bottom <= 2
             tree.focus()
-            await pilot.press("down", "enter")
+            await pilot.press("down", "down", "enter")
             await pilot.pause()
             assert branches[0].is_expanded
             assert len(branches[0].children) == 2
@@ -555,7 +670,7 @@ def test_port_tree_search_and_keyboard_selection(tmp_path: Path):
             search.value = "PICO_W"
             await pilot.pause()
             assert len(tree.root.children) == 1
-            branch = tree.root.children[0]
+            branch = tree.root.children[0].children[0]
             assert str(branch.label) == "rp2"
             assert branch.is_expanded and len(branch.children) == 1
             assert app._package == ""
@@ -564,20 +679,20 @@ def test_port_tree_search_and_keyboard_selection(tmp_path: Path):
             await pilot.pause()
             assert app._package == "micropython-rp2-pico-w-stubs"
             assert app._build_request().package_name == app._package
-            assert app._package in str(app.query_one("#selected-package", Static).content)
+            assert "[*]" in str(tree.cursor_node.label)
 
             search.value = "ESP32"
             await pilot.pause()
             assert len(tree.root.children) == 1
-            assert tree.root.children[0].is_expanded
-            assert len(tree.root.children[0].children) == 2
+            assert tree.root.children[0].children[0].is_expanded
+            assert len(tree.root.children[0].children[0].children) == 2
             search.value = "no-such-board"
             await pilot.pause()
             assert len(tree.root.children) == 0
             assert app._package == "micropython-rp2-pico-w-stubs"
             search.value = ""
             await pilot.pause()
-            assert all(not branch.is_expanded for branch in tree.root.children)
+            assert tree.root.children[0].children[1].is_expanded
             assert app._package == "micropython-rp2-pico-w-stubs"
 
     asyncio.run(exercise())
@@ -594,7 +709,7 @@ def test_tree_search_finds_board_names_from_older_releases(tmp_path: Path):
             await pilot.pause()
             tree = app.query_one("#packages", Tree)
             assert len(tree.root.children) == 1
-            leaves = tree.root.children[0].children
+            leaves = tree.root.children[0].children[0].children
             assert len(leaves) == 1 and leaves[0].data == PACKAGE_A
             assert "old_pico" in str(leaves[0].label)
             tree.focus()
@@ -608,13 +723,16 @@ def test_tree_search_finds_board_names_from_older_releases(tmp_path: Path):
 
 def test_empty_port_libraries_are_last_searchable_and_selectable(tmp_path: Path):
     library = cli.StubPackage("micropython-stdlib-stubs", "1.28.0", "", "")
-    app = SetupApp(_packages() + [library], _args(tmp_path), lambda *_: None)
+    other_library = cli.StubPackage("micropython-zz-library-stubs", "1.28.0", "", "")
+    app = SetupApp(_packages() + [library, other_library], _args(tmp_path), lambda *_: None)
 
     async def exercise() -> None:
         async with app.run_test() as pilot:
             await pilot.pause()
             tree = app.query_one("#packages", Tree)
-            assert [str(branch.label) for branch in tree.root.children] == ["esp32", "rp2", "stm32", "Libraries"]
+            assert [str(branch.label) for branch in tree.root.children] == ["MicroPython", "Libraries"]
+            assert [str(branch.label) for branch in tree.root.children[0].children] == ["esp32", "rp2", "stm32"]
+            assert {node.data for node in tree.root.children[-1].children} == {library.package, other_library.package}
             assert not tree.root.children[-1].is_expanded
             search = app.query_one("#search", Input)
             search.value = "libraries"
@@ -625,10 +743,11 @@ def test_empty_port_libraries_are_last_searchable_and_selectable(tmp_path: Path)
             await pilot.press("enter")
             await pilot.pause()
             assert app._build_request().package_name == library.package
-            assert str(app.query_one("#selected-package", Static).content) == library.package
+            assert "[*]" in str(tree.cursor_node.label)
             search.value = "stdlib"
             await pilot.pause()
             assert [str(branch.label) for branch in tree.root.children] == ["Libraries"]
+            assert [node.data for node in tree.root.children[0].children] == [library.package]
 
     asyncio.run(exercise())
 
@@ -656,7 +775,7 @@ def test_stdlib_tree_tooltip_only_appears_for_stdlib(tmp_path: Path):
             assert not app.screen.query_one(Tooltip).display
             search.value = "rp2"
             await pilot.pause()
-            await pilot.hover(tree, offset=(12, 2))
+            await pilot.hover(tree, offset=(12, 3))
             await pilot.pause(0.1)
             assert tree.tooltip is None
             assert not app.screen.query_one(Tooltip).display
@@ -769,7 +888,6 @@ def test_busy_cancellation_waits_for_cleanup_and_retains_output(tmp_path: Path):
     async def exercise() -> None:
         async with app.run_test(size=(100, 30)) as pilot:
             await pilot.click("#apply")
-            await pilot.click("#confirm")
             started_in_time = await asyncio.to_thread(started.wait, 3)
             if not started_in_time and os.environ.get("CI") == "true":
                 pytest.xfail("Flaky CI timeout waiting for the setup worker to start")
@@ -786,17 +904,13 @@ def test_busy_cancellation_waits_for_cleanup_and_retains_output(tmp_path: Path):
             assert await asyncio.to_thread(cleaned.wait, 3)
             for _ in range(10):
                 await pilot.pause(0.1)
-                if app._terminal:
+                if app.return_value is not None:
                     break
             assert app._terminal
             assert not app._busy
-            assert app.return_value is None
-            assert any("no rollback" in line for line in calls)
-            assert "Setup complete." not in calls
-            assert app.query_one("#output", RichLog).lines
-            await pilot.click("#cancel")
-            await pilot.pause()
             assert app.return_value == 1
+            assert app.exit_message and "no rollback" in app.exit_message
+            assert not any("Successfully configured" in line for line in calls)
 
     try:
         asyncio.run(exercise())

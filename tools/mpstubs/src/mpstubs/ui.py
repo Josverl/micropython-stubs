@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,7 +43,7 @@ class _OutputHighlighter(Highlighter):
                 text.stylize(self.path_color, *match.span())
 
 
-class _CheckerCheckbox(Checkbox):
+class _VisibleCheckbox(Checkbox):
     @property
     def _button(self) -> Content:
         # Textual's default renders X in both states and changes only its color.
@@ -57,34 +58,7 @@ class SetupRequest:
     package_name: str
     version: str
     gitignore_mode: str
-
-
-class _Confirmation(ModalScreen[bool]):
-    BINDINGS = [("escape", "cancel", "Cancel")]
-
-    def __init__(self, message: str, *, confirm_label: str = "Apply", cancel_label: str = "Go back") -> None:
-        super().__init__(classes="confirmation-screen")
-        self.message = message
-        self.confirm_label = confirm_label
-        self.cancel_label = cancel_label
-
-    def compose(self) -> ComposeResult:
-        with Vertical(id="confirmation"):
-            yield Static(self.message, id="confirmation-message")
-            with Horizontal(id="confirmation-buttons"):
-                yield Button(self.confirm_label, variant="success", id="confirm")
-                yield Button(self.cancel_label, id="dismiss")
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        self.dismiss(event.button.id == "confirm")
-
-    def on_key(self, event: events.Key) -> None:
-        if event.key == "ctrl+c":
-            event.stop()
-            self.dismiss(False)
-
-    def action_cancel(self) -> None:
-        self.dismiss(False)
+    scaffold: bool = False
 
 
 class _DirectoryBrowser(ModalScreen[Optional[str]]):
@@ -207,7 +181,6 @@ class SetupApp(App[int]):
         grid-size: 1 4;
         grid-rows: 1 1fr 3 8;
     }
-    .confirmation-screen { align: center middle; }
     Input > .input--placeholder { color: $foreground; }
     #title { dock: none; height: 1; background: $primary; color: white; text-style: bold; }
     #title HeaderIcon, #title HeaderClockSpace { width: 3; }
@@ -232,15 +205,15 @@ class SetupApp(App[int]):
     #packages:focus > .tree--cursor { color: white; background: $primary; text-style: bold; }
     #packages:focus:nocolor > .tree--cursor { text-style: reverse bold; }
     #checkers { height: auto; }
-    #checkers Checkbox > .toggle--button { color: $foreground; background: $surface; text-style: bold; }
-    #checkers Checkbox.-on > .toggle--button { color: $foreground; background: $surface; }
+    #checkers Checkbox > .toggle--button, #gitignore-mode > .toggle--button, #scaffold > .toggle--button { color: $foreground; background: $surface; text-style: bold; }
+    #checkers Checkbox.-on > .toggle--button, #gitignore-mode.-on > .toggle--button, #scaffold.-on > .toggle--button { color: $foreground; background: $surface; }
     #actions { height: 3; align-horizontal: right; }
     #actions Button { margin-left: 1; }
     #output-panel { height: 8; border: round $primary; }
     #output { height: 1fr; }
-    #confirmation, #directory-browser { width: 80; height: auto; max-height: 90%; max-width: 90%; border: round $accent; padding: 1 2; background: $surface; }
-    #confirmation-buttons, #directory-buttons { height: 3; align-horizontal: right; }
-    #confirmation-buttons Button, #directory-buttons Button { margin-left: 1; }
+    #directory-browser { width: 80; height: auto; max-height: 90%; max-width: 90%; border: round $accent; padding: 1 2; background: $surface; }
+    #directory-buttons { height: 3; align-horizontal: right; }
+    #directory-buttons Button { margin-left: 1; }
     #directories { height: 1fr; max-height: 20; }
     """
     BINDINGS = [("escape", "cancel", "Cancel"), ("ctrl+c", "cancel", "Cancel")]
@@ -264,6 +237,8 @@ class SetupApp(App[int]):
         self._ui_ready = False
         self._terminal = False
         self._result = 1
+        self.exit_message: str | None = None
+        self._success_message = ""
         self._project_defaults_error: str | None = None
         self._saved_package_warning: str | None = None
         self._package_locked = bool(args.package)
@@ -271,6 +246,8 @@ class SetupApp(App[int]):
         self._checker_locked = bool(args.type_checker and args.type_checker.strip())
         self._gitignore_locked = args.update_gitignore in {"always", "never"}
         self._gitignore_default = args.update_gitignore if self._gitignore_locked else "always"
+        self._scaffold_locked = args.scaffold is not None
+        self._scaffold_default = False
 
         template = cli._load_pyproject_template()
         self._template_checkers = cli.ordered_type_checker_choices(cli.available_type_checkers(cli.extract_tool_sections(template)))
@@ -281,15 +258,16 @@ class SetupApp(App[int]):
         self._source_choices: list[str] = [cli.DEFAULT_SOURCE_LOCATION, "."]
         self._checker_defaults: set[str] = set()
         self._output_lines: list[str] = []
+        self._tree_render_generation = 0
         self._refresh_defaults(str(args.project_dir), initial=True)
 
     def compose(self) -> ComposeResult:
         yield Header(id="title")
         with Horizontal(id="workspace"):
             with Vertical(id="browser") as browser:
-                browser.border_title = "Boards"
+                browser.border_title = "Stubs"
                 yield Input(placeholder="Search port, board or package", id="search")
-                yield Tree("MicroPython", id="packages")
+                yield Tree("MicroPython-stubs", id="packages")
             with VerticalScroll(id="settings-scroll"):
                 yield Label("Project folder")
                 with Horizontal(id="project-row"):
@@ -305,9 +283,7 @@ class SetupApp(App[int]):
                 yield Label("Static type checkers")
                 with Vertical(id="checkers"):
                     for checker in self._template_checkers:
-                        yield _CheckerCheckbox(checker, value=checker in self._checker_defaults, id=f"checker-{checker}")
-                yield Label("Selected package")
-                yield Static(self._package or "None", id="selected-package")
+                        yield _VisibleCheckbox(checker, value=checker in self._checker_defaults, id=f"checker-{checker}")
                 yield Label("Selected package version")
                 yield Select(
                     [(version, version) for version in self._version_choices] or [("No version available", "")],
@@ -315,13 +291,8 @@ class SetupApp(App[int]):
                     id="version",
                     allow_blank=False,
                 )
-                yield Label("Update .gitignore")
-                yield Select(
-                    [("Add typings* (recommended)", "always"), ("Do not change .gitignore", "never")],
-                    value=self._gitignore_default,
-                    id="gitignore-mode",
-                    allow_blank=False,
-                )
+                yield _VisibleCheckbox("Update .gitignore (add typings*)", value=self._gitignore_default == "always", id="gitignore-mode")
+                yield _VisibleCheckbox("Add basic project scaffold", value=self._scaffold_default, id="scaffold")
                 yield Static("", id="status")
         with Horizontal(id="actions"):
             yield Button("Apply", variant="success", id="apply")
@@ -373,6 +344,8 @@ class SetupApp(App[int]):
         project_dir = str(Path(project_dir).expanduser())
         output_token = self._cli._output.set(self._write_output)
         try:
+            new_project = self._cli.scaffold_default(project_dir)
+            self._scaffold_default = self.args.scaffold if self._scaffold_locked else new_project
             saved = self._cli.read_project_stub_requirement(project_dir)
             self._checker_defaults = self._cli.read_project_type_checkers(project_dir, self._template_checkers)
             if not self._checker_defaults and "pyright" in self._template_checkers:
@@ -380,6 +353,7 @@ class SetupApp(App[int]):
             self._project_defaults_error = None
         except (OSError, ValueError) as exc:
             saved = None
+            self._scaffold_default = bool(self.args.scaffold)
             self._checker_defaults = {"pyright"} if "pyright" in self._template_checkers else set()
             self._project_defaults_error = str(exc)
         finally:
@@ -437,7 +411,8 @@ class SetupApp(App[int]):
         self.query_one("#browse", Button).disabled = self._busy
         self.query_one("#source-location", Select).disabled = self._busy
         self.query_one("#version", Select).disabled = self._busy or self._version_locked
-        self.query_one("#gitignore-mode", Select).disabled = self._busy or self._gitignore_locked
+        self.query_one("#gitignore-mode", Checkbox).disabled = self._busy or self._gitignore_locked
+        self.query_one("#scaffold", Checkbox).disabled = self._busy or self._scaffold_locked
         self.query_one("#packages", Tree).disabled = self._busy or self._package_locked
         self.query_one("#search", Input).disabled = self._busy
         self.query_one("#apply", Button).disabled = self._busy
@@ -456,12 +431,12 @@ class SetupApp(App[int]):
         source.value = self._source_choices[0]
         for checker in self._template_checkers:
             self.query_one(f"#checker-{checker}", Checkbox).value = checker in self._checker_defaults
+        self.query_one("#scaffold", Checkbox).value = self._scaffold_default
         self._refresh_version_widget()
         self._render_packages()
         self._sync_controls()
 
     def _refresh_version_widget(self) -> None:
-        self.query_one("#selected-package", Static).update(self._package or "None")
         widget = self.query_one("#version", Select)
         options = [(version, version) for version in self._version_choices] or [("No version available", "")]
         widget.set_options(options)
@@ -470,6 +445,8 @@ class SetupApp(App[int]):
     def _render_packages(self) -> None:
         if not self.is_mounted:
             return
+        self._tree_render_generation += 1
+        generation = self._tree_render_generation
         query = self.query_one("#search", Input).value.casefold().strip()
         tree = self.query_one("#packages", Tree)
         tree.clear()
@@ -485,6 +462,7 @@ class SetupApp(App[int]):
 
         first_match: TreeNode[str] | None = None
         selected: TreeNode[str] | None = None
+        micropython: TreeNode[str] | None = None
         for port in sorted(grouped, key=lambda value: (not bool(value), value.casefold())):
             port_label = port or "Libraries"
             entries = []
@@ -497,19 +475,35 @@ class SetupApp(App[int]):
                 entries.append((name, record.board or "default"))
             if not entries:
                 continue
-            branch = tree.root.add(port_label, expand=bool(query))
+            if port:
+                if micropython is None:
+                    micropython = tree.root.add("MicroPython", expand=True)
+                branch = micropython.add(port_label, expand=bool(query))
+            else:
+                branch = tree.root.add(port_label, expand=bool(query))
             for name, board in entries:
-                leaf = branch.add_leaf(f"{board} / {name}", data=name)
+                is_selected = name.lower() == self._package.lower()
+                leaf = branch.add_leaf(f"{'[*] ' if is_selected else ''}{board} / {name}", data=name)
                 if first_match is None:
                     first_match = leaf
-                if name.lower() == self._package.lower():
+                if is_selected:
                     selected = leaf
-        if query:
-            target = selected or first_match
+        target = selected or (first_match if query else None)
+        if target is not None:
+            ancestor = target.parent
+            while ancestor is not None:
+                ancestor.expand()
+                ancestor = ancestor.parent
 
             def focus_match() -> None:
-                if target is not None and target.parent is not None and target.parent.parent is tree.root:
+                if generation != self._tree_render_generation:
+                    return
+                ancestor = target
+                while ancestor.parent is not None:
+                    ancestor = ancestor.parent
+                if ancestor is tree.root:
                     tree.move_cursor(target)
+                    tree.scroll_to_node(target, animate=False)
 
             tree.call_after_refresh(focus_match)
 
@@ -538,6 +532,7 @@ class SetupApp(App[int]):
         self._package = event.node.data
         self._set_versions()
         self._refresh_version_widget()
+        self._render_packages()
 
     def on_select_changed(self, event: Select.Changed) -> None:
         if event.select.id == "version" and event.value is not Select.NULL and event.value:
@@ -548,10 +543,8 @@ class SetupApp(App[int]):
         if button_id == "browse" and not self._busy:
             self.push_screen(_DirectoryBrowser(self.query_one("#project-dir", Input).value), self._directory_chosen)
         elif button_id == "apply" and not self._busy:
-            if self._terminal:
-                self.exit(self._result)
-            else:
-                self._begin_confirmation()
+            if not self._terminal:
+                self._begin_apply()
         elif button_id == "cancel":
             self.exit(self._result) if self._terminal else self.action_cancel()
 
@@ -561,9 +554,10 @@ class SetupApp(App[int]):
 
     def _build_request(self) -> SetupRequest:
         project_dir = self.query_one("#project-dir", Input).value.strip()
-        if not project_dir or not Path(project_dir).expanduser().is_dir():
-            raise ValueError("Choose an existing project folder.")
+        if not project_dir:
+            raise ValueError("Choose a project folder.")
         project_dir = str(Path(project_dir).expanduser())
+        self._cli.scaffold_default(project_dir)
         if self._project_defaults_error:
             raise ValueError(self._project_defaults_error)
         selected_name = self.args.package if self._package_locked else self._package
@@ -587,9 +581,13 @@ class SetupApp(App[int]):
         )
         if any(checker not in self._template_checkers for checker in checkers):
             raise ValueError(f"Unsupported type checker: {', '.join(checkers)}")
-        gitignore_mode = self.args.update_gitignore if self._gitignore_locked else str(self.query_one("#gitignore-mode", Select).value)
-        if gitignore_mode not in {"always", "never"}:
-            raise ValueError("Select a valid .gitignore setting.")
+        gitignore_mode = (
+            self.args.update_gitignore
+            if self._gitignore_locked
+            else "always"
+            if self.query_one("#gitignore-mode", Checkbox).value
+            else "never"
+        )
         return SetupRequest(
             project_dir=project_dir,
             source_location=source_location,
@@ -597,27 +595,19 @@ class SetupApp(App[int]):
             package_name=selected_name,
             version=selected_version,
             gitignore_mode=gitignore_mode,
+            scaffold=self.query_one("#scaffold", Checkbox).value,
         )
 
-    def _begin_confirmation(self) -> None:
+    def _begin_apply(self) -> None:
         try:
             request = self._build_request()
+            success_message = self._cli._setup_summary(request.project_dir, request.package_name)
         except (ValueError, OSError) as exc:
             self._write_output(f"Cannot apply setup: {exc}")
             self.query_one("#status", Static).update(str(exc))
             return
-        summary = (
-            f"Install {request.package_name} ({request.version}) in {request.project_dir}?\n"
-            f"Source: {request.source_location}  |  Checkers: {', '.join(request.checkers) or 'none'}\n"
-            f"Changes already completed will remain if setup is cancelled."
-        )
-        self.push_screen(_Confirmation(summary), lambda confirmed: self._confirmed(bool(confirmed), request))
-
-    def _confirmed(self, confirmed: bool, request: SetupRequest) -> None:
-        if not confirmed:
-            self._write_output("Setup cancelled before applying changes; no files were written.")
-            return
         self._busy = True
+        self._success_message = success_message
         self._adapt_layout(self.size.width, self.size.height)
         self.cancel_event.clear()
         self._sync_controls()
@@ -648,19 +638,19 @@ class SetupApp(App[int]):
         self._busy = False
         self._terminal = True
         self._result = 1 if self.cancel_event.is_set() or failure is not None else 0
-        self._sync_controls()
-        self.query_one("#apply", Button).label = "Close"
-        self.query_one("#cancel", Button).label = "Close"
-        self.query_one("#cancel", Button).disabled = False
         if self.cancel_event.is_set():
-            self._write_output("Setup cancelled. Changes already made remain; no rollback was performed.")
-            self.query_one("#status", Static).update("Setup cancelled; completed changes remain.")
+            self.exit_message = "Setup cancelled. Changes already made remain; no rollback was performed."
+            self.exit(self._result)
         elif failure is not None:
+            self._sync_controls()
+            self.query_one("#apply", Button).display = False
+            self.query_one("#cancel", Button).label = "Close"
+            self.query_one("#cancel", Button).disabled = False
             self._write_output(f"Setup failed: {failure}")
             self.query_one("#status", Static).update("Setup failed; see output.")
         else:
-            self._write_output("Setup complete.")
-            self.query_one("#status", Static).update("Setup complete.")
+            self.exit_message = self._success_message
+            self.exit(self._result)
 
     def action_cancel(self) -> None:
         if self._busy:
@@ -675,7 +665,7 @@ class SetupApp(App[int]):
             return
         if not self._terminal:
             self.cancel_event.set()
-            self._write_output("Setup cancelled before applying changes; no files were written.")
+            self.exit_message = "Setup cancelled before applying changes; no files were written."
             self.exit(1)
 
     def on_key(self, event: events.Key) -> None:
@@ -690,7 +680,10 @@ def run_ui(
     apply: Callable[[SetupRequest, Callable[[str], None], threading.Event], None],
 ) -> int:
     try:
-        result = SetupApp(packages, args, apply).run()
+        app = SetupApp(packages, args, apply)
+        result = app.run()
+        if app.exit_message:
+            print(app.exit_message, file=sys.stdout if result == 0 else sys.stderr)
         return int(result) if result is not None else 1
     except KeyboardInterrupt:
         return 1

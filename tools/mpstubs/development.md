@@ -38,6 +38,9 @@ repository file directly.
 The bundled template comes from `examples/src/pyproject.toml`. Run
 `refresh_resources.py` after changing that source and commit the updated template.
 Tests check it remains synchronized.
+The starter project files are maintained separately in `src/mpstubs/scaffold/`.
+The `{{src_folder}}` placeholder is replaced with the selected source location
+when each file is copied; script substitutions are quoted for their shell.
 The user-facing template incorporates the Pyrefly/Zuban settings and current
 Ty configuration from `tests/quality_tests/_configs/pyproject.toml`, adapted for
 the selected source and stub directories, without test-only suppressions.
@@ -59,7 +62,8 @@ For an existing stale local `uvx` cache, refresh this package once:
 uvx --refresh-package mpstubs --from ./tools/mpstubs mpstubs
 ```
 
-The local package cache tracks changes to the source, template, and repository JSON.
+The local package cache tracks changes to the source, scaffold files, template,
+and repository JSON.
 
 ## Publishing
 

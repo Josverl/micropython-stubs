@@ -115,7 +115,6 @@ def test_main_configures_new_checkers_without_network(monkeypatch, tmp_path: Pat
     assert (
         mod.main(
             [
-                "--project-dir",
                 str(tmp_path),
                 "--package",
                 "micropython-esp32-esp32_generic_c6-stubs",
@@ -147,7 +146,7 @@ def test_main_reports_missing_bundled_resources(monkeypatch, capsys, tmp_path: P
 
     monkeypatch.setattr(mod, loader, missing_resource)
     with pytest.raises(SystemExit) as exc:
-        mod.main(["--project-dir", str(tmp_path), "--type-checker", "pyrefly"])
+        mod.main([str(tmp_path), "--type-checker", "pyrefly"])
 
     assert exc.value.code == 2
     assert "Could not load bundled" in capsys.readouterr().err
@@ -247,7 +246,7 @@ def test_main_uses_saved_defaults_with_cli_overrides(monkeypatch, tmp_path: Path
     installed = []
     monkeypatch.setattr(mod, "install_stubs", lambda package, target: installed.append((package.package, package.version, target)))
 
-    assert mod.main(["--project-dir", str(project), "--type-checker", "pyright", "--update-gitignore", "never", *overrides]) == 0
+    assert mod.main([str(project), "--type-checker", "pyright", "--update-gitignore", "never", *overrides]) == 0
 
     assert installed == [(expected_name, expected_version, project / "typings")]
     assert tomllib.loads(config.read_text(encoding="utf-8"))["project"]["optional-dependencies"]["stubs"] == [
@@ -371,7 +370,6 @@ def test_main_builds_ty_stdlib_after_install(monkeypatch, tmp_path: Path):
 
     rc = mod.main(
         [
-            "--project-dir",
             str(tmp_path),
             "--package",
             "micropython-rp2-stubs",
@@ -458,7 +456,6 @@ strict = true
 
     monkeypatch.setattr(mod.subprocess, "run", fake_run)
     argv = [
-        "--project-dir",
         str(project),
         "--package",
         package.package,
@@ -765,10 +762,26 @@ def test_build_parser_leaves_version_unset_for_project_defaults():
     args = parser.parse_args([])
 
     assert args.version is None
+    assert args.project_dir == "."
     assert args.type_checker is None
     assert args.force is False
     assert args.update_gitignore == "ask"
     assert not hasattr(args, "packages_url")
+
+
+def test_parser_accepts_positional_project_path_and_rejects_removed_option():
+    parser = _load_setup_script_module().cli_parser()
+    assert parser.parse_args(["my project", "--type-checker", "mypy"]).project_dir == "my project"
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args(["--project-dir", "my project"])
+    assert exc.value.code == 2
+
+
+def test_parser_rejects_conflicting_scaffold_options():
+    parser = _load_setup_script_module().cli_parser()
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args(["--scaffold", "--no-scaffold"])
+    assert exc.value.code == 2
 
 
 def test_normalize_type_checker_selection_allows_none():
@@ -801,7 +814,6 @@ def test_cli_type_checker_none_skips_configuration_without_tty(monkeypatch, tmp_
     assert (
         mod.main(
             [
-                "--project-dir",
                 str(tmp_path),
                 "--package",
                 package.package,

@@ -29,14 +29,16 @@ installed). Use `mpstubs --help` to see all options.
 
 The interactive terminal UI provides a searchable port/board tree, project and
 checker settings, version selection, and a setup output panel. Under the
-MicroPython tree root, ports start collapsed; searching a port, board, or
-package opens matching branches. Select
-a board entry to choose its package. Packages without a port, such as the
-standard library stubs, appear under Libraries at the bottom. It can update
+MicroPython-stubs root, MicroPython contains collapsed ports and Libraries
+contains portless packages such as the standard library stubs. Searching a
+port, board, library, or package opens matching branches. Select a package
+entry to choose it; `[*]` marks the selection in the tree. The tool can update
 `pyproject.toml` and `.gitignore`, install stubs into `typings`, and generate a
 Ty-compatible stdlib typeshed when needed. Choose the project folder by typing
 its path or using Browse to filter and navigate directories; `.` means the
-current folder.
+current folder. Pass a project path as the first argument to preselect it:
+`mpstubs /path/to/project`.
+You can enter a new project folder path; it is created when setup is applied.
 Hover over `micropython-stdlib-stubs` to see that board stubs include it
 automatically.
 Existing checker settings are preserved unless you pass `--force`.
@@ -45,13 +47,21 @@ unchecked to skip checker configuration. Existing checker sections in the
 selected project's `pyproject.toml` are preselected; otherwise Pyright is
 selected initially.
 
+The **Add basic project scaffold** checkbox defaults on for a new or empty
+project folder and off for a nonempty one. It adds `lib/` and a minimal
+`main.py` in the selected source directory, plus a project-root run script:
+`run.ps1` on Windows or `run.sh` on POSIX systems. Existing files are never
+overwritten.
+
 Use Tab and Shift+Tab to move between controls, arrow keys to navigate and
 expand or collapse the port tree, Space to toggle checkboxes, and Enter to
 select or activate a control. Escape or Ctrl+C cancels.
 
 Setup runs inside the UI and expands the output panel to half the terminal
-height to display progress and errors. Cancelling during setup stops further
-work; changes already made are not rolled back.
+height to display progress and errors. Apply starts setup immediately; on
+success the UI closes and prints a summary. Errors remain visible until closed.
+Cancelling during setup waits for cleanup, then exits with a warning; changes
+already made are not rolled back.
 On Windows, cancellation stops the installer process, but child processes it
 started may continue running.
 
@@ -66,8 +76,8 @@ saved package also allows setup without `--package` or an interactive form.
 For example, configure Pyright without the interactive form:
 
 ```bash
-mpstubs --package micropython-rp2-stubs --version "v1.28.0.*" \
-  --type-checker pyright --project-dir . --target typings \
+mpstubs . --package micropython-rp2-stubs --version "v1.28.0.*" \
+  --type-checker pyright --target typings \
   --update-gitignore always
 ```
 
@@ -75,3 +85,23 @@ mpstubs --package micropython-rp2-stubs --version "v1.28.0.*" \
 The startup banner displays the tool version. Omitting required selections
 opens the interactive form and requires a terminal. To skip `pyproject.toml`
 changes non-interactively, pass `--type-checker none`.
+Use `--scaffold` or `--no-scaffold` to override the automatic scaffold default
+in either CLI or interactive mode.
+
+## Run a scaffolded project
+
+Install [mpremote](https://docs.micropython.org/en/latest/reference/mpremote.html).
+It selects a connected device automatically, so connect only the intended board.
+For example:
+
+```bash
+./run.sh
+```
+
+```powershell
+.\run.ps1
+```
+
+The generated script mounts the chosen source directory and runs its `main.py`
+in the same mpremote session. The source path is resolved from the script's
+location, so it also works when launched from another directory.

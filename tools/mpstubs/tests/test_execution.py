@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -14,6 +16,144 @@ if sys.version_info >= (3, 11):
     import tomllib
 else:
     import tomli as tomllib
+
+
+@pytest.mark.parametrize(
+    "state,flags,expected",
+    [
+        ("missing", [], True),
+        ("empty", [], True),
+        ("existing", [], False),
+        ("missing", ["--no-scaffold"], False),
+        ("existing", ["--scaffold"], True),
+    ],
+)
+def test_cli_scaffold_defaults_and_overrides(monkeypatch, capsys, tmp_path: Path, state: str, flags: list[str], expected: bool):
+    project = tmp_path / "project"
+    if state != "missing":
+        project.mkdir()
+    if state == "existing":
+        (project / "existing.txt").write_text("keep", encoding="utf-8")
+    package = cli.StubPackage("micropython-rp2-stubs", "1.28.0", "rp2", "GENERIC")
+    monkeypatch.setattr(cli, "_load_stub_packages", lambda: [package])
+    monkeypatch.setattr(cli, "install_stubs", lambda pkg, target: None)
+    assert cli.main([str(project), "--package", package.package, "--type-checker", "none", "--update-gitignore", "never", *flags]) == 0
+    assert (project / "src").is_dir()
+    assert (project / "src" / "lib").exists() is expected
+    assert (project / "src" / "main.py").exists() is expected
+    script = "run.ps1" if sys.platform == "win32" else "run.sh"
+    other = "run.sh" if sys.platform == "win32" else "run.ps1"
+    assert (project / script).exists() is expected
+    assert not (project / other).exists()
+    assert f"Successfully configured {project} for {package.package}." in capsys.readouterr().out
+
+
+def test_scaffold_preserves_files_and_rejects_directory_conflicts(tmp_path: Path):
+    source = tmp_path / "src"
+    source.mkdir()
+    paths = [source / "main.py", tmp_path / "run.sh", tmp_path / "run.ps1"]
+    for path in paths:
+        path.write_text(f"existing {path.name}", encoding="utf-8")
+    cli.create_scaffold(tmp_path, "src")
+    cli.create_scaffold(tmp_path, "src")
+    assert (source / "lib").is_dir()
+    assert [path.read_text(encoding="utf-8") for path in paths] == [f"existing {path.name}" for path in paths]
+    selected_script = paths[2] if sys.platform == "win32" else paths[1]
+    selected_script.unlink()
+    selected_script.mkdir()
+    with pytest.raises(ValueError, match="path is a directory"):
+        cli.create_scaffold(tmp_path, "src")
+
+
+@pytest.mark.parametrize("platform,script,other", [("linux", "run.sh", "run.ps1"), ("win32", "run.ps1", "run.sh")])
+def test_scaffold_generates_only_host_script(monkeypatch, tmp_path: Path, platform: str, script: str, other: str):
+    with monkeypatch.context() as context:
+        context.setattr(cli.sys, "platform", platform)
+        cli.create_scaffold(tmp_path, "src")
+    assert (tmp_path / script).is_file()
+    assert not (tmp_path / other).exists()
+
+
+@pytest.mark.parametrize("platform,script", [("linux", "run.sh"), ("win32", "run.ps1")])
+def test_scaffold_reads_and_substitutes_packaged_templates(monkeypatch, tmp_path: Path, platform: str, script: str):
+    resources = tmp_path / "resources"
+    templates = resources / "scaffold"
+    shutil.copytree(Path(cli.__file__).parent / "scaffold", templates)
+    with (templates / "main.py").open("a", encoding="utf-8") as file:
+        file.write("# {{src_folder}}\n")
+    with (templates / script).open("a", encoding="utf-8") as file:
+        file.write("# updated template\n")
+    project = tmp_path / "project"
+    project.mkdir()
+    with monkeypatch.context() as context:
+        context.setattr(cli.sys, "platform", platform)
+        context.setattr(cli, "files", lambda _: resources)
+        cli.create_scaffold(project, "custom source")
+    assert (project / "custom source" / "main.py").read_text(encoding="utf-8").endswith("# custom source\n")
+    script_content = (project / script).read_text(encoding="utf-8")
+    assert "custom source" in script_content
+    assert "{{src_folder}}" not in script_content
+    assert script_content.endswith("# updated template\n")
+
+
+def test_missing_scaffold_template_fails_without_creating_empty_file(monkeypatch, tmp_path: Path):
+    monkeypatch.setattr(cli, "files", lambda _: tmp_path / "missing")
+    with pytest.raises(FileNotFoundError):
+        cli.create_scaffold(tmp_path, "src")
+    assert not (tmp_path / "src" / "main.py").exists()
+
+
+def test_scaffold_in_project_root_and_invalid_project_path(tmp_path: Path):
+    cli.create_scaffold(tmp_path, ".")
+    assert (tmp_path / "lib").is_dir()
+    assert (tmp_path / "main.py").read_text(encoding="utf-8") == "import machine\nimport time\n\ntime.sleep_ms(500)\n"
+    with pytest.raises(ValueError, match="not a directory"):
+        cli.scaffold_default(tmp_path / "main.py")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Uses a POSIX fake mpremote executable")
+@pytest.mark.parametrize("kind", ["sh", "ps1"])
+@pytest.mark.parametrize("source_name", ["source 'quoted'", "source $(printf injected)"])
+def test_scaffold_scripts_use_selected_source_and_propagate_failure(monkeypatch, tmp_path: Path, kind: str, source_name: str):
+    if kind == "ps1" and not shutil.which("pwsh"):
+        pytest.skip("PowerShell is not installed")
+    project = tmp_path / "project with spaces"
+    project.mkdir()
+    with monkeypatch.context() as context:
+        context.setattr(cli.sys, "platform", "win32" if kind == "ps1" else "linux")
+        cli.create_scaffold(project, source_name)
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake = fake_bin / "mpremote"
+    fake.write_text(
+        '#!/bin/sh\npwd > "$MPSTUBS_TEST_CWD"\nprintf "%s\\n" "$@" > "$MPSTUBS_TEST_ARGS"\nexit "${MPSTUBS_TEST_EXIT:-0}"\n',
+        encoding="utf-8",
+    )
+    fake.chmod(0o755)
+    args_file = tmp_path / "args.txt"
+    cwd_file = tmp_path / "cwd.txt"
+    env = {
+        **os.environ,
+        "PATH": f"{fake_bin}{os.pathsep}{os.environ.get('PATH', '')}",
+        "MPSTUBS_TEST_ARGS": str(args_file),
+        "MPSTUBS_TEST_CWD": str(cwd_file),
+        "MPSTUBS_TEST_EXIT": "7",
+    }
+    script = project / f"run.{kind}"
+    command = [str(script)] if kind == "sh" else ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(script)]
+    result = subprocess.run(command, cwd=tmp_path, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert result.returncode == 7, result.stderr
+    mounted_source = source_name if kind == "sh" else str(project / source_name)
+    assert args_file.read_text(encoding="utf-8").splitlines() == [
+        "mount",
+        mounted_source,
+        "run",
+        f"{mounted_source}/main.py",
+    ]
+    assert cwd_file.read_text(encoding="utf-8").strip() == str(project if kind == "sh" else tmp_path)
+    env["MPSTUBS_TEST_EXIT"] = "0"
+    success = subprocess.run(command, cwd=tmp_path, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert success.returncode == 0, success.stderr
 
 
 @pytest.mark.parametrize("force", [False, True])
@@ -95,7 +235,7 @@ def test_cli_runs_textual_selection_through_shared_backend(monkeypatch, tmp_path
 
     def run(packages, args, apply):
         apply(
-            SetupRequest(str(tmp_path), "src", ["pyright", "mypy"], package.package, package.version, "never"),
+            SetupRequest(str(tmp_path), "src", ["pyright", "mypy"], package.package, package.version, "never", True),
             output.append,
             threading.Event(),
         )
@@ -103,12 +243,30 @@ def test_cli_runs_textual_selection_through_shared_backend(monkeypatch, tmp_path
 
     monkeypatch.setattr(cli, "install_stubs", install)
     monkeypatch.setattr(ui, "run_ui", run)
-    assert cli.main(["--project-dir", str(tmp_path)]) == 0
+    assert cli.main([str(tmp_path)]) == 0
     config = tomllib.loads((tmp_path / "pyproject.toml").read_text(encoding="utf-8"))
     assert {"pyright", "mypy"}.issubset(config["tool"])
     assert config["project"]["optional-dependencies"]["stubs"] == ["micropython-rp2-stubs==1.28.0.*"]
     assert installed == [(package.package, tmp_path / "typings", False)]
-    assert any("Setup complete." in line for line in output)
+    assert (tmp_path / "src" / "lib").is_dir()
+    assert (tmp_path / "src" / "main.py").is_file()
+    script = "run.ps1" if sys.platform == "win32" else "run.sh"
+    assert (tmp_path / script).is_file()
+    assert any(f"Successfully configured {tmp_path} for {package.package}." in line for line in output)
+
+
+def test_positional_project_path_opens_interactive_setup(monkeypatch, tmp_path: Path):
+    from mpstubs import ui
+
+    project = tmp_path / "my project"
+    project.mkdir()
+    monkeypatch.setattr(cli, "_load_stub_packages", lambda: [])
+    monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(cli.sys.stdout, "isatty", lambda: True)
+    paths = []
+    monkeypatch.setattr(ui, "run_ui", lambda packages, args, apply: paths.append(args.project_dir) or 0)
+    assert cli.main([str(project)]) == 0
+    assert paths == [str(project)]
 
 
 def test_tty_gitignore_confirmation_uses_textual(monkeypatch, tmp_path: Path):

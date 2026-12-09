@@ -52,6 +52,8 @@ cache-keys = [
     { file = "src/**/*.py" },
     { file = "src/**/*.toml" },
     { file = "src/**/*.json" },
+    { file = "src/**/*.sh" },
+    { file = "src/**/*.ps1" },
     { dir = "src" },
     { dir = "src/mpstubs" },
     { dir = "src/mpstubs/data" },
@@ -71,7 +73,11 @@ select = ["E4", "E7", "E9", "F", "I"]
 [tool.ruff.lint.isort]
 known-first-party = ["mpstubs"]
 
+[tool.ruff.lint.per-file-ignores]
+"src/mpstubs/scaffold/main.py" = ["F401", "I001"]
+
 [tool.pyright]
 include = ["src", "refresh_resources.py"]
+exclude = ["src/mpstubs/scaffold/main.py"]
 pythonVersion = "3.9"
 typeCheckingMode = "standard"

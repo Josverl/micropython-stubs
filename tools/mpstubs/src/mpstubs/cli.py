@@ -6,8 +6,10 @@ import json
 import os
 import queue
 import re
+import shlex
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -260,6 +262,54 @@ def source_location_choices(project_dir: str | Path) -> list[str]:
         if choice not in ordered:
             ordered.append(choice)
     return ordered
+
+
+def scaffold_default(project_dir: str | Path) -> bool:
+    """Treat a missing or empty project directory as a new project."""
+    project_root = Path(project_dir).expanduser()
+    try:
+        info = project_root.stat()
+    except FileNotFoundError:
+        return True
+    if not stat.S_ISDIR(info.st_mode):
+        raise ValueError(f"Project path is not a directory: {project_root}")
+    with os.scandir(project_root) as entries:
+        return next(entries, None) is None
+
+
+def _setup_summary(project_dir: str | Path, package_name: str) -> str:
+    return f"Successfully configured {Path(project_dir).expanduser().resolve()} for {package_name}."
+
+
+def create_scaffold(project_root: Path, source_location: str, cancel_event: threading.Event | None = None) -> None:
+    source = project_root / source_location
+    _check_cancel(cancel_event)
+    (source / "lib").mkdir(parents=True, exist_ok=True)
+    if sys.platform == "win32":
+        script_name = "run.ps1"
+        script_source = source_location.replace("'", "''")
+    else:
+        script_name = "run.sh"
+        script_source = shlex.quote(source_location)
+    templates = files("mpstubs").joinpath("scaffold")
+    targets = (
+        (source / "main.py", "main.py", source_location, False),
+        (project_root / script_name, script_name, script_source, sys.platform != "win32"),
+    )
+    for path, template, replacement, executable in targets:
+        _check_cancel(cancel_event)
+        content = templates.joinpath(template).read_text(encoding="utf-8").replace("{{src_folder}}", replacement)
+        try:
+            with path.open("x", encoding="utf-8", newline="\n") as output:
+                output.write(content)
+        except FileExistsError:
+            if path.is_dir():
+                raise ValueError(f"Cannot create scaffold file; path is a directory: {path}")
+            qprint(f"Preserved existing {path}", style=STYLE_NORMAL)
+        else:
+            if executable and os.name != "nt":
+                path.chmod(path.stat().st_mode | 0o111)
+            qprint(f"Created {path}", style=STYLE_NORMAL)
 
 
 def prompt_for_gitignore_update(project_dir: Path, pattern: str) -> bool:
@@ -691,7 +741,7 @@ def cli_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument("--target", default="typings", help="Destination folder for installed stubs.")
-    parser.add_argument("--project-dir", default=".", help="Project folder where pyproject.toml is created.")
+    parser.add_argument("project_dir", nargs="?", default=".", help="Project folder where pyproject.toml is created (default: .).")
     parser.add_argument(
         "--type-checker",
         help="Static type checker section to merge from template (for example: pyright, mypy) or 'none' to skip pyproject changes.",
@@ -705,6 +755,10 @@ def cli_parser() -> argparse.ArgumentParser:
         default="ask",
         help="Whether to add typings* to .gitignore when missing (default: ask).",
     )
+    scaffold = parser.add_mutually_exclusive_group()
+    scaffold.add_argument("--scaffold", dest="scaffold", action="store_true", help="Add missing basic project scaffold files.")
+    scaffold.add_argument("--no-scaffold", dest="scaffold", action="store_false", help="Do not add basic project scaffold files.")
+    parser.set_defaults(scaffold=None)
     return parser
 
 
@@ -719,6 +773,7 @@ def apply_setup(
     type_checkers: list[str],
     gitignore_mode: str,
     force: bool,
+    scaffold: bool = False,
     cancel_event: threading.Event | None = None,
 ) -> None:
     _check_cancel(cancel_event)
@@ -739,11 +794,13 @@ def apply_setup(
                 raise ValueError(f"Type checker '{checker}' not found in template. Available options: {', '.join(checkers)}")
             selected_sections.extend(checker_sections)
 
-    project_root = Path(project_dir).resolve()
+    project_root = Path(project_dir).expanduser().resolve()
+    scaffold_default(project_root)
     target = project_root / target_name
     config_path = project_root / "pyproject.toml"
     qprint(f"* Selected package: {selected.package} ({selected.version})", style=STYLE_NORMAL)
     _check_cancel(cancel_event)
+    project_root.mkdir(parents=True, exist_ok=True)
     for section_header, section_text in selected_sections:
         _check_cancel(cancel_event)
         update_pyproject(config_path, section_header=section_header, section_text=section_text, force=force)
@@ -759,6 +816,8 @@ def apply_setup(
         install_stubs(selected, target=target, cancel_event=cancel_event)
     _check_cancel(cancel_event)
     (project_root / source_location).mkdir(parents=True, exist_ok=True)
+    if scaffold:
+        create_scaffold(project_root, source_location, cancel_event)
 
     if "ty" in type_checkers:
         if cancel_event is None:
@@ -767,13 +826,14 @@ def apply_setup(
             _check_cancel(cancel_event)
         build_ty_stdlib_typeshed(typings_dir=target, output_dir=project_root / _ty_typeshed_dir_name(target_name), clean=True)
     _check_cancel(cancel_event)
-    qprint("Setup complete.", style=STYLE_BOLD)
+    qprint(_setup_summary(project_root, selected.package), style=STYLE_BOLD)
 
 
 def main(argv: list[str] | None = None) -> int:
     qprint(f"mpstubs (version {__version__})", style=STYLE_BOLD)
     parser = cli_parser()
     args = parser.parse_args(argv)
+    args.project_dir = str(Path(args.project_dir).expanduser())
     type_checker = normalize_type_checker_selection(args.type_checker)
     type_checkers = [type_checker] if type_checker else []
     checker_supplied = bool(args.type_checker and args.type_checker.strip())
@@ -792,8 +852,9 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("No tool sections found in bundled pyproject template.")
 
     try:
+        default_scaffold = scaffold_default(args.project_dir)
         saved = read_project_stub_requirement(args.project_dir)
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
     package_name = args.package or (saved[0] if saved else None)
     version = args.version or (saved[1] if saved else None) or DEFAULT_STABLE_VERSION
@@ -816,6 +877,7 @@ def main(argv: list[str] | None = None) -> int:
                     type_checkers=request.checkers,
                     gitignore_mode=request.gitignore_mode,
                     force=args.force,
+                    scaffold=request.scaffold,
                     cancel_event=cancel_event,
                 )
             finally:
@@ -837,8 +899,9 @@ def main(argv: list[str] | None = None) -> int:
             type_checkers=type_checkers,
             gitignore_mode=args.update_gitignore,
             force=args.force,
+            scaffold=args.scaffold if args.scaffold is not None else default_scaffold,
         )
-    except ValueError as exc:
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
     return 0
 
