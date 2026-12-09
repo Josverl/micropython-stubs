@@ -1,6 +1,7 @@
 # Detailed Installation Guide
 
-The following will help you install the MicroPython Stubs for your specific port and board, or for a specific version of MicroPython.
+For the simplest project setup, use [mpstubs](12_mpstubs.md) to select your
+port, board, and version. The following commands are the manual alternative.
 
 (install_port)=
 ## Install Stubs for a specific port
@@ -9,8 +10,8 @@ If you only know the [MicroPython port](micropython_port) then that is sufficien
 This will install the stubs for a generic board for that port of micropython.
 
 ```bash
-pip install -U micropython-<port>-stubs --target typing --no-user
-pip install -U micropython-esp32-stubs  --target typing --no-user
+pip install -U "micropython-<port>-stubs" --target typings --no-user
+pip install -U micropython-esp32-stubs --target typings --no-user
 ```
 
 (install_version)=
@@ -23,17 +24,17 @@ To install stubs for an older version (e.g., MicroPython 1.18), specify the vers
 > The stub packages are published as post-releases using the same M.M.M version numbering, allowing the stubs to be updated while keeping a clear reference to the MicroPython version.
 
 ```bash
-pip install -U micropython-<port>-stubs==1.18.* --target typing --no-user
-pip install -U micropython-esp32-stubs==1.18.* --target typing --no-user
+pip install -U "micropython-<port>-stubs==1.18.*" --target typings --no-user
+pip install -U "micropython-esp32-stubs==1.18.*" --target typings --no-user
 ```
 (install_board)=
 ## Install Stubs for a Specific Board
 
-For a specific [MicroPython board](micropython_board) (e.g., ESP32 UM-TinyPico), install both the port and board stubs:
+For a specific [MicroPython board](micropython_board) (e.g., ESP32 UM-TinyPico), install its board-specific stub package:
 
 ```bash
-pip install -U micropython-<port>-<board>-stubs  --target typing --no-user
-pip install -U micropython-esp32-um-tinypico-stubs  --target typing --no-user
+pip install -U "micropython-<port>-<board>-stubs" --target typings --no-user
+pip install -U micropython-esp32-um-tinypico-stubs --target typings --no-user
 ```
 
 :::{note}
