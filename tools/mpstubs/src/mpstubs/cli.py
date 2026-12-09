@@ -1,32 +1,29 @@
-#!/usr/bin/env python3
-# /// script
-# requires-python = ">=3.9"
-# dependencies = ["questionary"]
-# ///
 from __future__ import annotations
 
 import argparse
 import fnmatch
 import json
+import os
+import queue
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import threading
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass
+from importlib.resources import files
 from pathlib import Path
-from typing import Any
-from urllib.request import urlopen
-import questionary
-from questionary import Style
-from questionary import print as qprint
+from typing import Callable, TextIO
 
-__version__ = "0.1.28"
-BRANCH_NAME = "main"
-REPO_ROOT_URL = f"https://raw.githubusercontent.com/Josverl/micropython-stubs/{BRANCH_NAME}"
-DEFAULT_STUB_PACKAGES_URL = f"{REPO_ROOT_URL}/data/stub-packages.json"
-PYPROJECT_TEMPLATE_URL = f"{REPO_ROOT_URL}/examples/src/pyproject.toml"
+from . import __version__
 
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
 
 DEFAULT_STABLE_VERSION = "v1.28.0.*"
 KNOWN_TYPE_CHECKERS = {"pyright", "mypy", "ty", "pyrefly", "zuban", "ruff"}
@@ -34,33 +31,19 @@ TYPE_CHECKER_NONE = "none"
 DEFAULT_SOURCE_LOCATION = "src"
 
 
-# qprint
 STYLE_BOLD = "bold green"
 STYLE_NORMAL = "cyan"
 STYLE_WARNING = "bold darkorange"
 
-STUB_STYLE = Style(
-    [
-        ("qmark", "limegreen bold"),  # "?" prefix — bold, inherits fg
-        ("question", "bold"),  # question text
-        ("answer", "fg:green bold"),  # confirmed answer
-        ("pointer", "fg:forestgreen bold"),  # selection cursor
-        ("selected", "fg:green"),  # ticked checkbox item
-        ("search_success", "bold fg:limegreen"),
-        ("search_none", "bold fg:red"),
-        ("highlighted", "fg: yellow bold bg:limegreen"),  # currently highlighted autocomplete match
-        ("separator", "fg:default"),
-        ("instruction", "fg:default italic"),
-        ("text", STYLE_NORMAL),
-        # Autocomplete dropdown — dark background, dim text, no glare
-        ("completion-menu", "bg:ansiblack fg:ansiwhite"),
-        ("completion-menu.completion", "bg:ansiblack fg:ansiwhite"),
-        ("completion-menu.completion.current", "bg:ansidarkgray fg:ansimagenta bold"),
-        ("completion-menu.meta", "bg:ansiblack fg:ansidarkgray"),
-        ("completion-menu.meta.completion", "bg:ansiblack fg:ansidarkgray"),
-        ("completion-menu.meta.completion.current", "bg:ansiyellow fg:ansigray"),
-    ]
-)
+_output: ContextVar[Callable[[str], None] | None] = ContextVar("mpstubs_output", default=None)
+
+
+def qprint(message: object, *, style: str = "", file: TextIO | None = None, end: str = "\n") -> None:
+    output = _output.get()
+    if output is None:
+        print(message, file=file, end=end)
+    else:
+        output(f"{message}{end}")
 
 
 def _ty_typeshed_dir_name(stub_path: str) -> str:
@@ -95,6 +78,63 @@ def _stub_requirement(package: StubPackage) -> str:
     return f"{package.package}{_stub_version_specifier(package.version)}"
 
 
+def read_project_stub_requirement(project_dir: str | Path) -> tuple[str, str | None] | None:
+    config_path = Path(project_dir) / "pyproject.toml"
+    if not config_path.exists():
+        return None
+
+    try:
+        with config_path.open("rb") as config:
+            data = tomllib.load(config)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ValueError(f"Could not read stub defaults from {config_path}: {exc}") from exc
+
+    project = data.get("project", {})
+    extras = project.get("optional-dependencies", {}) if isinstance(project, dict) else None
+    requirements = extras.get("stubs", []) if isinstance(extras, dict) else None
+    if not isinstance(requirements, list) or not all(isinstance(item, str) for item in requirements):
+        raise ValueError(f"Expected a list of strings in [project.optional-dependencies].stubs in {config_path}")
+
+    selections: list[tuple[str, str | None]] = []
+    for requirement in requirements:
+        match = re.fullmatch(r"(micropython-[a-z0-9_.-]+-stubs)(?:\s*==\s*([^\s,;]+))?", requirement.strip(), re.IGNORECASE)
+        if match:
+            selections.append((match[1], match[2]))
+        elif requirement.strip().lower().startswith("micropython-"):
+            qprint(
+                f"Warning: cannot use '{requirement}' as a stub default from {config_path}; "
+                "expected a package name with an optional ==version. Select a package explicitly.",
+                style=STYLE_WARNING,
+                file=sys.stderr,
+            )
+            return None
+
+    if len(selections) > 1:
+        qprint(
+            f"Warning: multiple MicroPython stub requirements in {config_path}; select a package explicitly.",
+            style=STYLE_WARNING,
+            file=sys.stderr,
+        )
+        return None
+    return selections[0] if selections else None
+
+
+def read_project_type_checkers(project_dir: str | Path, available: list[str]) -> set[str]:
+    config_path = Path(project_dir) / "pyproject.toml"
+    if not config_path.exists():
+        return set()
+    try:
+        with config_path.open("rb") as config:
+            data = tomllib.load(config)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise ValueError(f"Could not read checker defaults from {config_path}: {exc}") from exc
+
+    tools = data.get("tool", {})
+    if not isinstance(tools, dict):
+        raise ValueError(f"Expected a table in [tool] in {config_path}")
+    return {name for name in available if isinstance(tools.get(name), dict)}
+
+
 def _version_key(version: str) -> tuple[int, int, int, int]:
     value = _normalize_version(version)
     preview = 1 if "preview" in value else 0
@@ -107,22 +147,18 @@ def _version_key(version: str) -> tuple[int, int, int, int]:
     return (major, minor, patch, -preview)
 
 
-def _load_stub_packages_from_url(timeout: int = 15) -> list[StubPackage]:
-    response_obj = urlopen(DEFAULT_STUB_PACKAGES_URL, timeout=timeout)  # noqa: S310
-    if response_obj is None:
-        raise RuntimeError(f"Could not open package metadata URL: {DEFAULT_STUB_PACKAGES_URL}")
-    with response_obj as response:
-        payload = json.load(response)
+def _load_stub_packages() -> list[StubPackage]:
+    resource = files("mpstubs").joinpath("data").joinpath("stub-packages.json")
+    package_dir = Path(__file__).resolve().parent
+    project_dir = package_dir.parent.parent
+    if not resource.is_file() and package_dir.parent.name == "src" and (project_dir / "pyproject.toml").is_file():
+        resource = project_dir.parent.parent / "data" / "stub-packages.json"
+    payload = json.loads(resource.read_text(encoding="utf-8"))
     return [StubPackage(*row[:4]) for row in payload.get("packages", []) if len(row) >= 4]
 
 
-def _load_pyproject_template_from_url(timeout: int = 15) -> str:
-    response_obj = urlopen(PYPROJECT_TEMPLATE_URL, timeout=timeout)  # noqa: S310
-    if response_obj is None:
-        raise RuntimeError(f"Could not open pyproject template URL: {PYPROJECT_TEMPLATE_URL}")
-    with response_obj as response:
-        payload = response.read()
-    return payload.decode("utf-8")
+def _load_pyproject_template() -> str:
+    return files("mpstubs").joinpath("data").joinpath("pyproject.toml").read_text(encoding="utf-8")
 
 
 def package_sort_key(package_name: str) -> tuple[str, str]:
@@ -193,7 +229,6 @@ def ordered_type_checker_choices(checkers: list[str]) -> list[str]:
     if "pyright" in checkers:
         ordered.append("pyright")
     ordered.extend(name for name in checkers if name not in {"pyright", TYPE_CHECKER_NONE})
-    ordered.append(TYPE_CHECKER_NONE)
     return ordered
 
 
@@ -227,30 +262,6 @@ def source_location_choices(project_dir: str | Path) -> list[str]:
     return ordered
 
 
-def prompt_for_path(
-    message: str,
-    default: str,
-    *,
-    only_directories: bool,
-) -> str:
-    answer = questionary.path(
-        message,
-        default=default,
-        only_directories=only_directories,
-        style=STUB_STYLE,
-    ).ask()
-    if not answer:
-        raise SystemExit("Setup cancelled before applying changes.")
-    return answer
-
-
-def prompt_for_selection(message: str, choices: list[str], default: str | None = None) -> str:
-    answer = questionary.select(message, choices=choices, default=default, style=STUB_STYLE).ask()
-    if not answer:
-        raise SystemExit("Setup cancelled before applying changes.")
-    return answer
-
-
 def prompt_for_gitignore_update(project_dir: Path, pattern: str) -> bool:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         qprint(
@@ -261,23 +272,9 @@ def prompt_for_gitignore_update(project_dir: Path, pattern: str) -> bool:
         )
         return False
 
-    import questionary
+    from .ui import confirm_gitignore
 
-    try:
-        answer = questionary.confirm(
-            f"Add '{pattern}' to {project_dir / '.gitignore'} to avoid committing installed stubs?",
-            default=True,
-            style=STUB_STYLE,
-        ).ask()
-        return bool(answer)
-    except Exception as exc:
-        qprint(
-            f"Warning: could not prompt for .gitignore update ({exc}); skipping update. "
-            "Use --update-gitignore=always to apply automatically.",
-            style=STYLE_WARNING,
-            file=sys.stderr,
-        )
-        return False
+    return confirm_gitignore(project_dir, pattern)
 
 
 def render_pyproject(template: str, stub_path: str, source_location: str = DEFAULT_SOURCE_LOCATION) -> str:
@@ -289,15 +286,26 @@ def render_pyproject(template: str, stub_path: str, source_location: str = DEFAU
     rendered = rendered.replace('include = ["src"]', f'include = ["{source_path}"]')
     rendered = rendered.replace('extraPaths = ["src/lib"]', f'extraPaths = ["{source_lib_path}"]')
     rendered = rendered.replace('files = "src/*.py"', f'files = "{source_files_glob}"')
+    rendered = rendered.replace('files = ["src/*.py"]', f'files = ["{source_files_glob}"]')
     rendered = rendered.replace('mypy_path = "src/lib,typings"', f'mypy_path = "{source_lib_path},{stub_path}"')
+    rendered = rendered.replace(
+        'mypy_path = ["src/lib", "typings", "typings/stdlib"]',
+        f'mypy_path = ["{source_lib_path}", "{stub_path}", "{stub_path}/stdlib"]',
+    )
+    rendered = rendered.replace('project-includes = ["src/**/*.py"]', f'project-includes = ["{source_path}/**/*.py"]')
+    rendered = rendered.replace('search-path = ["src/lib", "typings"]', f'search-path = ["{source_lib_path}", "{stub_path}"]')
+    rendered = rendered.replace('typeshed-path = "typings"', f'typeshed-path = "{stub_path}"')
     rendered = rendered.replace('"**/typings"', f'"**/{stub_path}"')
+    rendered = rendered.replace('"**/typings/**"', f'"**/{stub_path}/**"')
     rendered = rendered.replace('"typings/**"', f'"{stub_path}/**"')
     rendered = rendered.replace('stubPath = "typings"', f'stubPath = "{stub_path}"')
     rendered = rendered.replace('typeshedPath = "typings"', f'typeshedPath = "{stub_path}"')
     rendered = rendered.replace('mypy_path = "typings"', f'mypy_path = "{stub_path}"')
     rendered = rendered.replace('custom_typeshed_dir = "typings"', f'custom_typeshed_dir = "{stub_path}"')
     rendered = rendered.replace('extra-paths = ["typings"]', f'extra-paths = ["{stub_path}"]')
+    rendered = rendered.replace('extend-exclude = ["typings"]', f'extend-exclude = ["{stub_path}"]')
     rendered = rendered.replace('typeshed = "./typings-stdlib"', f'typeshed = "{_ty_typeshed_config_path(stub_path)}"')
+    rendered = rendered.replace(json.dumps(r"typings[\/].*"), json.dumps(f"{stub_path}[\\/].*"))
     rendered = rendered.replace('"typings[\\/].*"', f'"{stub_path}[\\\\/].*"')
     return rendered
 
@@ -473,9 +481,90 @@ def update_pyproject(pyproject_path: Path, section_header: str, section_text: st
     qprint(f"Created configuration with section [{section_header}] in: {pyproject_path}", style=STYLE_NORMAL)
 
 
-def install_stubs(package: StubPackage, target: Path) -> None:
+class SetupCancelled(Exception):
+    """Setup was cancelled after confirmation; earlier changes may remain."""
+
+
+def _check_cancel(cancel_event: threading.Event | None) -> None:
+    if cancel_event is not None and cancel_event.is_set():
+        raise SetupCancelled("Setup cancelled. Changes already made remain.")
+
+
+def _terminate_installer(process: subprocess.Popen[str]) -> None:
+    if os.name != "posix" and process.poll() is not None:
+        return
+    try:
+        if os.name == "posix":
+            os.killpg(process.pid, signal.SIGTERM)
+        else:
+            process.terminate()
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        try:
+            if os.name == "posix":
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+        except ProcessLookupError:
+            pass
+        process.wait()
+
+
+def _run_installer_streaming(cmd: list[str], cancel_event: threading.Event) -> subprocess.CompletedProcess[str]:
+    _check_cancel(cancel_event)
+    process = subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, start_new_session=os.name == "posix"
+    )
+    assert process.stdout is not None and process.stderr is not None
+    messages: queue.Queue[tuple[str, str | Exception | None]] = queue.Queue()
+
+    def read_stream(name: str, stream: TextIO) -> None:
+        try:
+            for line in stream:
+                messages.put((name, line))
+        except (OSError, UnicodeError) as exc:
+            messages.put((name, exc))
+        finally:
+            stream.close()
+            messages.put((name, None))
+
+    for name, stream in (("stdout", process.stdout), ("stderr", process.stderr)):
+        threading.Thread(target=read_stream, args=(name, stream), daemon=True).start()
+
+    output: dict[str, list[str]] = {"stdout": [], "stderr": []}
+    open_streams = 2
+    finished = False
+    try:
+        while open_streams:
+            if cancel_event.is_set():
+                raise SetupCancelled("Setup cancelled. Changes already made remain.")
+            try:
+                name, line = messages.get(timeout=0.1)
+            except queue.Empty:
+                continue
+            if line is None:
+                open_streams -= 1
+            elif isinstance(line, Exception):
+                raise RuntimeError(f"Could not read installer {name}: {line}") from line
+            else:
+                output[name].append(line)
+                qprint(line, end="", file=sys.stderr if name == "stderr" else None)
+        returncode = process.wait()
+        _check_cancel(cancel_event)
+        finished = True
+        return subprocess.CompletedProcess(cmd, returncode, "".join(output["stdout"]), "".join(output["stderr"]))
+    finally:
+        if not finished:
+            _terminate_installer(process)
+
+
+def install_stubs(package: StubPackage, target: Path, *, cancel_event: threading.Event | None = None) -> None:
     version_specifier = _stub_version_specifier(package.version)
 
+    _check_cancel(cancel_event)
     target.mkdir(parents=True, exist_ok=True)
     requirement = f"{package.package}{version_specifier}"
 
@@ -518,18 +607,22 @@ def install_stubs(package: StubPackage, target: Path) -> None:
         )
 
     qprint(f"Install command: {' '.join(cmd)}", style=STYLE_NORMAL)
-    result = subprocess.run(cmd, check=False, capture_output=True, text=True)
-    if result.stdout:
-        qprint(result.stdout, end="", style=STYLE_NORMAL)
-    if result.stderr:
-        stderr_style = STYLE_NORMAL if result.returncode == 0 else STYLE_WARNING
-        qprint(result.stderr, end="", file=sys.stderr, style=stderr_style)
+    if cancel_event is None:
+        result = subprocess.run(cmd, check=False, capture_output=True, text=True)
+        if result.stdout:
+            qprint(result.stdout, end="", style=STYLE_NORMAL)
+        if result.stderr:
+            stderr_style = STYLE_NORMAL if result.returncode == 0 else STYLE_WARNING
+            qprint(result.stderr, end="", file=sys.stderr, style=stderr_style)
+    else:
+        result = _run_installer_streaming(cmd, cancel_event)
 
     if result.returncode == 0:
         return
 
     metadata_error = "Failed to read metadata from installed package" in (result.stderr or "")
     if metadata_error:
+        _check_cancel(cancel_event)
         qprint(
             f"Warning: install target appears corrupted ({target}); cleaning and retrying once.",
             style=STYLE_WARNING,
@@ -538,7 +631,11 @@ def install_stubs(package: StubPackage, target: Path) -> None:
         if target.exists():
             shutil.rmtree(target)
         target.mkdir(parents=True, exist_ok=True)
-        subprocess.run(cmd, check=True)
+        if cancel_event is None:
+            subprocess.run(cmd, check=True)
+        else:
+            retry = _run_installer_streaming(cmd, cancel_event)
+            retry.check_returncode()
         return
 
     raise subprocess.CalledProcessError(result.returncode, cmd, output=result.stdout, stderr=result.stderr)
@@ -581,12 +678,17 @@ def build_ty_stdlib_typeshed(typings_dir: Path, output_dir: Path, clean: bool = 
 
 
 def cli_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Set up MicroPython stubs in a local project using uv.")
-    parser.add_argument("--package", help="Exact package name (for example: micropython-rp2-rpi_pico_w-stubs).")
+    parser = argparse.ArgumentParser(prog="mpstubs", description="Set up MicroPython stubs in a local project.")
+    parser.add_argument(
+        "--package",
+        help="Exact package name (for example: micropython-rp2-rpi_pico_w-stubs). Defaults to the project's stubs extra.",
+    )
     parser.add_argument(
         "--version",
-        default=DEFAULT_STABLE_VERSION,
-        help=f"Version number or wildcard (for example: 1.28.0, v1.28.0, v1.28.0.*) or 'stable'. Default: {DEFAULT_STABLE_VERSION}",
+        help=(
+            "Version number or wildcard (for example: 1.28.0, v1.28.0, v1.28.0.*) or 'stable'. "
+            f"Defaults to the project's stubs extra, otherwise {DEFAULT_STABLE_VERSION}."
+        ),
     )
     parser.add_argument("--target", default="typings", help="Destination folder for installed stubs.")
     parser.add_argument("--project-dir", default=".", help="Project folder where pyproject.toml is created.")
@@ -606,159 +708,138 @@ def cli_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def apply_setup(
+    *,
+    packages: list[StubPackage],
+    package_name: str,
+    version: str,
+    project_dir: str,
+    source_location: str,
+    target_name: str,
+    type_checkers: list[str],
+    gitignore_mode: str,
+    force: bool,
+    cancel_event: threading.Event | None = None,
+) -> None:
+    _check_cancel(cancel_event)
+    selected = select_stub_package(packages, package_name=package_name, version=version)
+    selected_sections: list[tuple[str, str]] = []
+    if type_checkers:
+        try:
+            template = _load_pyproject_template()
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Could not load bundled pyproject template: {exc}") from exc
+        sections = extract_tool_sections(render_pyproject(template, target_name, source_location=source_location))
+        checkers = available_type_checkers(sections)
+        if not checkers:
+            raise ValueError("No tool sections found in bundled pyproject template.")
+        for checker in type_checkers:
+            checker_sections = sections_for_type_checker(sections, checker)
+            if not checker_sections:
+                raise ValueError(f"Type checker '{checker}' not found in template. Available options: {', '.join(checkers)}")
+            selected_sections.extend(checker_sections)
+
+    project_root = Path(project_dir).resolve()
+    target = project_root / target_name
+    config_path = project_root / "pyproject.toml"
+    qprint(f"* Selected package: {selected.package} ({selected.version})", style=STYLE_NORMAL)
+    _check_cancel(cancel_event)
+    for section_header, section_text in selected_sections:
+        _check_cancel(cancel_event)
+        update_pyproject(config_path, section_header=section_header, section_text=section_text, force=force)
+    if selected_sections:
+        _check_cancel(cancel_event)
+        write_optional_dependencies(config_path, package=selected, target=target_name)
+    _check_cancel(cancel_event)
+    ensure_gitignore_typings_with_mode(project_root, mode=gitignore_mode)
+    _check_cancel(cancel_event)
+    if cancel_event is None:
+        install_stubs(selected, target=target)
+    else:
+        install_stubs(selected, target=target, cancel_event=cancel_event)
+    _check_cancel(cancel_event)
+    (project_root / source_location).mkdir(parents=True, exist_ok=True)
+
+    if "ty" in type_checkers:
+        if cancel_event is None:
+            time.sleep(1)
+        elif cancel_event.wait(1):
+            _check_cancel(cancel_event)
+        build_ty_stdlib_typeshed(typings_dir=target, output_dir=project_root / _ty_typeshed_dir_name(target_name), clean=True)
+    _check_cancel(cancel_event)
+    qprint("Setup complete.", style=STYLE_BOLD)
+
+
 def main(argv: list[str] | None = None) -> int:
-    qprint(f"MicroPython-stubs setup script (version {__version__})", style=STYLE_BOLD)
+    qprint(f"mpstubs (version {__version__})", style=STYLE_BOLD)
     parser = cli_parser()
     args = parser.parse_args(argv)
     type_checker = normalize_type_checker_selection(args.type_checker)
+    type_checkers = [type_checker] if type_checker else []
+    checker_supplied = bool(args.type_checker and args.type_checker.strip())
 
     try:
-        packages = _load_stub_packages_from_url()
-    except Exception as exc:
-        parser.error(f"Could not load package metadata from URL {DEFAULT_STUB_PACKAGES_URL}: {exc}")
+        packages = _load_stub_packages()
+    except (OSError, ValueError) as exc:
+        parser.error(f"Could not load bundled package metadata: {exc}")
 
-    sections: dict[str, str] = {}
-    checkers: list[str] = []
-    if type_checker is not None:
+    if type_checkers:
         try:
-            template = _load_pyproject_template_from_url()
-        except Exception as exc:
-            parser.error(f"Could not load pyproject template from URL {PYPROJECT_TEMPLATE_URL}: {exc}")
+            template = _load_pyproject_template()
+        except (OSError, ValueError) as exc:
+            parser.error(f"Could not load bundled pyproject template: {exc}")
+        if not available_type_checkers(extract_tool_sections(render_pyproject(template, args.target))):
+            parser.error("No tool sections found in bundled pyproject template.")
 
-        rendered_template = render_pyproject(template, args.target)
-        sections = extract_tool_sections(rendered_template)
-        checkers = available_type_checkers(sections)
-        if not checkers:
-            parser.error(f"No tool sections found in template URL payload: {PYPROJECT_TEMPLATE_URL}")
-
-    package_name = args.package
-    project_dir = args.project_dir
-    source_location = DEFAULT_SOURCE_LOCATION
-    gitignore_mode = args.update_gitignore
-
-    needs_upfront_form = (not type_checker) or (not package_name)
-    if needs_upfront_form:
+    try:
+        saved = read_project_stub_requirement(args.project_dir)
+    except ValueError as exc:
+        parser.error(str(exc))
+    package_name = args.package or (saved[0] if saved else None)
+    version = args.version or (saved[1] if saved else None) or DEFAULT_STABLE_VERSION
+    if not checker_supplied or not package_name:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             parser.error("Insufficient CLI options provided, interactive form requires a TTY.")
 
-        project_dir = prompt_for_path(
-            "Project folder :",
-            default="./",
-            only_directories=True,
-        )
-        source_location = prompt_for_selection(
-            "Where is the code located in the project?",
-            choices=source_location_choices(project_dir),
-            default=DEFAULT_SOURCE_LOCATION,
-        )
+        from .ui import SetupRequest, run_ui
 
-        form_fields: dict[str, Any] = {}
-
-        if not type_checker:
+        def apply(request: SetupRequest, emit: Callable[[str], None], cancel_event: threading.Event) -> None:
+            token = _output.set(emit)
             try:
-                template = _load_pyproject_template_from_url()
-            except Exception as exc:
-                parser.error(f"Could not load pyproject template from URL {PYPROJECT_TEMPLATE_URL}: {exc}")
+                apply_setup(
+                    packages=packages,
+                    package_name=request.package_name,
+                    version=request.version,
+                    project_dir=request.project_dir,
+                    source_location=request.source_location,
+                    target_name=args.target,
+                    type_checkers=request.checkers,
+                    gitignore_mode=request.gitignore_mode,
+                    force=args.force,
+                    cancel_event=cancel_event,
+                )
+            finally:
+                _output.reset(token)
 
-            rendered_template = render_pyproject(template, args.target, source_location=source_location)
-            sections = extract_tool_sections(rendered_template)
-            checkers = available_type_checkers(sections)
-            template_checkers = ordered_type_checker_choices(checkers)
-
-            form_fields["type_checker"] = questionary.select(
-                "Select static type checker to configure :",
-                choices=template_checkers,
-                default="pyright" if "pyright" in template_checkers else template_checkers[0],
-                style=STUB_STYLE,
-            )
-
-        if not package_name:
-            filtered = filter_packages_by_version(packages, version=args.version)
-            choices = sorted({pkg.package for pkg in filtered}, key=package_sort_key)
-            if not choices:
-                parser.error(f"No packages available for version filter '{args.version}'.")
-            form_fields["package_name"] = questionary.autocomplete(
-                "Select MicroPython stubs package (type to search) :",
-                choices=choices,
-                ignore_case=True,
-                match_middle=True,
-                validate=lambda text: True if text in choices else "Please select a package from the list",
-                style=STUB_STYLE,
-            )
-
-        if gitignore_mode == "ask":
-            form_fields["update_gitignore"] = questionary.confirm(
-                "Add 'typings*' to .gitignore ?:",
-                default=True,
-                style=STUB_STYLE,
-            )
-
-        form_fields["confirm_apply"] = questionary.confirm(
-            "Apply configuration and install stubs now? :",
-            default=True,
-            style=STUB_STYLE,
-        )
-
-        answers = questionary.form(**form_fields).ask()
-        if not answers or not answers.get("confirm_apply"):
-            qprint("Setup cancelled before applying changes.", style=STYLE_WARNING)
-            raise SystemExit()
-
-        type_checker = type_checker or normalize_type_checker_selection(answers.get("type_checker"))
-        package_name = package_name or answers.get("package_name")
-        if gitignore_mode == "ask":
-            gitignore_mode = "always" if answers.get("update_gitignore", False) else "never"
-
-    if type_checker is not None:
         try:
-            template = _load_pyproject_template_from_url()
-        except Exception as exc:
-            parser.error(f"Could not load pyproject template from URL {PYPROJECT_TEMPLATE_URL}: {exc}")
-
-        rendered_template = render_pyproject(template, args.target, source_location=source_location)
-        sections = extract_tool_sections(rendered_template)
-        checkers = available_type_checkers(sections)
-        if not checkers:
-            parser.error(f"No tool sections found in template URL payload: {PYPROJECT_TEMPLATE_URL}")
-
-    if not package_name:
-        parser.error("Package selection is required.")
+            return run_ui(packages, args, apply)
+        except (OSError, ValueError) as exc:
+            parser.error(f"Could not initialize interactive UI: {exc}")
 
     try:
-        selected = select_stub_package(
-            packages,
+        apply_setup(
+            packages=packages,
             package_name=package_name,
-            version=args.version,
+            version=version,
+            project_dir=args.project_dir,
+            source_location=DEFAULT_SOURCE_LOCATION,
+            target_name=args.target,
+            type_checkers=type_checkers,
+            gitignore_mode=args.update_gitignore,
+            force=args.force,
         )
     except ValueError as exc:
         parser.error(str(exc))
-
-    project_root = Path(project_dir).resolve()
-    target = project_root / args.target
-    config_path = project_root / "pyproject.toml"
-
-    qprint(f"* Selected package: {selected.package} ({selected.version})", style=STYLE_NORMAL)
-    if type_checker is not None:
-        selected_sections = sections_for_type_checker(sections, type_checker)
-        if not selected_sections:
-            parser.error(f"Type checker '{type_checker}' not found in template. Available options: {', '.join(checkers)}")
-
-        for section_header, section_text in selected_sections:
-            update_pyproject(config_path, section_header=section_header, section_text=section_text, force=args.force)
-
-        write_optional_dependencies(config_path, package=selected, target=args.target)
-    ensure_gitignore_typings_with_mode(project_root, mode=gitignore_mode)
-
-    install_stubs(selected, target=target)
-    (project_root / source_location).mkdir(parents=True, exist_ok=True)
-
-    if type_checker == "ty":
-        ty_typeshed_dir = project_root / _ty_typeshed_dir_name(args.target)
-        # Give AV/file indexers a moment to release newly installed stub files.
-        time.sleep(1)
-        build_ty_stdlib_typeshed(typings_dir=target, output_dir=ty_typeshed_dir, clean=True)
-
-    qprint("Setup complete.", style=STYLE_BOLD)
     return 0
 
 
