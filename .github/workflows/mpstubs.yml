@@ -75,6 +75,10 @@ jobs:
           MPSTUBS_DIST: ${{ github.workspace }}/dist
         run: uv run --directory tools/mpstubs pytest tests/test_distribution.py
       - name: Verify uvx and pipx runners outside the checkout
+        env:
+          PIPX_HOME: ${{ runner.temp }}/mpstubs-pipx
+          PIPX_SHARED_LIBS: ${{ runner.temp }}/mpstubs-pipx/shared
+          XDG_CACHE_HOME: ${{ runner.temp }}/mpstubs-pipx-cache
         run: |
           wheel="$(realpath dist/*.whl)"
           cd "$RUNNER_TEMP"
