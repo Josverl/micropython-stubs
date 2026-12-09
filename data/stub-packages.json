@@ -170,6 +170,13 @@
             ""
         ],
         [
+            "micropython-stdlib-stubs",
+            "1.29.0",
+            "",
+            "",
+            ""
+        ],
+        [
             "micropython-stm32-pybv11-stubs",
             "1.29.0",
             "stm32",
@@ -331,6 +338,13 @@
             ""
         ],
         [
+            "micropython-stdlib-stubs",
+            "1.28.0",
+            "",
+            "",
+            ""
+        ],
+        [
             "micropython-stm32-pybv11-stubs",
             "1.28.0",
             "stm32",
@@ -468,6 +482,13 @@
             "1.27.0",
             "samd",
             "GENERIC",
+            ""
+        ],
+        [
+            "micropython-stdlib-stubs",
+            "1.27.0",
+            "",
+            "",
             ""
         ],
         [
@@ -744,6 +765,13 @@
             ""
         ],
         [
+            "micropython-stdlib-stubs",
+            "1.25.0",
+            "",
+            "",
+            ""
+        ],
+        [
             "micropython-stm32-pybv11-stubs",
             "1.25.0",
             "stm32",
@@ -863,6 +891,13 @@
             ""
         ],
         [
+            "micropython-stdlib-stubs",
+            "1.24.1",
+            "",
+            "",
+            ""
+        ],
+        [
             "micropython-stm32-pybv11-stubs",
             "1.24.1",
             "stm32",
@@ -895,6 +930,13 @@
             "1.24.1",
             "windows",
             "GENERIC",
+            ""
+        ],
+        [
+            "micropython-stdlib-stubs",
+            "1.24.0",
+            "",
+            "",
             ""
         ],
         [
@@ -971,6 +1013,13 @@
             "micropython-samd-stubs",
             "1.23.0",
             "samd",
+            "",
+            ""
+        ],
+        [
+            "micropython-stdlib-stubs",
+            "1.23.0",
+            "",
             "",
             ""
         ],

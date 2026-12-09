@@ -31,13 +31,15 @@ this package is built using `uv build` and published using `uv publish`.
     ```
 - update the version in pyproject toml to the new version ( .postnn)
 
-- from the publish/micropython-stdlib-stubs directory
-    - run `python build.py`
-
-- update and publish the micropython-stdlib-stubs package
+- from the publish/micropython-stdlib-stubs directory, build and publish the
+  package. The script records the published version in `data/all_packages.db`
+  only after a successful upload.
     ```bash
-    uv publish
+    python build.py --publish
     ```
+
+- refresh the package index from the repository root with
+  `python data/package_db_to_json.py`.
 
 - commit the changes to the micropython-stdlib-stubs repository
 
@@ -56,7 +58,10 @@ this package is built using `uv build` and published using `uv publish`.
 
 ## Publish to PyPi
 
-Publish using `uv publish`.
+Publish using `python build.py --publish` so the package database is updated.
+To recover published history, run `python build.py --sync-history`, then run
+`python data/package_db_to_json.py` from the repository root. Yanked releases
+remain in the database but are not included in the exported package index.
 
 
 
