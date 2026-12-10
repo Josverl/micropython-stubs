@@ -82,7 +82,7 @@ def test_scaffold_reads_and_substitutes_packaged_templates(monkeypatch, tmp_path
     with (templates / "main.py").open("a", encoding="utf-8") as file:
         file.write("# {{src_folder}}\n")
     with (templates / script).open("a", encoding="utf-8") as file:
-        file.write("# updated template\n")
+        file.write("\n# {{src_folder}}\n# updated template\n")
     project = tmp_path / "project"
     project.mkdir()
     with monkeypatch.context() as context:
@@ -106,7 +106,8 @@ def test_missing_scaffold_template_fails_without_creating_empty_file(monkeypatch
 def test_scaffold_in_project_root_and_invalid_project_path(tmp_path: Path):
     cli.create_scaffold(tmp_path, ".")
     assert (tmp_path / "lib").is_dir()
-    assert (tmp_path / "main.py").read_text(encoding="utf-8") == "import machine\nimport time\n\ntime.sleep_ms(500)\n"
+    template = (Path(cli.__file__).parent / "scaffold" / "main.py").read_text(encoding="utf-8")
+    assert (tmp_path / "main.py").read_text(encoding="utf-8") == template.replace("{{src_folder}}", ".")
     with pytest.raises(ValueError, match="not a directory"):
         cli.scaffold_default(tmp_path / "main.py")
 
@@ -119,8 +120,24 @@ def test_scaffold_scripts_use_selected_source_and_propagate_failure(monkeypatch,
         pytest.skip("PowerShell is not installed")
     project = tmp_path / "project with spaces"
     project.mkdir()
+    resources = tmp_path / "resources"
+    templates = resources / "scaffold"
+    templates.mkdir(parents=True)
+    (templates / "main.py").write_text("# test scaffold\n", encoding="utf-8")
+    (templates / "run.sh").write_text(
+        '#!/bin/sh\nset -eu\ncd "$(dirname "$0")"\nexec mpremote mount {{src_folder}} run {{src_folder}}/main.py\n',
+        encoding="utf-8",
+    )
+    (templates / "run.ps1").write_text(
+        "$ErrorActionPreference = 'Stop'\n"
+        "$source = Join-Path $PSScriptRoot '{{src_folder}}'\n"
+        "& mpremote mount $source run (Join-Path $source 'main.py')\n"
+        "exit $LASTEXITCODE\n",
+        encoding="utf-8",
+    )
     with monkeypatch.context() as context:
         context.setattr(cli.sys, "platform", "win32" if kind == "ps1" else "linux")
+        context.setattr(cli, "files", lambda _: resources)
         cli.create_scaffold(project, source_name)
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
