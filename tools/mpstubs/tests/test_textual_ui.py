@@ -256,6 +256,26 @@ def test_saved_or_locked_package_is_revealed_and_marked_in_tree(tmp_path: Path, 
     asyncio.run(exercise())
 
 
+def test_package_cursor_moves_before_refresh_callback(monkeypatch, tmp_path: Path):
+    project = tmp_path / "project"
+    _write_project(project, PACKAGE_A, "1.28.0", ("pyright",))
+    app = SetupApp(_packages(), _args(project), lambda *_: None)
+
+    async def exercise() -> None:
+        async with app.run_test(size=(100, 30)) as pilot:
+            tree = app.query_one("#packages", Tree)
+            monkeypatch.setattr(tree, "call_after_refresh", lambda callback: None)
+            search = app.query_one("#search", Input)
+            search.value = "esp32"
+            await pilot.pause()
+            assert tree.cursor_node.data == PACKAGE_B
+            search.value = ""
+            await pilot.pause()
+            assert tree.cursor_node.data == PACKAGE_A
+
+    asyncio.run(exercise())
+
+
 def test_switching_projects_reveals_saved_selection_and_warns_when_unavailable(tmp_path: Path):
     first, second, missing = (tmp_path / name for name in ("first", "second", "missing"))
     _write_project(first, PACKAGE_A, "1.28.0", ("pyright",))

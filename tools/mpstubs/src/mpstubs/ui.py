@@ -494,18 +494,20 @@ class SetupApp(App[int]):
             while ancestor is not None:
                 ancestor.expand()
                 ancestor = ancestor.parent
+            # New nodes have no line number until the tree's line cache is materialized.
+            _ = tree.last_line
+            tree.move_cursor(target)
 
-            def focus_match() -> None:
+            def scroll_match() -> None:
                 if generation != self._tree_render_generation:
                     return
                 ancestor = target
                 while ancestor.parent is not None:
                     ancestor = ancestor.parent
                 if ancestor is tree.root:
-                    tree.move_cursor(target)
                     tree.scroll_to_node(target, animate=False)
 
-            tree.call_after_refresh(focus_match)
+            tree.call_after_refresh(scroll_match)
 
     def _update_package_tooltip(self, line: int) -> None:
         tree = self.query_one("#packages", Tree)
