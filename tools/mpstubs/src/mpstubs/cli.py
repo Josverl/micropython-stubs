@@ -299,13 +299,17 @@ def create_scaffold(project_root: Path, source_location: str, cancel_event: thre
     for path, template, replacement, executable in targets:
         _check_cancel(cancel_event)
         content = templates.joinpath(template).read_text(encoding="utf-8").replace("{{src_folder}}", replacement)
+        if path.is_dir():
+            raise ValueError(f"Cannot create scaffold file; path is a directory: {path}")
         try:
             with path.open("x", encoding="utf-8", newline="\n") as output:
                 output.write(content)
         except FileExistsError:
+            qprint(f"Preserved existing {path}", style=STYLE_NORMAL)
+        except PermissionError:
             if path.is_dir():
                 raise ValueError(f"Cannot create scaffold file; path is a directory: {path}")
-            qprint(f"Preserved existing {path}", style=STYLE_NORMAL)
+            raise
         else:
             if executable and os.name != "nt":
                 path.chmod(path.stat().st_mode | 0o111)
