@@ -19,6 +19,23 @@ class WLAN:
         # now use sockets as usual
     """
 
+    EAP_NONE: Incomplete
+    """Default, for WPA Personal compatibility."""
+    EAP_PWD: Incomplete
+    EAP_PEAP: Incomplete
+    EAP_TTLS: Incomplete
+    EAP_TLS: Incomplete
+    EAP_TTLS_PHASE2_EAP: Incomplete
+    """\
+    WLAN.EAP_TTLS_PHASE2_MSCHAPV2
+    WLAN.EAP_TTLS_PHASE2_MSCHAP
+    WLAN.EAP_TTLS_PHASE2_PAP
+    WLAN.EAP_TTLS_PHASE2_CHAP
+    
+    Please note that MSCHAPv2 and CHAP have known security issues and should
+    be avoided. Please also note that some eduroam networks appear to default
+    to MSCHAPv2 in all cases, of all methods.
+    """
     PM_PERFORMANCE: Incomplete
     """\
     WLAN.PM_POWERSAVE
@@ -113,21 +130,6 @@ class WLAN:
             hardware variants it is suggested to keep the system clock frequency above
             80MHz if you use the WLAN interface.
         """
-    def connect(
-        self,
-        ssid: str | None = None,
-        password: str | None = None,
-        /,
-        *,
-        bssid: bytes | None = None,
-    ) -> None:
-        """
-        Connect to the specified wireless network, using the specified key.
-        If *bssid* is given then the connection will be restricted to the
-        access-point with that MAC address (the *ssid* must also be specified
-        in this case).
-        """
-        ...
     def disconnect(self) -> None:
         """
         Disconnect from the currently connected wireless network.

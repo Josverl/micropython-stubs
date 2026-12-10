@@ -38,7 +38,7 @@ class GzipFile:
     """
     Wrap a stream-like object with gzip decompression/compression support.
     """
-    def __init__(self, *, fileobj, mode) -> None: ...
+    def __init__(self, fileobj) -> None: ...
 
 def open(filename, mode: str = "rb", /) -> Incomplete:
     """
