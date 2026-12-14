@@ -26,3 +26,5 @@ packet = bytearray(b"\x30\0\0\0")
 assert_type(sock.write(packet), Union[int, None])  # stubs-ignore: version<1.29.0 or linter == "pyrefly"
 assert_type(sock.write(packet, 2), Union[int, None])  # stubs-ignore: version<1.29.0 or linter == "pyrefly"
 assert_type(sock.write(packet, 1, 2), Union[int, None])  # stubs-ignore: version<1.29.0 or linter == "pyrefly"
+sock.write(packet, max_len=1)  # type: ignore  # stubs-ignore: version<1.29.0 or linter == "pyrefly"
+sock.write(packet, 0, 1, 1)  # type: ignore  # stubs-ignore: version<1.29.0 or linter == "pyrefly"
