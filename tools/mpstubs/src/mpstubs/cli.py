@@ -286,10 +286,10 @@ def create_scaffold(project_root: Path, source_location: str, cancel_event: thre
     _check_cancel(cancel_event)
     (source / "lib").mkdir(parents=True, exist_ok=True)
     if sys.platform == "win32":
-        script_name = "runit.ps1"
+        script_name = "runme.ps1"
         script_source = source_location.replace("'", "''")
     else:
-        script_name = "runit.sh"
+        script_name = "runme.sh"
         script_source = shlex.quote(source_location)
     templates = files("mpstubs").joinpath("scaffold")
     targets = (

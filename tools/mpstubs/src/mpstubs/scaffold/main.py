@@ -4,7 +4,7 @@ import time
 from machine import Pin
 
 # Adjust the pin number according to your board
-led = Pin(5, Pin.OUT, value=1)
+led = Pin(25, Pin.OUT, value=1)
 
 while True:
     print("LED:", led())
