@@ -363,36 +363,36 @@ class socket:
     @overload
     def write(self, buf: AnyReadableBuf, /) -> int | None:
         """
-        Write the buffer of bytes to the socket. This function will try to
-        write all data to a socket (no "short writes"). This may be not possible
-        with a non-blocking socket though, and returned value will be less than
-        the length of *buf*.
+        Write bytes from *buf* to the socket. When *max_len* is supplied, write
+        at most that many bytes. When *offset* is also supplied, start at that
+        position. The write is limited to the remaining buffer length.
 
-        Return value: number of bytes written.
+        This function tries to write all requested data (no "short writes").
+        A non-blocking socket may write fewer bytes.
+
+        Return value: number of bytes written, or ``None`` if the socket is
+        non-blocking and no bytes could be written.
         """
         ...
 
     @overload
     def write(self, buf: AnyReadableBuf, max_len: int, /) -> int | None:
         """
-        Write the buffer of bytes to the socket. This function will try to
-        write all data to a socket (no "short writes"). This may be not possible
-        with a non-blocking socket though, and returned value will be less than
-        the length of *buf*.
+        Write at most *max_len* bytes from *buf* to the socket.
 
-        Return value: number of bytes written.
+        Return value: number of bytes written, or ``None`` if a non-blocking
+        socket cannot accept data.
         """
         ...
 
     @overload
     def write(self, buf: AnyReadableBuf, offset: int, max_len: int, /) -> int | None:
         """
-        Write the buffer of bytes to the socket. This function will try to
-        write all data to a socket (no "short writes"). This may be not possible
-        with a non-blocking socket though, and returned value will be less than
-        the length of *buf*.
+        Write at most *max_len* bytes from *buf*, starting at *offset*, to the
+        socket.
 
-        Return value: number of bytes written.
+        Return value: number of bytes written, or ``None`` if a non-blocking
+        socket cannot accept data.
         """
         ...
 
