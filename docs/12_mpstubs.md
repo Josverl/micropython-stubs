@@ -116,8 +116,8 @@ wildcard instead.
 - Creates the selected source directory if necessary and optionally adds
   `typings*` to `.gitignore`.
 - If scaffolding is enabled, creates `lib/` and a minimal `main.py` in the
-  selected source directory, plus a project-root run script: `run.ps1` on
-  Windows or `run.sh` on POSIX systems. Existing files are never overwritten.
+  selected source directory, plus a project-root run script: `runme.ps1` on
+  Windows or `runme.sh` on POSIX systems. Existing files are never overwritten.
 - When Ty is selected, generates a separate Ty-compatible stdlib typeshed.
   See the [static type checking notes](22_static_type_checking.md) for the
   current Ty limitation.
@@ -128,11 +128,11 @@ Install [mpremote](https://docs.micropython.org/en/latest/reference/mpremote.htm
 It selects a connected device automatically, so connect only the intended board:
 
 ```bash
-./run.sh
+./runme.sh
 ```
 
 ```powershell
-.\run.ps1
+.\runme.ps1
 ```
 
 The generated script mounts the selected source directory and runs its `main.py`

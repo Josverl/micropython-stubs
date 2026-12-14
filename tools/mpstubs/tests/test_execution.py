@@ -41,8 +41,8 @@ def test_cli_scaffold_defaults_and_overrides(monkeypatch, capsys, tmp_path: Path
     assert (project / "src").is_dir()
     assert (project / "src" / "lib").exists() is expected
     assert (project / "src" / "main.py").exists() is expected
-    script = "run.ps1" if sys.platform == "win32" else "run.sh"
-    other = "run.sh" if sys.platform == "win32" else "run.ps1"
+    script = "runme.ps1" if sys.platform == "win32" else "runme.sh"
+    other = "runme.sh" if sys.platform == "win32" else "runme.ps1"
     assert (project / script).exists() is expected
     assert not (project / other).exists()
     assert f"Successfully configured {project} for {package.package}." in capsys.readouterr().out
@@ -51,7 +51,7 @@ def test_cli_scaffold_defaults_and_overrides(monkeypatch, capsys, tmp_path: Path
 def test_scaffold_preserves_files_and_rejects_directory_conflicts(tmp_path: Path):
     source = tmp_path / "src"
     source.mkdir()
-    paths = [source / "main.py", tmp_path / "run.sh", tmp_path / "run.ps1"]
+    paths = [source / "main.py", tmp_path / "runme.sh", tmp_path / "runme.ps1"]
     for path in paths:
         path.write_text(f"existing {path.name}", encoding="utf-8")
     cli.create_scaffold(tmp_path, "src")
@@ -65,7 +65,7 @@ def test_scaffold_preserves_files_and_rejects_directory_conflicts(tmp_path: Path
         cli.create_scaffold(tmp_path, "src")
 
 
-@pytest.mark.parametrize("platform,script,other", [("linux", "run.sh", "run.ps1"), ("win32", "run.ps1", "run.sh")])
+@pytest.mark.parametrize("platform,script,other", [("linux", "runme.sh", "runme.ps1"), ("win32", "runme.ps1", "runme.sh")])
 def test_scaffold_generates_only_host_script(monkeypatch, tmp_path: Path, platform: str, script: str, other: str):
     with monkeypatch.context() as context:
         context.setattr(cli.sys, "platform", platform)
@@ -74,7 +74,7 @@ def test_scaffold_generates_only_host_script(monkeypatch, tmp_path: Path, platfo
     assert not (tmp_path / other).exists()
 
 
-@pytest.mark.parametrize("platform,script", [("linux", "run.sh"), ("win32", "run.ps1")])
+@pytest.mark.parametrize("platform,script", [("linux", "runme.sh"), ("win32", "runme.ps1")])
 def test_scaffold_reads_and_substitutes_packaged_templates(monkeypatch, tmp_path: Path, platform: str, script: str):
     resources = tmp_path / "resources"
     templates = resources / "scaffold"
@@ -124,11 +124,11 @@ def test_scaffold_scripts_use_selected_source_and_propagate_failure(monkeypatch,
     templates = resources / "scaffold"
     templates.mkdir(parents=True)
     (templates / "main.py").write_text("# test scaffold\n", encoding="utf-8")
-    (templates / "run.sh").write_text(
+    (templates / "runme.sh").write_text(
         '#!/bin/sh\nset -eu\ncd "$(dirname "$0")"\nexec mpremote mount {{src_folder}} run {{src_folder}}/main.py\n',
         encoding="utf-8",
     )
-    (templates / "run.ps1").write_text(
+    (templates / "runme.ps1").write_text(
         "$ErrorActionPreference = 'Stop'\n"
         "$source = Join-Path $PSScriptRoot '{{src_folder}}'\n"
         "& mpremote mount $source run (Join-Path $source 'main.py')\n"
@@ -156,7 +156,7 @@ def test_scaffold_scripts_use_selected_source_and_propagate_failure(monkeypatch,
         "MPSTUBS_TEST_CWD": str(cwd_file),
         "MPSTUBS_TEST_EXIT": "7",
     }
-    script = project / f"run.{kind}"
+    script = project / f"runme.{kind}"
     command = [str(script)] if kind == "sh" else ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(script)]
     result = subprocess.run(command, cwd=tmp_path, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     assert result.returncode == 7, result.stderr
@@ -267,7 +267,7 @@ def test_cli_runs_textual_selection_through_shared_backend(monkeypatch, tmp_path
     assert installed == [(package.package, tmp_path / "typings", False)]
     assert (tmp_path / "src" / "lib").is_dir()
     assert (tmp_path / "src" / "main.py").is_file()
-    script = "run.ps1" if sys.platform == "win32" else "run.sh"
+    script = "runme.ps1" if sys.platform == "win32" else "runme.sh"
     assert (tmp_path / script).is_file()
     assert any(f"Successfully configured {tmp_path} for {package.package}." in line for line in output)
 

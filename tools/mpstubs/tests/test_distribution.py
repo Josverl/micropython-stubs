@@ -55,7 +55,7 @@ def test_uvx_rebuilds_local_package_after_source_change(tmp_path: Path):
     after_resource = subprocess.run(resource_command, cwd=tmp_path, check=True, capture_output=True, text=True, env=resource_env)
     assert after_resource.stdout.strip() == "True"
 
-    for name in ("main.py", "run.sh", "run.ps1"):
+    for name in ("main.py", "runme.sh", "runme.ps1"):
         scaffold = project / "src" / "mpstubs" / "scaffold" / name
         scaffold_command = [
             "uvx",
@@ -126,13 +126,13 @@ def test_distribution_contents_and_metadata(distributions: Path):
             "mpstubs/data/pyproject.toml",
             "mpstubs/data/stub-packages.json",
             "mpstubs/scaffold/main.py",
-            "mpstubs/scaffold/run.sh",
-            "mpstubs/scaffold/run.ps1",
+            "mpstubs/scaffold/runme.sh",
+            "mpstubs/scaffold/runme.ps1",
         }
         assert all(name.startswith(("mpstubs/", f"mpstubs-{__version__}.dist-info/")) for name in names)
         assert any(name.endswith("/licenses/LICENSE.md") for name in names)
         assert wheel.read("mpstubs/data/stub-packages.json") == repo_metadata
-        for name in ("main.py", "run.sh", "run.ps1"):
+        for name in ("main.py", "runme.sh", "runme.ps1"):
             assert wheel.read(f"mpstubs/scaffold/{name}") == (scaffold / name).read_bytes()
         metadata = Parser().parsestr(wheel.read(f"mpstubs-{__version__}.dist-info/METADATA").decode())
         assert metadata["Name"] == "mpstubs"
@@ -153,8 +153,8 @@ def test_distribution_contents_and_metadata(distributions: Path):
             "src/mpstubs/ui.py",
             "src/mpstubs/data/pyproject.toml",
             "src/mpstubs/scaffold/main.py",
-            "src/mpstubs/scaffold/run.sh",
-            "src/mpstubs/scaffold/run.ps1",
+            "src/mpstubs/scaffold/runme.sh",
+            "src/mpstubs/scaffold/runme.ps1",
             "data/stub-packages.json",
             "hatch_build.py",
             "pyproject.toml",
@@ -165,7 +165,7 @@ def test_distribution_contents_and_metadata(distributions: Path):
         source = sdist.extractfile(f"mpstubs-{__version__}/data/stub-packages.json")
         assert source is not None
         assert source.read() == repo_metadata
-        for name in ("main.py", "run.sh", "run.ps1"):
+        for name in ("main.py", "runme.sh", "runme.ps1"):
             template = sdist.extractfile(f"mpstubs-{__version__}/src/mpstubs/scaffold/{name}")
             assert template is not None
             assert template.read() == (scaffold / name).read_bytes()
@@ -221,8 +221,8 @@ for checker in ("pyrefly", "zuban"):
     ]) == 0
     assert (project / "src" / "lib").is_dir()
     assert (project / "src" / "main.py").is_file()
-    script = "run.ps1" if sys.platform == "win32" else "run.sh"
-    other = "run.sh" if sys.platform == "win32" else "run.ps1"
+    script = "runme.ps1" if sys.platform == "win32" else "runme.sh"
+    other = "runme.sh" if sys.platform == "win32" else "runme.ps1"
     assert (project / script).is_file()
     assert not (project / other).exists()
 """

@@ -50,7 +50,7 @@ selected initially.
 The **Add basic project scaffold** checkbox defaults on for a new or empty
 project folder and off for a nonempty one. It adds `lib/` and a minimal
 `main.py` in the selected source directory, plus a project-root run script:
-`run.ps1` on Windows or `run.sh` on POSIX systems. Existing files are never
+`runme.ps1` on Windows or `runme.sh` on POSIX systems. Existing files are never
 overwritten.
 
 Use Tab and Shift+Tab to move between controls, arrow keys to navigate and
@@ -95,11 +95,11 @@ It selects a connected device automatically, so connect only the intended board.
 For example:
 
 ```bash
-./run.sh
+./runme.sh
 ```
 
 ```powershell
-.\run.ps1
+.\runme.ps1
 ```
 
 The generated script mounts the chosen source directory and runs its `main.py`
