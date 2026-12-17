@@ -78,9 +78,6 @@ from _ssl import (
 from _ssl import (
     _PasswordType as _PasswordType,  # typeshed only, but re-export for other type stubs to use
 )
-from _ssl import (
-    _SSLContext,
-)
 from collections.abc import Callable, Iterable
 from typing import Any, Literal, NamedTuple, TypedDict, overload
 
@@ -90,17 +87,16 @@ from tls import *
 from typing_extensions import Awaitable, Never, Self, TypeAlias, TypeVar
 
 if sys.version_info >= (3, 13):
-    from _ssl import HAS_PSK as HAS_PSK
+    pass
 
 if True:
-    from _ssl import RAND_pseudo_bytes as RAND_pseudo_bytes
+    pass
 
 if sys.version_info < (3, 10):
-    from _ssl import RAND_egd as RAND_egd
+    pass
 
 if sys.platform == "win32":
-    from _ssl import enum_certificates as enum_certificates
-    from _ssl import enum_crls as enum_crls
+    pass
 
 _PCTRTT: TypeAlias = tuple[tuple[str, str], ...]
 _PCTRTTT: TypeAlias = tuple[_PCTRTT, ...]

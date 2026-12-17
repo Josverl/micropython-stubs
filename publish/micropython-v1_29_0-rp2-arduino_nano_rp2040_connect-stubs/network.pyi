@@ -30,10 +30,7 @@ For example::
     s = socket.socket()
     s.connect(addr)
     s.send(b'GET / HTTP/1.1
-
 Host: micropython.org
-
-
 
 ')
     data = s.recv(1000)
@@ -385,6 +382,134 @@ class WLAN:
         For example, only STA interface may `WLAN.connect()` to an access point.
         """
 
+class LAN:
+    @overload
+    def active(self, /) -> bool:
+        """
+        With a parameter, it sets the interface active if *state* is true, otherwise it
+        sets it inactive.
+        Without a parameter, it returns the state.
+        """
+
+    @overload
+    def active(self, is_active: bool | int, /) -> None:
+        """
+        With a parameter, it sets the interface active if *state* is true, otherwise it
+        sets it inactive.
+        Without a parameter, it returns the state.
+        """
+
+class WLANWiPy:
+    @overload
+    def __init__(self, id: int = 0, /):
+        """
+        Create a WLAN object, and optionally configure it. See `init()` for params of configuration.
+
+        .. note::
+
+        The ``WLAN`` constructor is special in the sense that if no arguments besides the id are given,
+        it will return the already existing ``WLAN`` instance without re-configuring it. This is
+        because ``WLAN`` is a system feature of the WiPy. If the already existing instance is not
+        initialized it will do the same as the other constructors an will initialize it with default
+        values.
+        """
+
+    @overload
+    def __init__(
+        self,
+        id: int,
+        /,
+        *,
+        mode: int,
+        ssid: str,
+        auth: tuple[str, str],
+        channel: int,
+        antenna: int,
+    ):
+        """
+        Create a WLAN object, and optionally configure it. See `init()` for params of configuration.
+
+        .. note::
+
+        The ``WLAN`` constructor is special in the sense that if no arguments besides the id are given,
+        it will return the already existing ``WLAN`` instance without re-configuring it. This is
+        because ``WLAN`` is a system feature of the WiPy. If the already existing instance is not
+        initialized it will do the same as the other constructors an will initialize it with default
+        values.
+        """
+
+    @overload
+    def mode(self) -> int:
+        """
+        Get or set the WLAN mode.
+        """
+
+    @overload
+    def mode(self, mode: int, /) -> None:
+        """
+        Get or set the WLAN mode.
+        """
+
+    @overload
+    def ssid(self) -> str:
+        """
+        Get or set the SSID when in AP mode.
+        """
+
+    @overload
+    def ssid(self, ssid: str, /) -> None:
+        """
+        Get or set the SSID when in AP mode.
+        """
+
+    @overload
+    def auth(self) -> int:
+        """
+        Get or set the authentication type when in AP mode.
+        """
+
+    @overload
+    def auth(self, auth: int, /) -> None:
+        """
+        Get or set the authentication type when in AP mode.
+        """
+
+    @overload
+    def channel(self) -> int:
+        """
+        Get or set the channel (only applicable in AP mode).
+        """
+
+    @overload
+    def channel(self, channel: int, /) -> None:
+        """
+        Get or set the channel (only applicable in AP mode).
+        """
+
+    @overload
+    def antenna(self) -> int:
+        """
+        Get or set the antenna type (external or internal).
+        """
+
+    @overload
+    def antenna(self, antenna: int, /) -> None:
+        """
+        Get or set the antenna type (external or internal).
+        """
+
+    @overload
+    def mac(self) -> bytes:
+        """
+        Get or set a 6-byte long bytes object with the MAC address.
+        """
+
+    @overload
+    def mac(self, mac: bytes, /) -> None:
+        """
+        Get or set a 6-byte long bytes object with the MAC address.
+        """
+
 class AbstractNIC:
     @overload
     @abstractmethod
@@ -546,132 +671,4 @@ class AbstractNIC:
          # Query params one by one
          print(ap.config('ssid'))
          print(ap.config('channel'))
-        """
-
-class LAN:
-    @overload
-    def active(self, /) -> bool:
-        """
-        With a parameter, it sets the interface active if *state* is true, otherwise it
-        sets it inactive.
-        Without a parameter, it returns the state.
-        """
-
-    @overload
-    def active(self, is_active: bool | int, /) -> None:
-        """
-        With a parameter, it sets the interface active if *state* is true, otherwise it
-        sets it inactive.
-        Without a parameter, it returns the state.
-        """
-
-class WLANWiPy:
-    @overload
-    def __init__(self, id: int = 0, /):
-        """
-        Create a WLAN object, and optionally configure it. See `init()` for params of configuration.
-
-        .. note::
-
-        The ``WLAN`` constructor is special in the sense that if no arguments besides the id are given,
-        it will return the already existing ``WLAN`` instance without re-configuring it. This is
-        because ``WLAN`` is a system feature of the WiPy. If the already existing instance is not
-        initialized it will do the same as the other constructors an will initialize it with default
-        values.
-        """
-
-    @overload
-    def __init__(
-        self,
-        id: int,
-        /,
-        *,
-        mode: int,
-        ssid: str,
-        auth: tuple[str, str],
-        channel: int,
-        antenna: int,
-    ):
-        """
-        Create a WLAN object, and optionally configure it. See `init()` for params of configuration.
-
-        .. note::
-
-        The ``WLAN`` constructor is special in the sense that if no arguments besides the id are given,
-        it will return the already existing ``WLAN`` instance without re-configuring it. This is
-        because ``WLAN`` is a system feature of the WiPy. If the already existing instance is not
-        initialized it will do the same as the other constructors an will initialize it with default
-        values.
-        """
-
-    @overload
-    def mode(self) -> int:
-        """
-        Get or set the WLAN mode.
-        """
-
-    @overload
-    def mode(self, mode: int, /) -> None:
-        """
-        Get or set the WLAN mode.
-        """
-
-    @overload
-    def ssid(self) -> str:
-        """
-        Get or set the SSID when in AP mode.
-        """
-
-    @overload
-    def ssid(self, ssid: str, /) -> None:
-        """
-        Get or set the SSID when in AP mode.
-        """
-
-    @overload
-    def auth(self) -> int:
-        """
-        Get or set the authentication type when in AP mode.
-        """
-
-    @overload
-    def auth(self, auth: int, /) -> None:
-        """
-        Get or set the authentication type when in AP mode.
-        """
-
-    @overload
-    def channel(self) -> int:
-        """
-        Get or set the channel (only applicable in AP mode).
-        """
-
-    @overload
-    def channel(self, channel: int, /) -> None:
-        """
-        Get or set the channel (only applicable in AP mode).
-        """
-
-    @overload
-    def antenna(self) -> int:
-        """
-        Get or set the antenna type (external or internal).
-        """
-
-    @overload
-    def antenna(self, antenna: int, /) -> None:
-        """
-        Get or set the antenna type (external or internal).
-        """
-
-    @overload
-    def mac(self) -> bytes:
-        """
-        Get or set a 6-byte long bytes object with the MAC address.
-        """
-
-    @overload
-    def mac(self, mac: bytes, /) -> None:
-        """
-        Get or set a 6-byte long bytes object with the MAC address.
         """
