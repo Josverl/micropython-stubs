@@ -455,10 +455,10 @@ def patch_micropython_builtins(reference_path: Path, dist_stdlib_path: Path):
 
     bytes_format = "    def format(self, *args: object, **kwargs: object) -> bytes: ..."
     if bytes_format not in content:
-        marker = "class bytes(Sequence[int]):"
-        if marker not in content:
+        match = re.search(r"^class bytes(?:\([^\n]*\))?:", content, flags=re.MULTILINE)
+        if match is None:
             raise RuntimeError("Could not locate bytes class in stdlib/builtins.pyi")
-        content = content.replace(marker, f"{marker}\n{bytes_format}", 1)
+        content = content[: match.end()] + f"\n{bytes_format}" + content[match.end() :]
         changed = True
 
     if changed:
