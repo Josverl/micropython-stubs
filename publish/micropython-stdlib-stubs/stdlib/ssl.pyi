@@ -78,6 +78,9 @@ from _ssl import (
 from _ssl import (
     _PasswordType as _PasswordType,  # typeshed only, but re-export for other type stubs to use
 )
+from _ssl import (
+    _SSLContext,
+)
 from collections.abc import Callable, Iterable
 from typing import Any, Literal, NamedTuple, TypedDict, overload
 
@@ -417,7 +420,7 @@ class Purpose(_ASN1Object, enum.Enum):
     SERVER_AUTH = (129, "serverAuth", "TLS Web Server Authentication", "1.3.6.1.5.5.7.3.2")  # pyright: ignore[reportCallIssue]
     CLIENT_AUTH = (130, "clientAuth", "TLS Web Client Authentication", "1.3.6.1.5.5.7.3.1")  # pyright: ignore[reportCallIssue]
 
-class SSLSocket:
+class SSLSocket(socket.socket):
     context: SSLContext
     server_side: bool
     server_hostname: str | None
@@ -506,7 +509,7 @@ class TLSVersion(enum.IntEnum):
     TLSv1_2 = 771
     TLSv1_3 = 772
 
-class SSLContext:
+class SSLContext(_SSLContext):
     """
     Create a new SSLContext instance.  The *protocol* argument must be one of the ``PROTOCOL_*``
     constants.
