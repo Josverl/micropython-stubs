@@ -19,23 +19,6 @@ class WLAN:
         # now use sockets as usual
     """
 
-    EAP_NONE: Incomplete
-    """Default, for WPA Personal compatibility."""
-    EAP_PWD: Incomplete
-    EAP_PEAP: Incomplete
-    EAP_TTLS: Incomplete
-    EAP_TLS: Incomplete
-    EAP_TTLS_PHASE2_EAP: Incomplete
-    """\
-    WLAN.EAP_TTLS_PHASE2_MSCHAPV2
-    WLAN.EAP_TTLS_PHASE2_MSCHAP
-    WLAN.EAP_TTLS_PHASE2_PAP
-    WLAN.EAP_TTLS_PHASE2_CHAP
-    
-    Please note that MSCHAPv2 and CHAP have known security issues and should
-    be avoided. Please also note that some eduroam networks appear to default
-    to MSCHAPv2 in all cases, of all methods.
-    """
     PM_PERFORMANCE: Incomplete
     """\
     WLAN.PM_POWERSAVE
@@ -104,32 +87,33 @@ class WLAN:
     @overload
     def active(self, /) -> bool:
         """
-            Activate ("up") or deactivate ("down") network interface, if boolean
-            argument is passed. Otherwise, query current state if no argument is
-            provided. Most other methods require the interface being active.
-
-        ``Note:`` On ESP32 the WLAN interface will not operate correctly and will
-            probably lock up the board if the system clock frequency has been changed to
-            a value below 80MHz.  Whilst this limitation may have been lifted from more
-            recent members of the ESP32 product line, for compatibility reasons across
-            hardware variants it is suggested to keep the system clock frequency above
-            80MHz if you use the WLAN interface.
+        Activate ("up") or deactivate ("down") network interface, if boolean
+        argument is passed. Otherwise, query current state if no argument is
+        provided. Most other methods require active interface.
         """
 
     @overload
     def active(self, is_active: bool | int, /) -> None:
         """
-            Activate ("up") or deactivate ("down") network interface, if boolean
-            argument is passed. Otherwise, query current state if no argument is
-            provided. Most other methods require the interface being active.
-
-        ``Note:`` On ESP32 the WLAN interface will not operate correctly and will
-            probably lock up the board if the system clock frequency has been changed to
-            a value below 80MHz.  Whilst this limitation may have been lifted from more
-            recent members of the ESP32 product line, for compatibility reasons across
-            hardware variants it is suggested to keep the system clock frequency above
-            80MHz if you use the WLAN interface.
+        Activate ("up") or deactivate ("down") network interface, if boolean
+        argument is passed. Otherwise, query current state if no argument is
+        provided. Most other methods require active interface.
         """
+    def connect(
+        self,
+        ssid: str | None = None,
+        password: str | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+    ) -> None:
+        """
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
+        """
+        ...
     def disconnect(self) -> None:
         """
         Disconnect from the currently connected wireless network.

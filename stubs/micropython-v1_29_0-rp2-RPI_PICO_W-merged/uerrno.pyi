@@ -18,6 +18,7 @@ from errno import ENODEV as ENODEV
 from errno import ENOENT as ENOENT
 from errno import ENOMEM as ENOMEM
 from errno import ENOTCONN as ENOTCONN
+from errno import ENOTSUP as ENOTSUP
 from errno import EOPNOTSUPP as EOPNOTSUPP
 from errno import EPERM as EPERM
 from errno import ETIMEDOUT as ETIMEDOUT

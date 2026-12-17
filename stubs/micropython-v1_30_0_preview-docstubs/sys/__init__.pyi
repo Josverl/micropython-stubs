@@ -9,7 +9,7 @@ CPython module: :mod:`python:sys` https://docs.python.org/3/library/sys.html .
 # source version: v1.30.0-preview
 # origin module:: repos/micropython/docs/library/sys.rst
 from __future__ import annotations
-from _typeshed import Incomplete
+from _typeshed import SupportsWrite, Incomplete
 from typing import Callable, NoReturn, Dict, List, Tuple
 from typing_extensions import TypeVar, TypeAlias, Awaitable
 from _mpy_shed import IOBase_mp, _mp_implementation, mp_available
@@ -53,9 +53,9 @@ The *_thread* entry was added in version 1.26.0 and if it exists then the
 target has the ``_thread`` module.  If the target enables the GIL (global
 interpreter lock) then this attribute is ``"GIL"``.  Otherwise the attribute
 is ``"unsafe"`` and the target has threading but does not enable the GIL,
-and mutable Python objects (such as `bytearray`, `list` and
-:class:`~builtins.dict`) that are shared amongst threads must be protected
-explicitly by locks such as ``_thread.allocate_lock``.
+and mutable Python objects (such as `bytearray`, `list` and `dict`) that are
+shared amongst threads must be protected explicitly by locks such as
+``_thread.allocate_lock``.
 
 Admonition:Difference to CPython
 :class: attention
@@ -174,7 +174,7 @@ def atexit(func: Callable[[], None] | None, /) -> Callable[[], None] | None:
     ...
 
 @mp_available
-def print_exception(exc: Exception | BaseException, file: IOBase_mp = stdout, /) -> None:
+def print_exception(exc: Exception | BaseException, file: IOBase_mp | SupportsWrite[str] = stdout, /) -> None:
     """
     Print exception with a traceback to a file-like object *file* (or
     `sys.stdout` by default).

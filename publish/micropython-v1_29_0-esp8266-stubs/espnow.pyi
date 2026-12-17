@@ -11,7 +11,24 @@ Module: 'espnow' on micropython-v1.29.0-esp8266-ESP8266_GENERIC
 # Stubber: v1.28.6
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, Final, Iterator, List, Literal, Optional, Tuple, Union, overload
+from typing import (
+    IO,
+    Any,
+    Callable,
+    Coroutine,
+    Dict,
+    Final,
+    Generator,
+    Iterator,
+    List,
+    Literal,
+    NamedTuple,
+    NoReturn,
+    Optional,
+    Tuple,
+    Union,
+    overload,
+)
 
 from _espnow import ESPNowBase
 from _mpy_shed import mp_available
@@ -269,12 +286,14 @@ class ESPNow(ESPNowBase, Iterator):
 
     # Port note: on ESP8266 this form requires `mac` and supports only
     # positional peer settings in `add_peer`; `sync` is still available.
+    # Native send accepts positional arguments only.
     @overload
     def send(
         self,
-        mac: _MACAddress,
+        mac: _MACAddress | None,
         msg: str | bytes,
         sync: bool = True,
+        /,
     ) -> bool:
         """
         Send the data contained in ``msg`` to the peer with given network ``mac``
@@ -326,6 +345,7 @@ class ESPNow(ESPNowBase, Iterator):
     def send(
         self,
         msg: str | bytes,
+        /,
     ) -> bool:
         """
         Send the data contained in ``msg`` to the peer with given network ``mac``
@@ -565,6 +585,7 @@ class ESPNow(ESPNowBase, Iterator):
             - ``ValueError()`` or ``TypeError()`` on invalid keyword args or values.
         """
         ...
+    @mp_available()
     def __init__(self) -> None: ...
     #
     @mp_available()  # force merge

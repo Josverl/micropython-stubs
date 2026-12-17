@@ -27,7 +27,6 @@ from rp2.StateMachine import StateMachine
 from _mpy_shed import AnyReadableBuf, AnyWritableBuf, _IRQ
 from machine import Pin
 from micropython import const
-from rp2 import bootsel_button
 from rp2.asm_pio_rp2040 import *
 from typing import Callable, List, Literal, Union, overload
 from vfs import AbstractBlockDev
@@ -89,8 +88,6 @@ def asm_pio(
     - *fifo_join* configures whether the 4-word TX and RX FIFOs should be
       combined into a single 8-word FIFO for one direction only. The options
       are `PIO.JOIN_NONE`, `PIO.JOIN_RX` and `PIO.JOIN_TX`.
-    - *origin* provides an optional offset for this program into the PIO memory
-      block
     """
     ...
 
