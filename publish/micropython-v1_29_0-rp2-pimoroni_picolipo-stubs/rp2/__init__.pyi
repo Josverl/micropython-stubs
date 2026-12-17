@@ -162,14 +162,6 @@ class DMATimer:
     def __init__(self, timer_id=None, *, freq=None, ratio=None) -> None: ...
 
 class StateMachine:
-    """
-    Get the state machine numbered *id*. The RP2040 has two identical PIO
-    instances, each with 4 state machines: so there are 8 state machines in
-    total, numbered 0 to 7.
-
-    Optionally initialize it with the given program *program*: see
-    `StateMachine.init`.
-    """
     def irq(self, handler: Optional[Callable] = None, trigger: int = 1, hard: bool = False) -> _IRQ:
         """
         Returns the IRQ object for the given StateMachine.
@@ -292,7 +284,6 @@ class StateMachine:
         >>> sm.exec(rp2.asm_pio_encode("out(y, 8)", 0))
         """
         ...
-
     @overload
     def get(self, buf: None = None, shift: int = 0) -> int: ...
     @overload
@@ -570,10 +561,7 @@ class PIO:
         ...
     def __init__(self, id: int) -> None: ...
 
-class Flash(AbstractBlockDev):
-    """
-    Gets the singleton object for accessing the SPI flash memory.
-    """
+class Flash:
     @overload
     def readblocks(self, block_num: int, buf: AnyWritableBuf) -> None:
         """

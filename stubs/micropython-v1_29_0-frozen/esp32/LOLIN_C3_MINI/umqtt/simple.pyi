@@ -1,5 +1,4 @@
 # Micropython v1.29.0 frozen stubs
-from binascii import hexlify as hexlify
 
 from _typeshed import Incomplete
 
