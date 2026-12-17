@@ -6,20 +6,21 @@ Update the micropython-stlib-stubs
 """
 
 import json
-import re
 import shutil
 import subprocess
 import time
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import Callable, List, Optional, Union
 
+import libcst as cst
 import rich_click as click
 from loguru import logger as log
 from mpflash.versions import clean_version, get_stable_mp_version
 from packaging.version import Version
 from stubber.codemod.enrich import enrich_file, enrich_folder
+from stubber.codemod import stdlib as stdlib_codemod
 from stubber.modcat import STDLIB_ONLY_MODULES
 from stubber.publish.database import get_database
 from stubber.utils import do_post_processing
@@ -100,79 +101,6 @@ MICROPYTHON_BUILTINS_TO_KEEP = {
 }
 
 
-TYPE_IGNORES = [
-    # cannot be based on itself
-    ("os", ["path = _path"]),
-    # reportAttributeAccessIssue
-    ("asyncio/taskgroups", [": Context", "from contextvars import Context"]),
-    ("asyncio/base_events", [": Context", "from contextvars import Context"]),
-    ("asyncio/base_futures", [": Context", "from contextvars import Context"]),
-    ("asyncio/events", [": Context", "from contextvars import Context"]),
-    ("asyncio/runners", [": Context", "from contextvars import Context"]),
-    # reportInvalidTypeArguments
-    ("_typeshed", ["Field[Any]"]),
-    # reportArgumentType Literal not assignable to [type]
-    (
-        "builtins",
-        [
-            ": int = -1",
-            ": int = 0",
-            " | None = None",
-            ": bool = True",
-            ": bool = False",
-            ': str | None = "',
-            ': str = "',
-            '| bytearray = b"',
-            ': bytes = b"',
-        ],
-    ),
-    (
-        "collections",
-        [
-            "deque[_T]",  #  Expected no type arguments for class
-            "OrderedDict[",  #  Expected no type arguments for class "OrderedDict"
-            "class deque(stdlib_deque):",
-            "class OrderedDict(stdlib_OrderedDict):",
-            ": _T, /",  ## TypeVar appears only once in generic function signature
-            "[_KT, _VT]",  # TypeVar appears only once in generic function signature
-            ": _T,",  # TypeVar appears only once in generic function signature
-            ": _KT,",  # TypeVar appears only once in generic function signature
-            ": _VT,",  # TypeVar appears only once in generic function signature
-            "-> _T:",  # TypeVar appears only once in generic function signature
-            "-> _KT:",  # TypeVar appears only once in generic function signature
-            "-> _VT:",  # TypeVar appears only once in generic function signature
-            "Iterator[_T]",
-            "Iterator[_KT]",
-        ],
-    ),
-    ("io", ["from io import *"]),
-]
-
-# comment out some lines to hide the existance of CPython apis that do not exists in MicroPython
-COMMENT_OUT_LINES = [
-    ("asyncio", ["from .subprocess import *"]),
-    (
-        "os",
-        [
-            "from . import path as _path",
-            "def _exit(status: int) -> NoReturn: ...",
-        ],
-    ),
-]
-
-# change some lines to hide the existance of CPython apis that do not exists in MicroPython
-# this is for things such as function or classdefs that extend beyond a single line
-CHANGE_LINES = [
-    (
-        "ssl",
-        [
-            ("def create_default_context", "def __mpy_has_no_create_default_context"),
-            ("if sys.version_info < (3, 12):", "if True:"),  # force def wrap_socket to be seen.
-        ],
-    ),
-]
-
-
 @dataclass
 class Boost:
     """
@@ -195,26 +123,32 @@ class Boost:
         self.target = Path("stdlib") / (self.target or self.stub_name)
 
 
-# match "var: type",
-re_var_typ = re.compile(r"^([\w\_]+)\s*:\s*\w+")
-# match var= value
-re_var_val = re.compile(r"^([\w\_]+)\s*=\s*\w+")
+def _module_file(module: Path) -> Path:
+    if module.is_dir():
+        return module / "__init__.pyi"
+    return module if module.suffix else module.with_suffix(".pyi")
+
+
+def _transform_file(module: Path, transform: Callable[[str], str]) -> None:
+    module = _module_file(module)
+    log.debug(f"Transforming {module}")
+    original = module.read_text(encoding="utf-8")
+    try:
+        updated = transform(original)
+        if updated != original:
+            cst.parse_module(updated)
+    except (stdlib_codemod.StdlibTransformError, cst.ParserSyntaxError) as error:
+        raise stdlib_codemod.StdlibTransformError(f"{module}: {error}") from error
+    if updated != original:
+        module.write_text(updated, encoding="utf-8")
 
 
 def find_toplevel_vars(module: Path) -> set:
     """Find the top level variables defined in a module."""
-    keep = set()
-    if module.is_dir():
-        module = module / "__init__.pyi"
+    module = _module_file(module)
     if not module.exists():
-        return keep
-    with open(module, "r", encoding="utf-8") as f:
-        for line in f.readlines():
-            if match := re_var_typ.match(line):
-                keep.add(match.group(1))
-            elif match := re_var_val.match(line):
-                keep.add(match.group(1))
-    return keep
+        return set()
+    return stdlib_codemod.collect_module_variables(module.read_text(encoding="utf-8"))
 
 
 def update_module_vars(module: Path, keep: set):
@@ -222,174 +156,59 @@ def update_module_vars(module: Path, keep: set):
     Update the module top level  variables to only keep the ones
     in the `keep` set or starting with _ .
     """
-    if module.is_dir():
-        module = module / "__init__.pyi"
-    if module.stem == "builtins":
-        keep.update(MICROPYTHON_BUILTINS_TO_KEEP)
-    with open(module, "r", encoding="utf-8") as f:
-        lines = f.readlines()
-    with open(module, "w", encoding="utf-8") as f:
-        for line in lines:
-            if match := re_var_typ.match(line):
-                if match.group(1) in keep or match.group(1).startswith("_"):
-                    f.write(line)
-                else:
-                    f.write(f"# {line}")
-            elif match := re_var_val.match(line):
-                if match.group(1) in keep or match.group(1).startswith("_"):
-                    f.write(line)
-                else:
-                    f.write(f"# {line}")
-            else:
-                f.write(line)
+    module = _module_file(module)
+    preserve = MICROPYTHON_BUILTINS_TO_KEEP if module.stem == "builtins" else set()
+    _transform_file(module, lambda source: stdlib_codemod.prune_module_variables(source, keep, preserve=preserve))
 
 
 def promote_mp_available_from_conditionals(folder: Path):
-    """
-    Promote ``@mp_available``-decorated functions out of platform conditionals.
+    """Make marked MicroPython functions independent of host-platform guards."""
+    candidates = (folder / "os/__init__.pyi", folder / "os/os.pyi", folder / "os.pyi")
+    file_path = next((path for path in candidates if path.exists()), None)
+    if file_path is not None:
+        _transform_file(file_path, stdlib_codemod.promote_platform_functions)
+    else:
+        log.warning("Skipping platform promotion: os stub not found")
 
-    In typeshed some MicroPython functions (e.g. ``os.statvfs``, ``os.sync``) are only
-    defined inside ``if sys.platform != "win32":`` blocks.  On Windows, type-checkers
-    evaluate that condition as ``False`` and hide those functions, so
-    ``from os import statvfs`` reports an unknown import symbol.
 
-    This step comments out the conditional header and de-indents the function body so
-    the function is available unconditionally at module level — matching MicroPython's
-    behaviour where these functions exist on all supported platforms.
-
-    Only blocks whose entire non-blank content consists of ``@mp_available``-decorated
-    functions are promoted; other platform-conditional blocks are left untouched.
-    """
-    for module in ["os"]:
-        candidates = [
-            folder / module / "__init__.pyi",
-            folder / module / f"{module}.pyi",
-            folder / f"{module}.pyi",
-        ]
-        file_path = next((p for p in candidates if p.exists()), None)
-        if file_path is None:
+def _transform_optional_modules(folder: Path, modules: tuple[str, ...], transform: Callable[[str, str], str]) -> None:
+    for module in modules:
+        package_file = folder / module / "__init__.pyi"
+        file_path = package_file if package_file.exists() else (folder / module).with_suffix(".pyi")
+        if not file_path.exists():
+            log.warning(f"Skipping optional {module} transform: {file_path} not found")
             continue
-
-        lines = file_path.read_text(encoding="utf-8").splitlines(keepends=True)
-        new_lines: list[str] = []
-        i = 0
-        n_promoted = 0
-
-        while i < len(lines):
-            line = lines[i]
-            # Detect a top-level (unindented) platform conditional
-            if re.match(r"^if sys\.platform.*:", line):
-                # Collect all lines that belong to this block (indented or blank)
-                j = i + 1
-                block: list[str] = []
-                while j < len(lines):
-                    bl = lines[j]
-                    if bl.rstrip() == "" or bl.startswith("    "):
-                        block.append(bl)
-                        j += 1
-                    else:
-                        break
-
-                block_text = "".join(block)
-                has_mp_available = "@mp_available" in block_text
-                # Only promote blocks where every def is immediately preceded by @mp_available
-                non_blank = [bl for bl in block if bl.rstrip()]
-                has_undecorated_def = any(
-                    bl.lstrip().startswith("def ") and (k == 0 or not non_blank[k - 1].lstrip().startswith("@mp_available"))
-                    for k, bl in enumerate(non_blank)
-                )
-                if has_mp_available and not has_undecorated_def:
-                    # Comment out the conditional header and de-indent the block
-                    new_lines.append(f"# {line}")
-                    for bl in block:
-                        if bl.startswith("    "):
-                            new_lines.append(bl[4:])  # remove one level of indentation
-                        else:
-                            new_lines.append(bl)
-                    n_promoted += 1
-                    i = j
-                else:
-                    new_lines.append(line)
-                    new_lines.extend(block)
-                    i = j
-            else:
-                new_lines.append(line)
-                i += 1
-
-        if n_promoted:
-            file_path.write_text("".join(new_lines), encoding="utf-8")
-            log.info(f"Promoted {n_promoted} @mp_available block(s) from platform conditionals in {module}")
+        _transform_file(file_path, lambda source: transform(source, module))
 
 
 def add_type_ignore(folder: Path):
-    """Add type ignores to some of the lines in the _typeshed stubs."""
-    n = 0
-    for module, patterns in TYPE_IGNORES:
-        file_path = folder / module / "__init__.pyi"
-        if not file_path.exists():
-            file_path = folder / f"{module}.pyi"
-            if not file_path.exists():
-                continue
-        with open(file_path, "r") as f:
-            content = f.readlines()
-        with open(file_path, "w") as f:
-            for line in content:
-                _line = line.rstrip("\n")
-                for ignore in patterns:
-                    if ignore in _line and not _line.endswith("# type: ignore"):
-                        f.write(f"{_line}  # type: ignore\n")
-                        n += 1
-                        break
-                else:
-                    f.write(line)
-    log.info(f"Added {n} type ignores to {folder}")
+    """Attach type ignores to the selected declarations and imports."""
+    _transform_optional_modules(
+        folder,
+        (
+            "os",
+            "asyncio/taskgroups",
+            "asyncio/base_events",
+            "asyncio/base_futures",
+            "asyncio/events",
+            "asyncio/runners",
+            "_typeshed",
+            "builtins",
+            "collections",
+            "io",
+        ),
+        stdlib_codemod.add_type_ignores,
+    )
 
 
 def comment_out_lines(folder: Path):
-    n = 0
-    for mod, lines in COMMENT_OUT_LINES:
-        file_path = folder / mod / "__init__.pyi"
-        if not file_path.exists():
-            file_path = folder / f"{mod}.pyi"
-            if not file_path.exists():
-                continue
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            content = f.readlines()
-        with open(file_path, "w", encoding="utf-8") as f:
-            for line in content:
-                _line = line.rstrip("\n")
-                for ignore in lines:
-                    if ignore in _line and not _line.startswith("#"):
-                        f.write(f"# {line}")
-                        n += 1
-                        break
-                else:
-                    f.write(line)
-    log.info(f"Commented out {n} lines in {folder}")
+    """Suppress selected CPython-only declarations without text matching."""
+    _transform_optional_modules(folder, ("asyncio", "os"), stdlib_codemod.suppress_unsupported)
 
 
 def change_lines(folder: Path):
-    """used to make changes to the names of functions in the stdlib stubs to hide the
-    existance of CPython apis that do not exists in MicroPython.
-    todo: replace functionality by libcst codemod for a more robust implementation
-    """
-    n = 0
-    for mod, lines in CHANGE_LINES:
-        file_path = folder / mod / "__init__.pyi"
-        if not file_path.exists():
-            file_path = folder / f"{mod}.pyi"
-            if not file_path.exists():
-                continue
-        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
-            content = f.readlines()
-        with open(file_path, "w", encoding="utf-8") as f:
-            for line in content:
-                _line = line
-                for old, new in lines:
-                    if old in _line:
-                        line = line.replace(old, new)
-                        n += 1
-                f.write(line)
+    """Hide the unsupported SSL factory and expose the supported wrapper."""
+    _transform_optional_modules(folder, ("ssl",), lambda source, _: stdlib_codemod.patch_ssl(source))
 
 
 def patch_sys_implementation(dist_stdlib_path: Path):
@@ -399,33 +218,7 @@ def patch_sys_implementation(dist_stdlib_path: Path):
         log.warning(f"Could not patch sys.implementation, file not found: {sys_stub}")
         return
 
-    content = sys_stub.read_text(encoding="utf-8")
-    replacement = (
-        "class _implementation:\n"
-        "    name: str\n"
-        "    version: tuple[int, int, int, str]\n"
-        "    _machine: str\n"
-        "    _mpy: int\n"
-        "    _build: str\n"
-        "    _thread: str\n"
-        "    hexversion: int\n"
-        "    cache_tag: str\n"
-        "    # Define __getattr__, as the documentation states:\n"
-        "    # > sys.implementation may contain additional attributes specific to the Python implementation.\n"
-        "    # > These non-standard attributes must start with an underscore, and are not described here.\n"
-        "    def __getattr__(self, name: str) -> Any: ..."
-    )
-    patched, n = re.subn(
-        r"class _implementation:\n(?:    .*\n)+?    def __getattr__\(self, name: str\) -> Any: \.\.\.",
-        replacement,
-        content,
-        count=1,
-        flags=re.MULTILINE,
-    )
-
-    if n:
-        sys_stub.write_text(patched, encoding="utf-8")
-        log.info("Patched stdlib/sys/__init__.pyi for MicroPython sys.implementation")
+    _transform_file(sys_stub, stdlib_codemod.patch_sys_implementation)
 
 
 def patch_micropython_builtins(reference_path: Path, dist_stdlib_path: Path):
@@ -438,32 +231,8 @@ def patch_micropython_builtins(reference_path: Path, dist_stdlib_path: Path):
     if not source_stub.exists():
         raise FileNotFoundError(f"MicroPython builtins source not found: {source_stub}")
 
-    content = builtins_stub.read_text(encoding="utf-8")
-    source = source_stub.read_text(encoding="utf-8")
-    match = re.search(r"# BEGIN: BUILTINS\n(?P<declarations>.*?)# END: BUILTINS", source, flags=re.DOTALL)
-    if match is None:
-        raise RuntimeError(f"MicroPython builtins declaration block not found: {source_stub}")
-
-    declarations = match.group("declarations").rstrip()
-    changed = False
-    if declarations not in content:
-        marker = "class object:"
-        if marker not in content:
-            raise RuntimeError("Could not locate object class in stdlib/builtins.pyi")
-        content = content.replace(marker, f"{declarations}\n\n{marker}", 1)
-        changed = True
-
-    bytes_format = "    def format(self, *args: object, **kwargs: object) -> bytes: ..."
-    if bytes_format not in content:
-        match = re.search(r"^class bytes(?:\([^\n]*\))?:", content, flags=re.MULTILINE)
-        if match is None:
-            raise RuntimeError("Could not locate bytes class in stdlib/builtins.pyi")
-        content = content[: match.end()] + f"\n{bytes_format}" + content[match.end() :]
-        changed = True
-
-    if changed:
-        builtins_stub.write_text(content, encoding="utf-8")
-        log.info("Patched stdlib/builtins.pyi for MicroPython-specific builtins")
+    declarations = source_stub.read_text(encoding="utf-8")
+    _transform_file(builtins_stub, lambda source: stdlib_codemod.patch_builtins(source, declarations))
 
 
 def patch_micropython_io(dist_stdlib_path: Path):
@@ -473,47 +242,7 @@ def patch_micropython_io(dist_stdlib_path: Path):
         log.warning(f"Could not patch MicroPython io, file not found: {io_stub}")
         return
 
-    content = io_stub.read_text(encoding="utf-8")
-    replacements = {
-        "class StringIO:": "class StringIO(IOBase_mp):",
-        "class BytesIO:": "class BytesIO(IOBase_mp):",
-    }
-    changed = False
-    for declaration, replacement in replacements.items():
-        if replacement in content:
-            continue
-        if declaration not in content:
-            raise RuntimeError(f"Could not locate {declaration} in stdlib/io.pyi")
-        content = content.replace(declaration, replacement, 1)
-        changed = True
-
-    methods = {
-        "class StringIO(IOBase_mp):": (
-            "    def getvalue(self) -> str: ...\n"
-            "    def read(self, size: int | None = -1, /) -> str: ...\n"
-            "    def write(self, s: str, /) -> int: ..."
-        ),
-        "class BytesIO(IOBase_mp):": (
-            "    def getvalue(self) -> bytes: ...\n"
-            "    def read(self, size: int | None = -1, /) -> bytes: ...\n"
-            "    def write(self, b: AnyReadableBuf, /) -> int: ..."
-        ),
-    }
-    for declaration, method in methods.items():
-        if method in content:
-            continue
-        content = content.replace(declaration, f"{declaration}\n{method}", 1)
-        changed = True
-
-    for class_name in ("StringIO", "BytesIO"):
-        reexport = f"from _io import (\n    {class_name} as {class_name},\n)\n"
-        if reexport in content:
-            content = content.replace(reexport, "", 1)
-            changed = True
-
-    if changed:
-        io_stub.write_text(content, encoding="utf-8")
-        log.info("Patched stdlib/io.pyi to restore MicroPython stream inheritance")
+    _transform_file(io_stub, stdlib_codemod.patch_io)
 
 
 def patch_asyncio_support(reference_path: Path, dist_stdlib_path: Path):
@@ -533,13 +262,7 @@ def patch_asyncio_support(reference_path: Path, dist_stdlib_path: Path):
         log.warning(f"Could not patch asyncio __init__, file not found: {asyncio_init}")
         return
 
-    init_content = asyncio_init.read_text(encoding="utf-8")
-    marker = "from .tasks import *"
-    task_alias = "from .tasks import Task as Task"
-    if marker in init_content and task_alias not in init_content:
-        init_content = init_content.replace(marker, f"{marker}\n{task_alias}", 1)
-        asyncio_init.write_text(init_content, encoding="utf-8")
-        log.info("Patched stdlib/asyncio/__init__.pyi to re-export Task")
+    _transform_file(asyncio_init, stdlib_codemod.patch_asyncio)
 
 
 def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path):
@@ -569,15 +292,7 @@ def update_typing_pyi(
     )
     next(tsk)
 
-    content = typing_stub.read_text(encoding="utf-8")
-    readinto = "    def readinto(self: IO[bytes], buffer: WriteableBuffer, max_len: int = ..., /) -> int | None: ..."
-    if readinto not in content:
-        marker = "    @abstractmethod\n    def readable(self) -> bool: ..."
-        replacement = f"    @abstractmethod\n{readinto}\n{marker}"
-        if marker not in content:
-            raise RuntimeError("Could not add MicroPython IO.readinto overload to typing.pyi")
-        typing_stub.write_text(content.replace(marker, replacement, 1), encoding="utf-8")
-        log.info("Patched stdlib/typing.pyi for MicroPython IO.readinto")
+    _transform_file(typing_stub, stdlib_codemod.patch_typing)
 
 
 def find_boardstub_path(stubs_path: Path, flat_version: str) -> Optional[Path]:
@@ -764,31 +479,8 @@ def merge_docstubs_into_stdlib(
 
 
 def update_public_interface(boost: Boost, module_path: Path):
-    """
-    Update the public interface (__all__) of a module.
-    Uses very basic parsing - just replace the __all__ line with the new one.
-
-    Args:
-        boost (Boost): The Boost object containing the module information.
-        module_path (Path): The path to the module file.
-    """
-    # TODO: fragile, replace by libcst codemod
-    if module_path.is_dir():
-        module_path = module_path / "__init__.pyi"
-    try:
-        with open(module_path, "r") as f:
-            lines = f.readlines()
-        found_all = False
-        for i, line in enumerate(lines):
-            if line.startswith("__all__ = "):
-                lines[i] = f"__all__ = {repr(boost.all)}\n"
-                found_all = True
-        if not found_all:
-            lines.append(f"__all__ = {repr(boost.all)}\n")
-        with open(module_path, "w") as f:
-            f.writelines(lines)
-    except Exception as e:
-        log.error(f"Failed to update __all__ in {module_path}: {e}")
+    """Set the module's public exports without rewriting unrelated lists."""
+    _transform_file(module_path, lambda source: stdlib_codemod.set_module_all(source, boost.all))
 
 
 def update_mpy_shed(reference_path: Path, dist_stdlib_path: Path):
