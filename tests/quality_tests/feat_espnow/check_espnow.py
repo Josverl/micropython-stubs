@@ -63,3 +63,6 @@ e.add_peer(bcast)
 e.send(bcast, "Hello World!")
 e.send("Hello World!")
 e.send(b"Hello World!")
+e.recv(timeout_ms=0)
+e.irecv(timeout_ms=0)
+e.send(msg=b"Hello World!")  # type: ignore  # stubs-ignore: version < 1.29.0
