@@ -5,12 +5,29 @@ MicroPython module: https://docs.micropython.org/en/v1.29.0/library/aioespnow.ht
 """
 
 # source version: v1.29.0
-# origin module:: repos/micropython/docs/library/espnow.rst
+# origin module:: /home/jos/mypython/micropython-stubs/repos/micropython/docs/library/espnow.rst
 # source version: v1.29.0
-# origin module:: repos/micropython/docs/library/espnow.rst
+# origin module:: /home/jos/mypython/micropython-stubs/repos/micropython/docs/library/espnow.rst
 from __future__ import annotations
 from _typeshed import TypeAlias, Incomplete
-from typing import Callable, Literal, overload, Any, Dict, Iterator, List, Optional, Tuple, Union
+from typing import (
+    Final,
+    Literal,
+    overload,
+    IO,
+    Any,
+    Callable,
+    Coroutine,
+    Dict,
+    Generator,
+    Iterator,
+    List,
+    NoReturn,
+    Optional,
+    Tuple,
+    Union,
+    NamedTuple,
+)
 from typing_extensions import Buffer, TypeVar, TypeAlias, Awaitable
 from _espnow import ESPNowBase  # type: ignore
 from _mpy_shed import mp_available
@@ -125,6 +142,7 @@ class ESPNow(ESPNowBase, Iterator):
     **Note**: RSSI and timestamp values in the device table are updated only
     when the message is read by the application.
     """
+    @mp_available()
     def __init__(self) -> None: ...
     def active(self, flag: Any | None = None) -> bool:
         """
@@ -212,12 +230,14 @@ class ESPNow(ESPNowBase, Iterator):
 
     # Port note: on ESP8266 this form requires `mac` and supports only
     # positional peer settings in `add_peer`; `sync` is still available.
+    # Native send accepts positional arguments only.
     @overload
     def send(
         self,
-        mac: _MACAddress,
+        mac: _MACAddress | None,
         msg: str | bytes,
         sync: bool = True,
+        /,
     ) -> bool:
         """
         Send the data contained in ``msg`` to the peer with given network ``mac``
@@ -269,6 +289,7 @@ class ESPNow(ESPNowBase, Iterator):
     def send(
         self,
         msg: str | bytes,
+        /,
     ) -> bool:
         """
         Send the data contained in ``msg`` to the peer with given network ``mac``
