@@ -142,6 +142,7 @@ extend-ignore = [
 project-includes = ["**/*.py"]
 project-excludes = ["**/typings/**", "**/__pycache__/**"]
 search-path = ["typings"]
+typeshed-path = "typings"
 python-version = "3.10"
 python-platform = "linux"
 skip-interpreter-query = true
