@@ -90,17 +90,16 @@ from tls import *
 from typing_extensions import Awaitable, Never, Self, TypeAlias, TypeVar
 
 if sys.version_info >= (3, 13):
-    from _ssl import HAS_PSK as HAS_PSK
+    pass
 
 if True:
-    from _ssl import RAND_pseudo_bytes as RAND_pseudo_bytes
+    pass
 
 if sys.version_info < (3, 10):
-    from _ssl import RAND_egd as RAND_egd
+    pass
 
 if sys.platform == "win32":
-    from _ssl import enum_certificates as enum_certificates
-    from _ssl import enum_crls as enum_crls
+    pass
 
 _PCTRTT: TypeAlias = tuple[tuple[str, str], ...]
 _PCTRTTT: TypeAlias = tuple[_PCTRTT, ...]
@@ -421,7 +420,7 @@ class Purpose(_ASN1Object, enum.Enum):
     SERVER_AUTH = (129, "serverAuth", "TLS Web Server Authentication", "1.3.6.1.5.5.7.3.2")  # pyright: ignore[reportCallIssue]
     CLIENT_AUTH = (130, "clientAuth", "TLS Web Client Authentication", "1.3.6.1.5.5.7.3.1")  # pyright: ignore[reportCallIssue]
 
-class SSLSocket:
+class SSLSocket(socket.socket):
     context: SSLContext
     server_side: bool
     server_hostname: str | None
@@ -510,7 +509,7 @@ class TLSVersion(enum.IntEnum):
     TLSv1_2 = 771
     TLSv1_3 = 772
 
-class SSLContext:
+class SSLContext(_SSLContext):
     """
     Create a new SSLContext instance.  The *protocol* argument must be one of the ``PROTOCOL_*``
     constants.
@@ -518,7 +517,9 @@ class SSLContext:
 
     options: Options
     verify_flags: VerifyFlags
+    # mp_available
     verify_mode: VerifyMode
+    """Certificate verification mode: `CERT_NONE`, `CERT_OPTIONAL` or `CERT_REQUIRED`."""
     @property
     def protocol(self) -> _SSLMethod: ...  # type: ignore[override]
     hostname_checks_common_name: bool

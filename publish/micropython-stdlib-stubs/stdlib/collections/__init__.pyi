@@ -438,7 +438,7 @@ class OrderedDict(Dict[_KT, _VT], Generic[_KT, _VT]):  # type: ignore
         w 5
         b 3
     """
-    def popitem(self) -> tuple[_KT, _VT]:  # type: ignore
+    def popitem(self, last: bool = True) -> tuple[_KT, _VT]:  # type: ignore
         """
         Remove and return a (key, value) pair from the dictionary.
         Pairs are returned in LIFO order.

@@ -47,13 +47,6 @@ DEEPSLEEP_RESET: Final[int] = 4
 DEEPSLEEP: Final[int] = 4
 """IRQ wake values."""
 EXT1_WAKE: Final[int] = 3
-IDLE: Incomplete
-"""IRQ wake values."""
-WLAN_WAKE: Incomplete
-"""Wake-up reasons."""
-RTC_WAKE: Incomplete
-"""Wake-up reasons."""
-_IRQ_STATE: TypeAlias = int
 ATTN_0DB: int = ...
 __CANFilter: TypeAlias = tuple[int, int, int] | list[int]
 __CANRecvResult: TypeAlias = tuple[int, memoryview, int, int]
@@ -61,6 +54,13 @@ __CANCounters: TypeAlias = list[int | None]
 __CANTimings: TypeAlias = list[int | list[int] | None]
 ID_T: TypeAlias = int | str
 _PinLike: TypeAlias = Pin | int | str
+IDLE: Incomplete
+"""IRQ wake values."""
+WLAN_WAKE: Incomplete
+"""Wake-up reasons."""
+RTC_WAKE: Incomplete
+"""Wake-up reasons."""
+_IRQ_STATE: TypeAlias = int
 
 def disable_irq() -> _IRQ_STATE:
     """
@@ -3260,7 +3260,7 @@ class SPI:
         """
         ...
     @overload
-    def __init__(self, id: int, /):
+    def __init__(self, id: int | str, /):
         """
         Construct an SPI object on the given bus, *id*. Values of *id* depend
         on a particular port and its hardware. Values 0, 1, etc. are commonly used
@@ -3275,7 +3275,7 @@ class SPI:
     @overload
     def __init__(
         self,
-        id: int,
+        id: int | str,
         /,
         baudrate: int = 1_000_000,
         *,
@@ -3301,7 +3301,7 @@ class SPI:
     @overload
     def __init__(
         self,
-        id: int,
+        id: int | str,
         /,
         baudrate: int = 1_000_000,
         *,

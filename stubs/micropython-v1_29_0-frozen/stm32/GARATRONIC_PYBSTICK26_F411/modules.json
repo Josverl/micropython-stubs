@@ -13,7 +13,7 @@
         "board": "GARATRONIC_PYBSTICK26_F411"
     },
     "stubber": {
-        "version": "1.29.0",
+        "version": "1.29.3",
         "stubtype": "frozen"
     },
     "modules": [

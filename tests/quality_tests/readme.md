@@ -34,9 +34,18 @@ just update_stubs v1.26.1
 
 There is a custom pytest configuration in `conftest.py` that will automatically download and copy the relevant stubs to the `typings` folder in the various `check_xxxx` and  `feat_yyyy` folders.
 
-The tests themselves live in `test_snippets.py` (pyright, mypy, ruff, and pyrefly/ty as `xfail` since they are experimental), with `test_mypy.py`, `test_ruff.py` and `test_pyrefly.py` covering their dedicated feature folders. All snippet tests are marked with the `snippets` marker.
+The tests themselves live in `test_snippets.py`, with `test_mypy.py`, `test_ruff.py` and `test_pyrefly.py` covering their dedicated feature folders. All snippet tests are marked with the `snippets` marker.
+
+Pyrefly uses `typeshed-path = "typings"` to select the MicroPython stdlib rather
+than its bundled CPython declarations. Its shared-matrix, dedicated snippet,
+and live-checker integration tests are temporarily skipped while custom-typeshed resolution/bootstrap
+compatibility is investigated.
 
 ### Using `just`
+
+Run `just clear-cache` to remove only installed stub caches without running tests.
+Other pytest cache data and uv's package cache are preserved. Stop running quality
+tests before clearing their stub caches.
 
 The most common test runs are available as [`just`](https://just.systems) recipes (see the `justfile` in the repo root). Each recipe accepts extra pytest arguments (e.g. `--cache-clear`, `-x`, `-k ...`):
 
