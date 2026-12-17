@@ -13,7 +13,7 @@
         "board": "EK_RA4M1"
     },
     "stubber": {
-        "version": "1.29.0",
+        "version": "1.29.3",
         "stubtype": "frozen"
     },
     "modules": [

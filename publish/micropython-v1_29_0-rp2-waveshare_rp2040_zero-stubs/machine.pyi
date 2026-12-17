@@ -30,6 +30,13 @@ WDT_RESET: Final[int] = 3
 """Reset causes."""
 PWRON_RESET: Final[int] = 1
 """Reset causes."""
+ATTN_0DB: int = ...
+__CANFilter: TypeAlias = tuple[int, int, int] | list[int]
+__CANRecvResult: TypeAlias = tuple[int, memoryview, int, int]
+__CANCounters: TypeAlias = list[int | None]
+__CANTimings: TypeAlias = list[int | list[int] | None]
+ID_T: TypeAlias = int | str
+_PinLike: TypeAlias = Pin | int | str
 IDLE: Incomplete
 """IRQ wake values."""
 SLEEP: Incomplete
@@ -49,13 +56,6 @@ PIN_WAKE: Incomplete
 RTC_WAKE: Incomplete
 """Wake-up reasons."""
 _IRQ_STATE: TypeAlias = int
-ATTN_0DB: int = ...
-__CANFilter: TypeAlias = tuple[int, int, int] | list[int]
-__CANRecvResult: TypeAlias = tuple[int, memoryview, int, int]
-__CANCounters: TypeAlias = list[int | None]
-__CANTimings: TypeAlias = list[int | list[int] | None]
-ID_T: TypeAlias = int | str
-_PinLike: TypeAlias = Pin | int | str
 
 def disable_irq() -> _IRQ_STATE:
     """
@@ -1923,7 +1923,6 @@ class USBDevice:
 
     ``Note:`` This object is a singleton, each call to this constructor
               returns the same object reference.
-
     """
 
     # mp_available

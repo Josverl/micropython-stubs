@@ -78,7 +78,6 @@ objects in pure Python.
 
 from __future__ import annotations
 
-from array import array
 from typing import overload
 
 from _mpy_shed import AnyReadableBuf, AnyWritableBuf, FileIO, IOBase_mp, PathLike, TextIOWrapper

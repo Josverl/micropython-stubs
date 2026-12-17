@@ -1,9 +1,11 @@
 # ruff: noqa: PYI036 # This is the module declaring BaseException
+from __future__ import annotations
+
 import _ast
 import sys
 import types
 from _collections_abc import dict_items, dict_keys, dict_values
-from collections.abc import Awaitable, Callable, Iterable, Iterator, MutableSet, Reversible, Sized
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Reversible
 from collections.abc import Set as AbstractSet
 from io import BufferedRandom, BufferedReader, BufferedWriter, FileIO, TextIOWrapper
 from types import CellType, CodeType, TracebackType
@@ -14,8 +16,10 @@ from typing import (  # noqa: Y022
     IO,
     Any,
     BinaryIO,
+    Callable,
     ClassVar,
     Generic,
+    List,
     Mapping,
     MutableMapping,
     MutableSequence,
@@ -39,6 +43,7 @@ from _typeshed import (
     ConvertibleToFloat,
     ConvertibleToInt,
     FileDescriptorOrPath,
+    Incomplete,
     MaybeNone,
     OpenBinaryMode,
     OpenBinaryModeReading,
@@ -64,6 +69,7 @@ from _typeshed import (
 
 # we can't import `Literal` from typing or mypy crashes: see #11247
 from typing_extensions import (  # noqa: Y023
+    Awaitable,
     Concatenate,
     Literal,
     LiteralString,
@@ -72,6 +78,7 @@ from typing_extensions import (  # noqa: Y023
     TypeAlias,
     TypeGuard,
     TypeIs,
+    TypeVar,
     TypeVarTuple,
     deprecated,
 )
@@ -316,25 +323,33 @@ class int:
         def bit_count(self) -> int: ...
 
     if sys.version_info >= (3, 11):
-        def to_bytes(self, length: SupportsIndex = 1, byteorder: Literal["little", "big"] = "big", *, signed: bool = False) -> bytes: ...  # type: ignore
+        def to_bytes(self, size, byteorder, /, *, signed=False) -> bytes:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
         @classmethod
-        def from_bytes(
-            cls,
-            bytes: Iterable[SupportsIndex] | SupportsBytes | ReadableBuffer,
-            byteorder: Literal["little", "big"] = "big",
-            *,
-            signed: bool = False,  # type: ignore
-        ) -> Self: ...
+        def from_bytes(cls, bytes, byteorder) -> Self:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
     else:
-        def to_bytes(self, length: SupportsIndex, byteorder: Literal["little", "big"], *, signed: bool = False) -> bytes: ...  # type: ignore
+        def to_bytes(self, size, byteorder, /, *, signed=False) -> bytes:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
         @classmethod
-        def from_bytes(
-            cls,
-            bytes: Iterable[SupportsIndex] | SupportsBytes | ReadableBuffer,
-            byteorder: Literal["little", "big"],
-            *,
-            signed: bool = False,  # type: ignore
-        ) -> Self: ...
+        def from_bytes(cls, bytes, byteorder) -> Self:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
 
     if sys.version_info >= (3, 12):
         def is_integer(self) -> Literal[True]: ...
@@ -503,7 +518,7 @@ class _FormatMapMapping(Protocol):
 class _TranslateTable(Protocol):
     def __getitem__(self, key: int, /) -> str | int | None: ...
 
-class str(Sequence[str]):
+class str:
     @overload
     def __new__(cls, object: object = ...) -> Self: ...
     @overload
@@ -521,7 +536,23 @@ class str(Sequence[str]):
     @overload
     def center(self, width: SupportsIndex, fillchar: str = " ", /) -> str: ...  # type: ignore[misc]  # type: ignore
     def count(self, sub: str, start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> int: ...
-    def encode(self, encoding: str = "utf-8", errors: str = "strict") -> bytes: ...  # type: ignore
+    def encode(self, encoding="utf-8") -> bytes:
+        """
+        Encode the string to bytes using the specified *encoding*.
+
+        MicroPython supports the following encodings:
+
+        - ``'utf-8'`` or ``'utf8'`` - UTF-8 encoding (default)
+        - ``'ascii'`` - ASCII encoding (subset of UTF-8)
+
+        Example::
+
+            >>> '© 2024'.encode('utf-8')  # Copyright symbol
+            b'\xc2\xa9 2024'
+
+        Raises ``LookupError`` if the encoding is not supported.
+        """
+        ...
     def endswith(self, suffix: str | tuple[str, ...], start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> bool: ...
     @overload
     def expandtabs(self: LiteralString, tabsize: SupportsIndex = 8) -> LiteralString: ...
@@ -679,8 +710,11 @@ class str(Sequence[str]):
     def __rmul__(self, value: SupportsIndex, /) -> str: ...  # type: ignore[misc]
     def __getnewargs__(self) -> tuple[str]: ...
 
-class bytes(Sequence[int]):
+class bytes:
     def format(self, *args: object, **kwargs: object) -> bytes: ...
+    """
+    |see_cpython| `python:bytes`.
+    """
     @overload
     def __new__(cls, o: Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer, /) -> Self: ...
     @overload
@@ -690,7 +724,36 @@ class bytes(Sequence[int]):
     def capitalize(self) -> bytes: ...
     def center(self, width: SupportsIndex, fillchar: bytes = b" ", /) -> bytes: ...  # type: ignore
     def count(self, sub: ReadableBuffer | SupportsIndex, start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> int: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...  # type: ignore
+    def decode(self, encoding="utf-8", errors="strict") -> str:
+        """
+        Decode the bytes object to a string using the specified *encoding*.
+
+        MicroPython supports the following encodings:
+
+        - ``'utf-8'`` or ``'utf8'`` - UTF-8 encoding (default)
+        - ``'ascii'`` - ASCII encoding (subset of UTF-8)
+
+        The *errors* parameter controls how decoding errors are handled:
+
+        - ``'strict'`` - Raise a ``UnicodeError`` on invalid UTF-8 (default)
+        - ``'ignore'`` - Skip invalid bytes (requires ``MICROPY_PY_BUILTINS_BYTES_DECODE_ERRORS``)
+        - ``'replace'`` - Replace invalid bytes with U+FFFD '�' (requires ``MICROPY_PY_BUILTINS_BYTES_DECODE_ERRORS``)
+
+        .. note::
+            Error handler support depends on build configuration. On constrained
+            systems, only ``'strict'`` mode may be available.
+
+        Example::
+
+            >>> b'\xc2\xa9 2024'.decode('utf-8')  # © symbol
+            '© 2024'
+            >>> b'hello\xffworld'.decode('utf-8', 'ignore')  # Skip invalid bytes
+            'helloworld'
+
+        Raises ``LookupError`` if the encoding is not supported, or
+        ``UnicodeError`` if the data contains invalid UTF-8 and ``errors='strict'``.
+        """
+        ...
     def endswith(
         self,
         suffix: ReadableBuffer | tuple[ReadableBuffer, ...],
@@ -770,7 +833,10 @@ class bytes(Sequence[int]):
 
     def __buffer__(self, flags: int, /) -> memoryview: ...
 
-class bytearray(MutableSequence[int]):
+class bytearray:
+    """
+    |see_cpython| `python:bytearray`.
+    """
     @overload
     def __init__(self) -> None: ...
     @overload
@@ -877,7 +943,10 @@ _IntegerFormats: TypeAlias = Literal[
 ]
 
 @final
-class memoryview(Sequence[_I]):
+class memoryview:
+    """
+    |see_cpython| `python:memoryview`.
+    """
     @property
     def format(self) -> str: ...
     @property
@@ -944,7 +1013,7 @@ class memoryview(Sequence[_I]):
     count: ClassVar[None]  # type: ignore[assignment]
 
 @final
-class bool(int):
+class bool:
     def __new__(cls, o: object = ..., /) -> Self: ...
     # The following overloads could be represented more elegantly with a TypeVar("_B", bool, int),
     # however mypy has a bug regarding TypeVar constraints (https://github.com/python/mypy/issues/11880).
@@ -977,7 +1046,10 @@ class bool(int):
     def __invert__(self) -> int: ...
 
 @final
-class slice(Generic[_StartT, _StopT, _StepT]):
+class slice:
+    """
+    The *slice* builtin is the type that slice objects have.
+    """
     @property
     def start(self) -> _StartT: ...
     @property
@@ -1008,7 +1080,7 @@ class slice(Generic[_StartT, _StopT, _StepT]):
 
     def indices(self, len: SupportsIndex, /) -> tuple[int, int, int]: ...
 
-class tuple(Sequence[_T_co]):
+class tuple:
     def __new__(cls, iterable: Iterable[_T_co] = ..., /) -> Self: ...
     def __len__(self) -> int: ...
     def __contains__(self, key: object, /) -> bool: ...
@@ -1062,7 +1134,7 @@ class function:
     # mypy uses `builtins.function.__get__` to represent methods, properties, and getset_descriptors so we type the return as Any.
     def __get__(self, instance: object, owner: type | None = None, /) -> Any: ...  # type: ignore
 
-class list(MutableSequence[_T]):
+class list:
     @overload
     def __init__(self) -> None: ...
     @overload
@@ -1117,7 +1189,7 @@ class list(MutableSequence[_T]):
     if sys.version_info >= (3, 9):
         def __class_getitem__(cls, item: Any, /) -> GenericAlias: ...
 
-class dict(MutableMapping[_KT, _VT]):
+class dict:
     # __init__ should be kept roughly in line with `collections.UserDict.__init__`, which has similar semantics
     # Also multiprocessing.managers.SyncManager.dict()
     @overload
@@ -1200,7 +1272,7 @@ class dict(MutableMapping[_KT, _VT]):
         @overload
         def __ior__(self, value: Iterable[tuple[_KT, _VT]], /) -> Self: ...
 
-class set(MutableSet[_T]):
+class set:
     @overload
     def __init__(self) -> None: ...
     @overload
@@ -1240,7 +1312,7 @@ class set(MutableSet[_T]):
     if sys.version_info >= (3, 9):
         def __class_getitem__(cls, item: Any, /) -> GenericAlias: ...
 
-class frozenset(AbstractSet[_T_co]):
+class frozenset:
     @overload
     def __new__(cls) -> Self: ...
     @overload
@@ -1331,14 +1403,14 @@ class _NotImplementedType(Any):
 
 NotImplemented: _NotImplementedType
 
-def abs(x: SupportsAbs[_T], /) -> _T: ...
-def all(iterable: Iterable[object], /) -> bool: ...
-def any(iterable: Iterable[object], /) -> bool: ...
+def abs() -> _T: ...
+def all() -> bool: ...
+def any() -> bool: ...
 def ascii(obj: object, /) -> str: ...
-def bin(number: int | SupportsIndex, /) -> str: ...
+def bin() -> str: ...
 def breakpoint(*args: Any, **kws: Any) -> None: ...
-def callable(obj: object, /) -> TypeIs[Callable[..., object]]: ...
-def chr(i: int, /) -> str: ...
+def callable() -> TypeIs[Callable[..., object]]: ...
+def chr() -> str: ...
 
 # We define this here instead of using os.PathLike to avoid import cycle issues.
 # See https://github.com/python/typeshed/pull/991#issuecomment-288160993
@@ -1407,8 +1479,14 @@ def compile(
 ) -> Any: ...
 def copyright() -> None: ...
 def credits() -> None: ...
-def delattr(obj: object, name: str, /) -> None: ...
-def dir(o: object = ..., /) -> list[str]: ...
+def delattr(obj, name) -> None:
+    """
+    The argument *name* should be a string, and this function deletes the named
+    attribute from the object given by *obj*.
+    """
+    ...
+
+def dir() -> list[str]: ...
 @overload
 def divmod(x: SupportsDivMod[_T_contra, _T_co], y: _T_contra, /) -> _T_co: ...
 @overload
@@ -1417,49 +1495,20 @@ def divmod(x: _T_contra, y: SupportsRDivMod[_T_contra, _T_co], /) -> _T_co: ...
 # The `globals` argument to `eval` has to be `dict[str, Any]` rather than `dict[str, object]` due to invariance.
 # (The `globals` argument has to be a "real dict", rather than any old mapping, unlike the `locals` argument.)
 if sys.version_info >= (3, 13):
-    def eval(
-        source: str | ReadableBuffer | CodeType,
-        /,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-    ) -> Any: ...
+    def eval() -> Incomplete: ...
 
 else:
-    def eval(
-        source: str | ReadableBuffer | CodeType,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        /,
-    ) -> Any: ...
+    def eval() -> Incomplete: ...
 
 # Comment above regarding `eval` applies to `exec` as well
 if sys.version_info >= (3, 13):
-    def exec(
-        source: str | ReadableBuffer | CodeType,
-        /,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        *,
-        closure: tuple[CellType, ...] | None = None,  # type: ignore
-    ) -> None: ...
+    def exec() -> None: ...
 
 elif sys.version_info >= (3, 11):
-    def exec(
-        source: str | ReadableBuffer | CodeType,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        /,
-        *,
-        closure: tuple[CellType, ...] | None = None,  # type: ignore
-    ) -> None: ...
+    def exec() -> None: ...
 
 else:
-    def exec(
-        source: str | ReadableBuffer | CodeType,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        /,
-    ) -> None: ...
+    def exec() -> None: ...
 
 def exit(code: sys._ExitCode = None) -> NoReturn: ...
 
@@ -1493,12 +1542,12 @@ def getattr(o: object, name: str, default: dict[Any, Any], /) -> Any | dict[Any,
 @overload
 def getattr(o: object, name: str, default: _T, /) -> Any | _T: ...
 def globals() -> dict[str, Any]: ...
-def hasattr(obj: object, name: str, /) -> bool: ...
-def hash(obj: object, /) -> int: ...
+def hasattr() -> bool: ...
+def hash() -> int: ...
 def help(request: object = ...) -> None: ...
-def hex(number: int | SupportsIndex, /) -> str: ...
-def id(obj: object, /) -> int: ...
-def input(prompt: object = "", /) -> str: ...
+def hex() -> str: ...
+def id() -> int: ...
+def input() -> str: ...
 
 class _GetItemIterable(Protocol[_T_co]):
     def __getitem__(self, i: int, /) -> _T_co: ...
@@ -1518,9 +1567,9 @@ if sys.version_info >= (3, 10):
 else:
     _ClassInfo: TypeAlias = type | tuple[_ClassInfo, ...]
 
-def isinstance(obj: object, class_or_tuple: _ClassInfo, /) -> bool: ...
-def issubclass(cls: type, class_or_tuple: _ClassInfo, /) -> bool: ...
-def len(obj: Sized, /) -> int: ...
+def isinstance() -> bool: ...
+def issubclass() -> bool: ...
+def len() -> int: ...
 def license() -> None: ...
 def locals() -> dict[str, Any]: ...
 
@@ -1600,7 +1649,7 @@ def min(iterable: Iterable[_T1], /, *, key: Callable[[_T1], SupportsRichComparis
 def next(i: SupportsNext[_T], /) -> _T: ...
 @overload
 def next(i: SupportsNext[_T], default: _VT, /) -> _T | _VT: ...
-def oct(number: int | SupportsIndex, /) -> str: ...
+def oct() -> str: ...
 
 _Opener: TypeAlias = Callable[[str, int], int]
 
@@ -1690,7 +1739,7 @@ def open(
     closefd: bool = True,  # type: ignore
     opener: _Opener | None = None,  # type: ignore
 ) -> IO[Any]: ...
-def ord(c: str | bytes | bytearray, /) -> int: ...
+def ord() -> int: ...
 
 class _SupportsWriteAndFlush(SupportsWrite[_T_contra], SupportsFlush, Protocol[_T_contra]): ...
 
@@ -1777,7 +1826,7 @@ class reversed(Generic[_T]):
     def __next__(self) -> _T: ...
     def __length_hint__(self) -> int: ...
 
-def repr(obj: object, /) -> str: ...
+def repr() -> str: ...
 
 # See https://github.com/python/typeshed/pull/9141
 # and https://github.com/python/typeshed/pull/9151
@@ -1796,7 +1845,7 @@ def round(number: _SupportsRound2[_T], ndigits: SupportsIndex) -> _T: ...
 
 # See https://github.com/python/typeshed/pull/6292#discussion_r748875189
 # for why arg 3 of `setattr` should be annotated with `Any` and not `object`
-def setattr(obj: object, name: str, value: Any, /) -> None: ...
+def setattr() -> None: ...
 @overload
 def sorted(iterable: Iterable[SupportsRichComparisonT], /, *, key: None = None, reverse: bool = False) -> list[SupportsRichComparisonT]: ...  # type: ignore
 @overload
@@ -1946,9 +1995,9 @@ class BaseException:
         def add_note(self, note: str, /) -> None: ...
 
 class GeneratorExit(BaseException): ...
-class KeyboardInterrupt(BaseException): ...
+class KeyboardInterrupt(Exception): ...
 
-class SystemExit(BaseException):
+class SystemExit(Exception):
     code: sys._ExitCode
 
 class Exception(BaseException): ...
@@ -1965,7 +2014,7 @@ class OSError(Exception):
     if sys.platform == "win32":
         winerror: int
 
-EnvironmentError = OSError
+# EnvironmentError = OSError
 IOError = OSError
 if sys.platform == "win32":
     WindowsError = OSError
@@ -2019,10 +2068,10 @@ class TypeError(Exception): ...
 class ValueError(Exception): ...
 class FloatingPointError(ArithmeticError): ...
 class OverflowError(ArithmeticError): ...
-class ZeroDivisionError(ArithmeticError): ...
+class ZeroDivisionError(Exception): ...
 class ModuleNotFoundError(ImportError): ...
-class IndexError(LookupError): ...
-class KeyError(LookupError): ...
+class IndexError(Exception): ...
+class KeyError(Exception): ...
 class UnboundLocalError(NameError): ...
 
 class BlockingIOError(OSError):
@@ -2042,7 +2091,7 @@ class NotADirectoryError(OSError): ...
 class PermissionError(OSError): ...
 class ProcessLookupError(OSError): ...
 class TimeoutError(OSError): ...
-class NotImplementedError(RuntimeError): ...
+class NotImplementedError(Exception): ...
 class RecursionError(RuntimeError): ...
 class IndentationError(SyntaxError): ...
 class TabError(IndentationError): ...
