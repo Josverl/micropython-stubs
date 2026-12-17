@@ -95,20 +95,20 @@ class LazyESPNow(espnow.ESPNow):
                 wlan.disconnect()  # ESP8266 may auto-connect to last AP.
 
     @_catch_esperror
-    def irecv(self, t=None):
+    def irecv(self, timeout_ms=None):
         self._check_init()
-        return super().irecv(t)
+        return super().irecv(timeout_ms)
 
     @_catch_esperror
-    def recv(self, t=None):
+    def recv(self, timeout_ms=None):
         self._check_init()
-        return super().recv(t)
+        return super().recv(timeout_ms)
 
     @_catch_esperror
     def send(self, mac, msg=None, sync=True):
         if msg is None:
             msg, mac = mac, None  # If msg is None: swap mac and msg
-        return self.send(mac, msg, sync)
+        return super().send(mac, msg, sync)
 
     @_catch_esperror
     def __next__(self):
