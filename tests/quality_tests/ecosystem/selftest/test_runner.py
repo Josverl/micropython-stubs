@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import re
 
+from typecheck import PYREFLY_SKIP
 from .. import runner as runner_module
 from ..model import (
     CatalogProvenance,
@@ -370,6 +371,7 @@ def test_runner_executes_existing_pyright_with_local_stubs(tmp_path: Path):
     assert report.retained_workspace is None
 
 
+@PYREFLY_SKIP
 def test_runner_executes_pyrefly_inside_ignored_workspace(tmp_path: Path):
     project_root = Path(__file__).parents[4]
     ignored_root = tmp_path / "ignored"

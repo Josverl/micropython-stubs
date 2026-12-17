@@ -27,16 +27,21 @@ else:
 
 log = logging.getLogger()
 
+PYREFLY_SKIP = pytest.mark.skip(
+    reason="Pyrefly custom-typeshed resolution/bootstrap compatibility is unresolved; see micropython-stubs-03j"
+)
+
 # Single source of truth for the linters exercised by the typecheck test suites
 # (test_snippets.py::test_typecheck and test_stdlib_only.py::test_typecheck_stdlib_only).
 # Stable, well supported linters are listed as plain strings; experimental / partially
-# supported linters are wrapped in pytest.param(..., marks=xfail) so failures do not break CI.
+# supported linters are wrapped in pytest.param with skip or xfail marks.
 LINTER_PARAMS = [
     "pyright",
     "mypy",
     "ruff",
     pytest.param(
         "pyrefly",
+        marks=PYREFLY_SKIP,
     ),
     pytest.param(
         "zuban",

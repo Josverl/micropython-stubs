@@ -2,11 +2,11 @@ import logging
 from pathlib import Path
 
 import pytest
-from typecheck import run_typechecker
+from typecheck import PYREFLY_SKIP, run_typechecker
 from conftest import get_test_versions
 
 # only snippets tests
-pytestmark = [pytest.mark.snippets]
+pytestmark = [pytest.mark.snippets, PYREFLY_SKIP]
 
 log = logging.getLogger()
 
