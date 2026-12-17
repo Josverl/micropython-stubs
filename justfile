@@ -110,9 +110,17 @@ update-stubs v="stable":
 install-linters:
     uv pip install pyright mypy ruff pyrefly ty
 
-# clear the pytest cache
+# clear installed stub caches without running tests or clearing other pytest data
+[script]
 clear-cache:
-    pytest -m snippets --cache-clear
+    import shutil
+    from pathlib import Path
+
+    cache_dir = Path(".pytest_cache/d").resolve()
+    for path in sorted(cache_dir.glob("typings_*_stub_*")):
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+            print(f"Removed {path}")
 
 fixup_pyscript v="1.29.0" f="1_29_0":
     stubber merge --version {{v}} --port webassembly
