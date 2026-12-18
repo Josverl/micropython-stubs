@@ -1,15 +1,13 @@
-"""
-Module: 'html.__init__' on micropython-v1.29.0-webassembly-pyscript
-"""
-
-# MCU: {'family': 'micropython', 'version': '1.29.0', 'build': '', 'ver': '1.29.0', 'port': 'webassembly', 'board': 'pyscript', 'board_id': 'pyscript', 'variant': '', 'cpu': 'Emscripten', 'mpy': 'v6.3', 'arch': ''}
-# Stubber: v1.29.0
-from __future__ import annotations
-from typing import Any, Final, Generator, AsyncGenerator
+# Micropython v1.30.0-preview frozen stubs
 from _typeshed import Incomplete
 
-_escape_map_full: dict = {}
-_escape_map: dict = {}
+_escape_map: Incomplete
+_escape_map_full: Incomplete
 
-# inspect: arity=2
-def escape(*args, **kwargs) -> Incomplete: ...
+def escape(s, quote: bool = True):
+    """
+    Replace special characters "&", "<" and ">" to HTML-safe sequences.
+    If the optional flag quote is true (the default), the quotation mark
+    characters, both double quote (") and single quote (\') characters are also
+    translated.
+    """

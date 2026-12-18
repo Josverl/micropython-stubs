@@ -1,23 +1,9 @@
-"""
-Module: 'apa102' on micropython-v1.29.0-esp8266-ESP8266_GENERIC
-"""
-
-# MCU: {'variant': '', 'build': '', 'arch': 'xtensa', 'port': 'esp8266', 'board': 'ESP8266_GENERIC', 'board_id': 'ESP8266_GENERIC', 'mpy': 'v6.3', 'ver': '1.29.0', 'family': 'micropython', 'cpu': 'ESP8266', 'version': '1.29.0'}
-# Stubber: v1.28.6
-from __future__ import annotations
-
+# Micropython v1.30.0-preview frozen stubs
 from _typeshed import Incomplete
+from neopixel import NeoPixel
 
-def apa102_write(*args, **kwargs) -> Incomplete: ...
-
-class NeoPixel:
-    ORDER: tuple = ()
-    def write(self, *args, **kwargs) -> Incomplete: ...
-    def fill(self, *args, **kwargs) -> Incomplete: ...
-    def __init__(self, *argv, **kwargs) -> None: ...
-
-class APA102:
-    ORDER: tuple = ()
-    def write(self, *args, **kwargs) -> Incomplete: ...
-    def fill(self, *args, **kwargs) -> Incomplete: ...
-    def __init__(self, *argv, **kwargs) -> None: ...
+class APA102(NeoPixel):
+    ORDER: Incomplete
+    clock_pin: Incomplete
+    def __init__(self, clock_pin, data_pin, n, bpp: int = 4) -> None: ...
+    def write(self) -> None: ...

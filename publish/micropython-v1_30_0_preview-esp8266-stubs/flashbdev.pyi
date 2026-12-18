@@ -1,23 +1,15 @@
-"""
-Module: 'flashbdev' on micropython-v1.29.0-esp8266-ESP8266_GENERIC
-"""
-
-# MCU: {'variant': '', 'build': '', 'arch': 'xtensa', 'port': 'esp8266', 'board': 'ESP8266_GENERIC', 'board_id': 'ESP8266_GENERIC', 'mpy': 'v6.3', 'ver': '1.29.0', 'family': 'micropython', 'cpu': 'ESP8266', 'version': '1.29.0'}
-# Stubber: v1.28.6
-from __future__ import annotations
-
-from typing import Final
-
+# Micropython v1.30.0-preview frozen stubs
 from _typeshed import Incomplete
 
-start_sec: int = 256
-size: int = 4194304
-
 class FlashBdev:
-    SEC_SIZE: Final[int] = 4096
-    def writeblocks(self, *args, **kwargs) -> Incomplete: ...
-    def ioctl(self, *args, **kwargs) -> Incomplete: ...
-    def readblocks(self, *args, **kwargs) -> Incomplete: ...
-    def __init__(self, *argv, **kwargs) -> None: ...
+    SEC_SIZE: int
+    start_sec: Incomplete
+    blocks: Incomplete
+    def __init__(self, start_sec, blocks) -> None: ...
+    def readblocks(self, n, buf, off: int = 0) -> None: ...
+    def writeblocks(self, n, buf, off=None) -> None: ...
+    def ioctl(self, op, arg): ...
 
-bdev: Incomplete  ## <class 'FlashBdev'> = <FlashBdev object at ...>
+size: Incomplete
+bdev: Incomplete
+start_sec: Incomplete

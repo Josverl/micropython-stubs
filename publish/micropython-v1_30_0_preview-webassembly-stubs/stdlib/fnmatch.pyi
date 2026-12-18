@@ -1,32 +1,34 @@
-"""
-Module: 'fnmatch' on micropython-v1.29.0-webassembly-pyscript
-"""
+# Micropython v1.30.0-preview frozen stubs
+__all__ = ["fnmatch", "filter", "fnmatchcase", "translate"]
 
-# MCU: {'family': 'micropython', 'version': '1.29.0', 'build': '', 'ver': '1.29.0', 'port': 'webassembly', 'board': 'pyscript', 'board_id': 'pyscript', 'variant': '', 'cpu': 'Emscripten', 'mpy': 'v6.3', 'arch': ''}
-# Stubber: v1.29.0
-from __future__ import annotations
+def fnmatch(name, pat):
+    """Test whether FILENAME matches PATTERN.
 
-from typing import Any, AsyncGenerator, Final, Generator
+    Patterns are Unix shell style:
 
-from _typeshed import Incomplete
+    *       matches everything
+    ?       matches any single character
+    [seq]   matches any character in seq
+    [!seq]  matches any char not in seq
 
-# inspect: arity=1
-def translate(*args, **kwargs) -> Incomplete: ...
+    An initial period in FILENAME is not special.
+    Both FILENAME and PATTERN are first case-normalized
+    if the operating system requires it.
+    If you don't want this, use fnmatchcase(FILENAME, PATTERN).
+    """
 
-# inspect: arity=2
-def fnmatchcase(*args, **kwargs) -> Incomplete: ...
+def filter(names, pat):
+    """Return the subset of the list NAMES that match PAT."""
 
-# inspect: arity=1
-def normcase(*args, **kwargs) -> Incomplete: ...
+def fnmatchcase(name, pat):
+    """Test whether FILENAME matches PATTERN, including case.
 
-# inspect: arity=1
-def re_escape(*args, **kwargs) -> Incomplete: ...
+    This is a version of fnmatch() which doesn't case-normalize
+    its arguments.
+    """
 
-# inspect: arity=2
-def fnmatch(*args, **kwargs) -> Incomplete: ...
+def translate(pat):
+    """Translate a shell PATTERN to a regular expression.
 
-# inspect: arity=2
-def filter(*args, **kwargs) -> Incomplete: ...
-
-# inspect: arity=1
-def _compile_pattern(*args, **kwargs) -> Incomplete: ...
+    There is no way to quote meta-characters.
+    """

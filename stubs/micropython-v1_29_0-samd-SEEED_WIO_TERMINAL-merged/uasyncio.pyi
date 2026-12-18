@@ -1,6 +1,5 @@
 # This umodule is a MicroPython reference to asyncio
 from asyncio import Event as Event
-from asyncio import Lock as Lock
 from asyncio import StreamReader as StreamReader
 from asyncio import StreamWriter as StreamWriter
 from asyncio import ThreadSafeFlag as ThreadSafeFlag

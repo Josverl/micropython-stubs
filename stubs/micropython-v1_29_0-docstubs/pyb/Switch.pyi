@@ -9,7 +9,7 @@ from typing_extensions import Awaitable, TypeAlias, TypeVar
 
 from .Pin import Pin
 
-class Switch:
+class Switch(Pin):
     """
     A Switch object is used to control a push-button switch.
 

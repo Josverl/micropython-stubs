@@ -619,7 +619,7 @@ class PPP:
         Returns ``False`` otherwise.
         """
         ...
-    def poll(self) -> Incomplete:
+    def poll(self, irq_arg: Optional[Any] = None) -> Incomplete:
         """
         Poll the underlying stream for data, and pass it up the PPP stack.
         This is called automatically if the stream is a UART with a RXIDLE interrupt,

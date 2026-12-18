@@ -11,24 +11,7 @@ Module: 'espnow' on micropython-v1.29.0-esp32-ESP32_GENERIC_C3
 # Stubber: v1.28.6
 from __future__ import annotations
 
-from typing import (
-    IO,
-    Any,
-    Callable,
-    Coroutine,
-    Dict,
-    Final,
-    Generator,
-    Iterator,
-    List,
-    Literal,
-    NamedTuple,
-    NoReturn,
-    Optional,
-    Tuple,
-    Union,
-    overload,
-)
+from typing import Any, Callable, Dict, Final, Iterator, List, Literal, Optional, Tuple, Union, overload
 
 from _espnow import ESPNowBase
 from _mpy_shed import mp_available

@@ -3832,3 +3832,25 @@ class ADCWiPy:
            apin = adc.channel(id=1, pin='GP3')
         """
         ...
+
+# Definitions below are from the frozen complementary module
+
+_path: Incomplete
+
+_PCNT_RANGE: int
+
+
+class _CounterBase:
+    _PCNT: Incomplete
+    _INSTANCES: Incomplete
+    def __new__(cls, unit_id, *_args, **_kwargs): ...
+    _unit_id: Incomplete
+    _pcnt: Incomplete
+    _overflows: int
+    _offset: int
+    def __init__(self, unit_id, *args, filter_ns: int = 0, **kwargs) -> None: ...
+    def _overflow(self, pcnt) -> None: ...
+    def init(self, *args, **kwargs) -> None: ...
+    def deinit(self) -> None: ...
+    def value(self, value=None): ...
+

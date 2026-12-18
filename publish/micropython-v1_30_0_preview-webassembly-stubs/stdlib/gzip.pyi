@@ -1,3 +1,4 @@
+# Micropython v1.30.0-preview frozen stubs
 """
 Gzip compression & decompression.
 
@@ -26,19 +27,14 @@ file format.
 
 * Compression support will only be available if compression support is enabled
   in the built-in :mod:`deflate <deflate>` module.
-
----
-Module: 'gzip' on micropython-v1.29.0-webassembly-pyscript
 """
 
-# MCU: {'family': 'micropython', 'version': '1.29.0', 'build': '', 'ver': '1.29.0', 'port': 'webassembly', 'board': 'pyscript', 'board_id': 'pyscript', 'variant': '', 'cpu': 'Emscripten', 'mpy': 'v6.3', 'arch': ''}
-# Stubber: v1.29.0
 from __future__ import annotations
-
-from typing import Any, AsyncGenerator, Final, Generator
 
 from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar
+
+_WBITS: int
 
 class GzipFile:
     """
@@ -46,23 +42,20 @@ class GzipFile:
     """
     def __init__(self, *, fileobj, mode) -> None: ...
 
-# inspect: arity=1
-def decompress(data: bytes, /) -> bytes:
+def open(filename, mode: str = "rb") -> Incomplete:
     """
-    Decompresses *data* into a bytes object.
+    Wrapper around built-in :func:`open` returning a GzipFile instance.
     """
     ...
 
-# inspect: arity=1
-def compress(data: bytes, /) -> bytes:
+def compress(data) -> bytes:
     """
     Compresses *data* into a bytes object.
     """
     ...
 
-# inspect: arity=2
-def open(filename, mode: str = "rb", /) -> Incomplete:
+def decompress(data) -> bytes:
     """
-    Wrapper around built-in :func:`open` returning a GzipFile instance.
+    Decompresses *data* into a bytes object.
     """
     ...

@@ -30,6 +30,7 @@ For an overview of  Micropython Stubs please see: https://micropython-stubs.read
 
 Included stubs:
 * Merged stubs from `stubs/micropython-v1_30_0_preview-rp2-ARDUINO_NANO_RP2040_CONNECT-merged`
+* Frozen stubs from `stubs/micropython-v1_30_0_preview-frozen/rp2/ARDUINO_NANO_RP2040_CONNECT`
 * Core stubs from `stubs/micropython-core`
 
 

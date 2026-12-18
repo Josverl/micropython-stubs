@@ -2963,3 +2963,75 @@ class SDCard:
 
          - *freq* selects the SD/MMC interface frequency in Hz (only supported on the ESP32).
         """
+
+# Definitions below are from the frozen complementary module
+
+_path: Incomplete
+
+_PCNT_RANGE: int
+
+
+class _CounterBase:
+    _PCNT: Incomplete
+    _INSTANCES: Incomplete
+    def __new__(cls, unit_id, *_args, **_kwargs): ...
+    _unit_id: Incomplete
+    _pcnt: Incomplete
+    _overflows: int
+    _offset: int
+    def __init__(self, unit_id, *args, filter_ns: int = 0, **kwargs) -> None: ...
+    def _overflow(self, pcnt) -> None: ...
+    def init(self, *args, **kwargs) -> None: ...
+    def deinit(self) -> None: ...
+    def value(self, value=None): ...
+
+
+class Counter(_CounterBase):
+    """
+    Returns the singleton Counter object for the the given *id*. Values of *id*
+    depend on a particular port and its hardware. Values 0, 1, etc. are commonly
+    used to select hardware block #0, #1, etc.
+
+    Additional arguments are passed to the :meth:`init` method described below,
+    and will cause the Counter instance to be re-initialised and reset.
+
+    On ESP32, the *id* corresponds to a :ref:`PCNT unit <esp32.PCNT>`.
+    """
+
+    RISING: int
+    """Select the pulse edge. *(Supported on ESP32)*"""
+    FALLING: int
+    """Select the pulse edge. *(Supported on ESP32)*"""
+    UP: Incomplete
+    """Select the counting direction."""
+    DOWN: Incomplete
+    """Select the counting direction."""
+    IRQ_RESET: Incomplete
+    IRQ_INDEX: Incomplete
+    IRQ_MATCH: Incomplete
+    IRQ_ROLL_OVER: Incomplete
+    IRQ_ROLL_UNDER: Incomplete
+    def _configure(self, src, edge=..., direction=...) -> None: ...
+
+
+class Encoder(_CounterBase):
+    """
+    Returns the singleton Encoder object for the the given *id*. Values of *id*
+    depend on a particular port and its hardware. Values 0, 1, etc. are commonly
+    used to select hardware block #0, #1, etc.
+
+    Additional arguments are passed to the :meth:`init` method described below,
+    and will cause the Encoder instance to be re-initialised and reset.
+
+    On ESP32, the *id* corresponds to a :ref:`PCNT unit <esp32.PCNT>`.
+    """
+
+    IRQ_RESET: Incomplete
+    IRQ_INDEX: Incomplete
+    IRQ_MATCH: Incomplete
+    IRQ_ROLL_OVER: Incomplete
+    IRQ_ROLL_UNDER: Incomplete
+    _phases: Incomplete
+    def _configure(self, phase_a, phase_b, phases: int = 1) -> None: ...
+    def phases(self): ...
+

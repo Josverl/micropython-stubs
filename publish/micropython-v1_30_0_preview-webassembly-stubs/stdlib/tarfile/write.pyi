@@ -1,25 +1,12 @@
-"""
-Module: 'tarfile.write' on micropython-v1.29.0-webassembly-pyscript
-"""
-
-# MCU: {'family': 'micropython', 'version': '1.29.0', 'build': '', 'ver': '1.29.0', 'port': 'webassembly', 'board': 'pyscript', 'board_id': 'pyscript', 'variant': '', 'cpu': 'Emscripten', 'mpy': 'v6.3', 'arch': ''}
-# Stubber: v1.29.0
-from __future__ import annotations
-
-from typing import Any, AsyncGenerator, Final, Generator
-
+# Micropython v1.30.0-preview frozen stubs
 from _typeshed import Incomplete
 
-_TAR_HEADER: dict = {}
+_TAR_HEADER: Incomplete
+_NUL: Incomplete
+_BLOCKSIZE: int
+_RECORDSIZE: Incomplete
 
-# inspect: arity=4
-def _open_write(*args, **kwargs) -> Incomplete: ...
-
-# inspect: arity=1
-def _close_write(*args, **kwargs) -> Incomplete: ...
-
-# inspect: arity=3
-def addfile(*args, **kwargs) -> Incomplete: ...
-
-# inspect: arity=3
-def add(*args, **kwargs) -> Incomplete: ...
+def _open_write(self, name, mode, fileobj) -> None: ...
+def _close_write(self) -> None: ...
+def addfile(self, tarinfo, fileobj=None) -> None: ...
+def add(self, name, recursive: bool = True) -> None: ...

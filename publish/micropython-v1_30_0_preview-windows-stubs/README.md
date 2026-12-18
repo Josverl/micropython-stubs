@@ -30,6 +30,7 @@ For an overview of  Micropython Stubs please see: https://micropython-stubs.read
 
 Included stubs:
 * Merged stubs from `stubs/micropython-v1_30_0_preview-windows-standard-merged`
+* Frozen stubs from `stubs/micropython-v1_30_0_preview-frozen/windows/STANDARD`
 * Core stubs from `stubs/micropython-core`
 
 

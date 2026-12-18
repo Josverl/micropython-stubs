@@ -3168,7 +3168,7 @@ class Timer:
         ``id`` can be 1 to 14.
         """
 
-class Switch:
+class Switch(Pin):
     """
     A Switch object is used to control a push-button switch.
 

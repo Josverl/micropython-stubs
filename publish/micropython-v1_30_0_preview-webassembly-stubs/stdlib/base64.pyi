@@ -1,77 +1,122 @@
-"""
-Module: 'base64' on micropython-v1.29.0-webassembly-pyscript
-"""
+# Micropython v1.30.0-preview frozen stubs
+__all__ = [
+    "b64encode",
+    "b64decode",
+    "standard_b64encode",
+    "standard_b64decode",
+    "urlsafe_b64encode",
+    "urlsafe_b64decode",
+    "b32encode",
+    "b32decode",
+    "b16encode",
+    "b16decode",
+    "encode",
+    "decode",
+    "encodebytes",
+    "decodebytes",
+]
 
-# MCU: {'family': 'micropython', 'version': '1.29.0', 'build': '', 'ver': '1.29.0', 'port': 'webassembly', 'board': 'pyscript', 'board_id': 'pyscript', 'variant': '', 'cpu': 'Emscripten', 'mpy': 'v6.3', 'arch': ''}
-# Stubber: v1.29.0
-from __future__ import annotations
+def b64encode(s, altchars=None):
+    """Encode a byte string using Base64.
 
-from typing import Any, AsyncGenerator, Final, Generator
+    s is the byte string to encode.  Optional altchars must be a byte
+    string of length 2 which specifies an alternative alphabet for the
+    '+' and '/' characters.  This allows an application to
+    e.g. generate url or filesystem safe Base64 strings.
 
-from _typeshed import Incomplete
+    The encoded byte string is returned.
+    """
 
-MAXBINSIZE: Final[int] = 57
-_b32tab: list = []
-_b32rev: dict = {}
-MAXLINESIZE: Final[int] = 76
-_b32alphabet: dict = {}
-bytes_types: tuple = ()
+def b64decode(s, altchars=None, validate: bool = False):
+    """Decode a Base64 encoded byte string.
 
-# inspect: arity=1
-def decodestring(*args, **kwargs) -> Incomplete: ...
+    s is the byte string to decode.  Optional altchars must be a
+    string of length 2 which specifies the alternative alphabet used
+    instead of the '+' and '/' characters.
 
-# inspect: arity=3
-def b64decode(*args, **kwargs) -> Incomplete: ...
+    The decoded string is returned.  A binascii.Error is raised if s is
+    incorrectly padded.
 
-# inspect: arity=2
-def b64encode(*args, **kwargs) -> Incomplete: ...
+    If validate is False (the default), non-base64-alphabet characters are
+    discarded prior to the padding check.  If validate is True,
+    non-base64-alphabet characters in the input result in a binascii.Error.
+    """
 
-# inspect: arity=1
-def decodebytes(*args, **kwargs) -> Incomplete: ...
+standard_b64encode = b64encode
+standard_b64decode = b64decode
 
-# inspect: arity=1
-def b32encode(*args, **kwargs) -> Incomplete: ...
-def test() -> Incomplete: ...
+def urlsafe_b64encode(s):
+    """Encode a byte string using a url-safe Base64 alphabet.
 
-# inspect: arity=1
-def encodebytes(*args, **kwargs) -> Incomplete: ...
+    s is the byte string to encode.  The encoded byte string is
+    returned.  The alphabet uses '-' instead of '+' and '_' instead of
+    '/'.
+    """
 
-# inspect: arity=1
-def urlsafe_b64decode(*args, **kwargs) -> Incomplete: ...
+def urlsafe_b64decode(s) -> None:
+    """Decode a byte string encoded with the standard Base64 alphabet.
 
-# inspect: arity=1
-def encodestring(*args, **kwargs) -> Incomplete: ...
+    s is the byte string to decode.  The decoded byte string is
+    returned.  binascii.Error is raised if the input is incorrectly
+    padded or if there are non-alphabet characters present in the
+    input.
 
-# inspect: arity=1
-def standard_b64encode(*args, **kwargs) -> Incomplete: ...
+    The alphabet uses '-' instead of '+' and '_' instead of '/'.
+    """
 
-# inspect: arity=1
-def standard_b64decode(*args, **kwargs) -> Incomplete: ...
+def b32encode(s):
+    """Encode a byte string using Base32.
 
-# inspect: arity=1
-def urlsafe_b64encode(*args, **kwargs) -> Incomplete: ...
+    s is the byte string to encode.  The encoded byte string is returned.
+    """
 
-# inspect: arity=1
-def _bytes_from_decode_data(*args, **kwargs) -> Incomplete: ...
+def b32decode(s, casefold: bool = False, map01=None):
+    """Decode a Base32 encoded byte string.
 
-# inspect: arity=2
-def encode(*args, **kwargs) -> Incomplete: ...
+    s is the byte string to decode.  Optional casefold is a flag
+    specifying whether a lowercase alphabet is acceptable as input.
+    For security purposes, the default is False.
 
-# inspect: arity=2
-def decode(*args, **kwargs) -> Incomplete: ...
-def main() -> Incomplete: ...
+    RFC 3548 allows for optional mapping of the digit 0 (zero) to the
+    letter O (oh), and for optional mapping of the digit 1 (one) to
+    either the letter I (eye) or letter L (el).  The optional argument
+    map01 when not None, specifies which letter the digit 1 should be
+    mapped to (when map01 is not None, the digit 0 is always mapped to
+    the letter O).  For security purposes the default is None, so that
+    0 and 1 are not allowed in the input.
 
-# inspect: arity=3
-def b32decode(*args, **kwargs) -> Incomplete: ...
+    The decoded byte string is returned.  binascii.Error is raised if
+    the input is incorrectly padded or if there are non-alphabet
+    characters present in the input.
+    """
 
-# inspect: arity=2
-def b16decode(*args, **kwargs) -> Incomplete: ...
+def b16encode(s):
+    """Encode a byte string using Base16.
 
-# inspect: arity=2
-def _maketrans(*args, **kwargs) -> Incomplete: ...
+    s is the byte string to encode.  The encoded byte string is returned.
+    """
 
-# inspect: arity=1
-def b16encode(*args, **kwargs) -> Incomplete: ...
+def b16decode(s, casefold: bool = False):
+    """Decode a Base16 encoded byte string.
 
-# inspect: arity=2
-def _translate(*args, **kwargs) -> Incomplete: ...
+    s is the byte string to decode.  Optional casefold is a flag
+    specifying whether a lowercase alphabet is acceptable as input.
+    For security purposes, the default is False.
+
+    The decoded byte string is returned.  binascii.Error is raised if
+    s were incorrectly padded or if there are non-alphabet characters
+    present in the string.
+    """
+
+def encode(input, output) -> None:
+    """Encode a file; input and output are binary files."""
+
+def decode(input, output) -> None:
+    """Decode a file; input and output are binary files."""
+
+def encodebytes(s):
+    """Encode a bytestring into a bytestring containing multiple lines
+    of base-64 data."""
+
+def decodebytes(s):
+    """Decode a bytestring of base-64 data into a bytestring."""

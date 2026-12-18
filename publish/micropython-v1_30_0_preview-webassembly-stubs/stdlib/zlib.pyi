@@ -1,3 +1,4 @@
+# Micropython v1.30.0-preview frozen stubs
 """
 Zlib compression & decompression.
 
@@ -28,25 +29,17 @@ This module allows compression and decompression of binary data with the
 
 * Compression support will only be available if compression support is enabled
   in the built-in :mod:`deflate <deflate>` module.
-
----
-Module: 'zlib' on micropython-v1.29.0-webassembly-pyscript
 """
 
-# MCU: {'family': 'micropython', 'version': '1.29.0', 'build': '', 'ver': '1.29.0', 'port': 'webassembly', 'board': 'pyscript', 'board_id': 'pyscript', 'variant': '', 'cpu': 'Emscripten', 'mpy': 'v6.3', 'arch': ''}
-# Stubber: v1.29.0
 from __future__ import annotations
-
-from typing import Any, AsyncGenerator, Final, Generator
 
 from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
-# inspect: arity=2
-def _decode_wbits(*args, **kwargs) -> Incomplete: ...
+_MAX_WBITS: int
 
-# inspect: arity=2
-def compress(data: bytes, wbits: int = 15, /) -> bytes:
+def _decode_wbits(wbits, decompress): ...
+def compress(data, wbits=...) -> bytes:
     """
     Compresses *data* into a bytes object.
 
@@ -76,8 +69,7 @@ def compress(data: bytes, wbits: int = 15, /) -> bytes:
     """
     ...
 
-# inspect: arity=2
-def decompress(data: bytes, wbits: int = 15, /) -> bytes:
+def decompress(data, wbits=...) -> bytes:
     """
     Decompresses *data* into a bytes object.
 

@@ -1,16 +1,6 @@
-"""
-Module: 'ntptime' on micropython-v1.29.0-esp8266-ESP8266_GENERIC
-"""
+# Micropython v1.30.0-preview frozen stubs
+host: str
+timeout: int
 
-# MCU: {'variant': '', 'build': '', 'arch': 'xtensa', 'port': 'esp8266', 'board': 'ESP8266_GENERIC', 'board_id': 'ESP8266_GENERIC', 'mpy': 'v6.3', 'ver': '1.29.0', 'family': 'micropython', 'cpu': 'ESP8266', 'version': '1.29.0'}
-# Stubber: v1.28.6
-from __future__ import annotations
-
-from _typeshed import Incomplete
-
-timeout: int = 1
-host: str = "pool.ntp.org"
-
-def time(*args, **kwargs) -> Incomplete: ...
-def settime(*args, **kwargs) -> Incomplete: ...
-def gmtime(*args, **kwargs) -> Incomplete: ...
+def time(): ...
+def settime() -> None: ...
