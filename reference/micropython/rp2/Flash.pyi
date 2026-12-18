@@ -2,7 +2,7 @@
 Module: 'rp2.Flash'
 """
 
-from typing import overload
+from typing import Literal, overload
 
 from _mpy_shed import AnyReadableBuf, AnyWritableBuf
 from vfs import AbstractBlockDev  # type: ignore
@@ -59,6 +59,9 @@ class Flash(AbstractBlockDev):
         argument is specified, even if it is zero.
         """
 
+    @overload
+    def ioctl(self, op: Literal[4], arg: int, /) -> int: ...
+    @overload
     def ioctl(self, op: int, arg: int, /) -> int | None:
         """
         These methods implement the simple and :ref:`extended

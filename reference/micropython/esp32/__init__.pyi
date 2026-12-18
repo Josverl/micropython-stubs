@@ -11,7 +11,7 @@ controlling ESP32 modules.
 # origin module:: repos/micropython/docs/library/esp32.rst
 from __future__ import annotations
 
-from typing import Any, List, Optional, Sequence, Tuple, overload
+from typing import Any, List, Literal, Optional, Sequence, Tuple, overload
 
 from _mpy_shed import AnyReadableBuf
 from vfs import AbstractBlockDev
@@ -127,6 +127,9 @@ class Partition(AbstractBlockDev):
         argument is specified, even if it is zero.
         """
 
+    @overload
+    def ioctl(self, op: Literal[4], arg, /) -> int: ...
+    @overload
     def ioctl(self, op: int, arg, /) -> int | None:
         """
         These methods implement the simple and :ref:`extended
