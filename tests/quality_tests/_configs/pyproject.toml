@@ -53,7 +53,7 @@ no_site_packages = true
 # other optional settings
 warn_unused_ignores = true  # allows to verify the absense of methods/classes in stubs 
 # Reduce diagnostics typical for MicroPython code optimised for embedded systems
-check_untyped_defs = false
+check_untyped_defs = true
 disable_error_code = [
     "no-redef",
     "assignment",

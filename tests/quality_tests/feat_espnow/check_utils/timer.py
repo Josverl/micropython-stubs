@@ -93,7 +93,7 @@ def timer_s(timeout_s, sleep_s=0, countdown=False, exc=None):
 class Timer:
     def __init__(self, timeout):
         self.timeout = timeout
-        self.timer = None
+        self.timer : enumerate | None = None
 
     def start(self):
         self.timer = enumerate(timer_ms(self.timeout, exc=True))
@@ -111,7 +111,12 @@ class Timer:
         return dt is not None
 
     def check_wait(self, delay_ms=0):
-        i, dt = next(self.timer)  # type: ignore
+        # Code adapted to pass type checking
+        # this ensures that the timer has been started and is valid
+        timer = self.timer
+        if timer is None:
+            raise TypeError("check_wait() requires a started timer")
+        i, dt = next(timer)
         if i > 0 and delay_ms:
             sleep_ms(delay_ms)
         return dt is not None

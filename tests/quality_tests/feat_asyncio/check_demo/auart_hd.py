@@ -14,7 +14,22 @@
 
 import asyncio as asyncio
 from machine import UART
-from primitives.delay_ms import Delay_ms
+
+
+class Delay_ms:
+    # stripped down class to avoid imports
+    class DummyTimer:  # Stand-in for the timer class. Can be cancelled.
+        def cancel(self):
+            pass
+
+    def __call__(self):  # Current running status
+        return True
+
+    _fake = DummyTimer()
+    running = __call__
+
+    def trigger(self, duration=0):  # Update absolute end time, 0-> ctor default
+        pass
 
 
 # Dummy device waits for any incoming line and responds with 4 lines at 1 second
@@ -22,8 +37,8 @@ from primitives.delay_ms import Delay_ms
 class Device:
     def __init__(self, uart_no=4):
         self.uart = UART(uart_no, 9600)
-        self.swriter = asyncio.StreamWriter(self.uart, {})  
-        self.sreader = asyncio.StreamReader(self.uart)  
+        self.swriter = asyncio.StreamWriter(self.uart, {})
+        self.sreader = asyncio.StreamReader(self.uart)
         asyncio.create_task(self._run())
 
     async def _run(self):
@@ -31,11 +46,9 @@ class Device:
         while True:
             res = await self.sreader.readline()
             for response in responses:
-                await self.swriter.awrite(  
-                    "{}\r\n".format(response)
-                )
+                await self.swriter.awrite("{}\r\n".format(response))
                 # Demo the fact that the master tolerates slow response.
-                await asyncio.sleep_ms(300)  
+                await asyncio.sleep_ms(300)
 
 
 # The master's send_command() method sends a command and waits for a number of
@@ -48,8 +61,8 @@ class Master:
     def __init__(self, uart_no=2, timeout=4000):
         self.uart = UART(uart_no, 9600)
         self.timeout = timeout
-        self.swriter = asyncio.StreamWriter(self.uart, {})  
-        self.sreader = asyncio.StreamReader(self.uart)  
+        self.swriter = asyncio.StreamWriter(self.uart, {})
+        self.sreader = asyncio.StreamReader(self.uart)
         self.delay = Delay_ms()
         self.response = []
         asyncio.create_task(self._recv())
@@ -65,7 +78,7 @@ class Master:
         if command is None:
             print("Timeout test.")
         else:
-            await self.swriter.awrite("{}\r\n".format(command))  
+            await self.swriter.awrite("{}\r\n".format(command))
             print("Command sent:", command)
         self.delay.trigger(self.timeout)  # Re-initialise timer
         while self.delay.running():
