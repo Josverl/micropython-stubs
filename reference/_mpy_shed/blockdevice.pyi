@@ -135,7 +135,7 @@ class _BlockDeviceProtocol(Protocol):
         """
 
     @overload
-    def ioctl(self, op: Literal[4, 5], arg: int) -> int:
+    def ioctl(self, op: Literal[4], arg: int, /) -> int:
         """
         Control the block device and query its parameters.  The operation to
         perform is given by *op* which is one of the following integers:
@@ -168,7 +168,7 @@ class _BlockDeviceProtocol(Protocol):
         """
 
     @overload
-    def ioctl(self, op: Literal[1, 2, 3, 6], arg: int) -> int | None:
+    def ioctl(self, op: Literal[1, 2, 3, 5, 6], arg: int, /) -> int | None:
         """
         Control the block device and query its parameters.  The operation to
         perform is given by *op* which is one of the following integers:
