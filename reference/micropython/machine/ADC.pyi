@@ -49,7 +49,7 @@ class ADC:
 
         on ESP32 :  `atten` specifies the attenuation level for the ADC input.
         """
-    # TODO: sample_ns only supported on ESP32
+    # sample_ns availability depends on the port, including nRF in v1.30.
     def init(self, *, sample_ns: int = ..., atten: int = ...) -> None:
         """
         Apply the given settings to the ADC.  Only those arguments that are
