@@ -51,6 +51,8 @@ ENOMEM: Final[int] = 12
 """Out of memory"""
 EACCES: Final[int] = 13
 """Permission denied"""
+EBUSY: Final[int] = 16
+"""Device or resource busy"""
 EEXIST: Final[int] = 17
 """File exists"""
 ENODEV: Final[int] = 19
