@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import overload
 
-from _mpy_shed import AnyReadableBuf, AnyWritableBuf
+from _mpy_shed import AnyReadableBuf, AnyWritableBuf, mp_available
+from zephyr import PinCtrl
 
 from machine.Pin import _PinLike
 
@@ -68,6 +69,25 @@ class SPI:
     """set the first bit to be the most significant bit"""
     LSB: int
     """set the first bit to be the least significant bit"""
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        baudrate: int = 50_000,
+        *,
+        polarity: int = 0,
+        phase: int = 0,
+        bits: int = 8,
+        firstbit: int = MSB,
+        sck: PinCtrl | None = None,
+        mosi: PinCtrl | None = None,
+        miso: PinCtrl | None = None,
+        cs: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl, including the optional chip-select pin."""
+        ...
+
     @overload
     def __init__(self, id: int, /):
         """

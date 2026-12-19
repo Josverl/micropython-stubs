@@ -36,6 +36,38 @@ There is a custom pytest configuration in `conftest.py` that will automatically 
 
 The tests themselves live in `test_snippets.py` (pyright, mypy, ruff, and pyrefly/ty as `xfail` since they are experimental), with `test_mypy.py`, `test_ruff.py` and `test_pyrefly.py` covering their dedicated feature folders. All snippet tests are marked with the `snippets` marker.
 
+### MicroPython v1.30 reference APIs
+
+Run the maintained-input regressions without installing published stub packages:
+
+```bash
+uv run pytest tests/quality_tests/test_v130_apis.py tests/quality_tests/test_asyncio_v130.py tests/quality_tests/test_zephyr_v130.py -n 0
+```
+
+These tests check valid calls, rejected calls, and consumed return types with
+Pyright and mypy. They cover asyncio queues and positional-only arguments,
+ESP32 Enterprise Wi-Fi and RMTRX, HaLow, the GC buffer helper, RP2 assembler
+origin, I2S unused pins, LAN defaults, Zephyr devices, and WebAssembly JSPI.
+The native API tests also enrich temporary firmware-shaped inventories and
+a captured RP2 firmware stub; no generated packages are modified.
+
+The contracts were checked against MicroPython upstream commit
+`483a622c44df09ef52c32381fddf0a32d605b9fd`. Reference inputs describe a superset
+of firmware configurations: `mp_available` annotations and docstrings document
+port/macro restrictions, but the current enrichment implementation does not
+enforce those restrictions. Enterprise EAP-TLS and 5 GHz options, RMTRX,
+original-ESP32 Bluetooth memory release, ESP32-P4 LAN pins, and Zephyr peripherals
+are build dependent. LAN construction without arguments needs board PHY
+defaults; nullable I2S pins are ESP32-specific. Standard buffer annotations do
+not statically distinguish writable from read-only buffer instances.
+
+These checks do not replace release-firmware inventory generation. Refresh
+docstubs, frozen stubs, board inventories and merged packages from matching
+v1.30 sources and firmware before publishing. In particular, QEMU networking, PSOC Edge
+I2C/I2CTarget/UART, board pins, reset constants and manifests need the actual
+target builds; do not infer their availability by copying generic references
+or hand-editing generated outputs.
+
 ### Using `just`
 
 The most common test runs are available as [`just`](https://just.systems) recipes (see the `justfile` in the repo root). Each recipe accepts extra pytest arguments (e.g. `--cache-clear`, `-x`, `-k ...`):
