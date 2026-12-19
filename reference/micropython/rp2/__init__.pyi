@@ -62,6 +62,7 @@ def asm_pio(
     push_thresh=32,
     pull_thresh=32,
     fifo_join=PIO.JOIN_NONE,
+    origin: int = -1,
   ) -> Callable[[Callable[[], object]], _PIO_ASM_Program]:
     """
     Assemble a PIO program.
@@ -78,6 +79,7 @@ def asm_pio(
       can be at most 5.
     - *side_pindir* when set to ``True`` configures ``.side()`` modifiers to be
       used for pin directions, instead of pin values (the default, when ``False``).
+    - *origin* fixes the program's instruction-memory origin; -1 permits relocation.
 
     The following parameters are used by default, but can be overridden in
     `StateMachine.init()`:
@@ -568,6 +570,7 @@ class PIOASMEmit:
         push_thresh: int = ...,
         pull_thresh: int = ...,
         fifo_join: int = ...,
+        origin: int = -1,
     ) -> None: ...
     # Fallback for instance-level attribute access. The decorator-scope names
     # (``set``, ``out``, ``jmp``, …) live in ``rp2.asm_pio`` — that is the
