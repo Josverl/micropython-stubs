@@ -15,8 +15,8 @@ from _typeshed import Incomplete
 
 # from . import core as core
 
-async def _run(waiter, aw) -> None: ...
-async def wait_for(aw, timeout, sleep=...) -> Any:
+async def _run(waiter, aw, /) -> None: ...
+async def wait_for(aw, /, timeout, sleep=...) -> Any:
     """
     Wait for the *awaitable* to complete, but cancel it if it takes longer
     than *timeout* seconds.  If *awaitable* is not a task then a task will be
@@ -33,7 +33,7 @@ async def wait_for(aw, timeout, sleep=...) -> Any:
     """
     ...
 
-def wait_for_ms(aw, timeout) -> Coroutine[Incomplete, Any, Any]:
+def wait_for_ms(aw, /, timeout) -> Coroutine[Incomplete, Any, Any]:
     """
     Similar to `wait_for` but *timeout* is an integer in milliseconds.
 
@@ -43,7 +43,7 @@ def wait_for_ms(aw, timeout) -> Coroutine[Incomplete, Any, Any]:
 
 class _Remove:
     @staticmethod
-    def remove(t) -> None: ...
+    def remove(t, /) -> None: ...
 
 async def gather(*aws, return_exceptions: bool = False) -> list[Any]:
     """
