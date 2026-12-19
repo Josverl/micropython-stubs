@@ -18,6 +18,33 @@ from vfs import AbstractBlockDev
 from _typeshed import Incomplete
 from machine import Pin
 
+def bt_controller_mem_release() -> None:
+    """Release Bluetooth controller memory on original ESP32 builds with Bluetooth."""
+    ...
+
+class RMTRX:
+    """RMT receiver; available when MICROPY_PY_ESP32_RMTRX is enabled."""
+
+    PULSE_MAX: int
+
+    def __init__(
+        self,
+        *,
+        pin: Pin | int,
+        min_ns: int,
+        max_ns: int,
+        resolution_hz: int,
+        num_symbols: int = ...,
+        soft_min_len: int = 0,
+        soft_max_len: int = ...,
+        soft_min_ns: int = 0,
+        soft_max_ns: int = ...,
+    ) -> None: ...
+    def active(self, value: bool | int = ..., /) -> bool: ...
+    def get_data(self, /) -> list[int] | None: ...
+    def deinit(self, /) -> None: ...
+    def __del__(self) -> None: ...
+
 HEAP_DATA: int
 """Used in `idf_heap_info`."""
 HEAP_EXEC: int
