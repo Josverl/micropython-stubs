@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, List, Literal, Tuple, overload
 
 from _typeshed import Incomplete
+from _mpy_shed import mp_available
 
 class WLAN:
     """
@@ -24,6 +25,39 @@ class WLAN:
     """Enable WiFi power management to balance power savings and WiFi performance"""
     PM_POWERSAVE: int = ...
     """Enable WiFi power management with additional power savings and reduced WiFi performance"""
+
+    # ESP32 security constants; Enterprise, TLS and band constants depend on the build.
+    SEC_OPEN: int
+    SEC_WEP: int
+    SEC_WPA: int
+    SEC_WPA2: int
+    SEC_WPA_WPA2: int
+    SEC_WPA2_ENT: int
+    SEC_WPA3: int
+    SEC_WPA2_WPA3: int
+    SEC_WAPI: int
+    SEC_OWE: int
+    SEC_WPA3_ENT_192: int
+    SEC_WPA3_EXT_PSK: int
+    SEC_WPA3_EXT_PSK_MIXED_MODE: int
+    SEC_DPP: int
+    SEC_WPA3_ENT: int
+    SEC_WPA2_WPA3_ENT: int
+    SEC_WPA_ENT: int
+    SEC_UNKNOWN: int
+    EAP_NONE: int
+    EAP_PWD: int
+    EAP_PEAP: int
+    EAP_TTLS: int
+    EAP_TLS: int
+    EAP_TTLS_PHASE2_EAP: int
+    EAP_TTLS_PHASE2_MSCHAPV2: int
+    EAP_TTLS_PHASE2_MSCHAP: int
+    EAP_TTLS_PHASE2_PAP: int
+    EAP_TTLS_PHASE2_CHAP: int
+    BAND_MODE_AUTO: int
+    BAND_MODE_2G_ONLY: int
+    BAND_MODE_5G_ONLY: int
 
     # **Note:** The numeric values of these constants are platform-specific:
 
@@ -52,6 +86,7 @@ class WLAN:
         provided. Most other methods require active interface.
         """
 
+    @overload
     def connect(
         self,
         ssid: str | None = None,
@@ -65,6 +100,37 @@ class WLAN:
         If *bssid* is given then the connection will be restricted to the
         access-point with that MAC address (the *ssid* must also be specified
         in this case).
+        """
+        ...
+
+    @overload
+    @mp_available(port="esp32", macro="MICROPY_PY_NETWORK_WPA_ENTERPRISE")
+    def connect(
+        self,
+        ssid: str | bytes | None = None,
+        key: str | bytes | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+        min_sec: int = ...,
+        eap_method: int = ...,
+        username: str | bytes | None = None,
+        password: str | bytes | None = None,
+        identity: str | bytes | None = None,
+        ca_cert: str | bytes | None = None,
+        ttls_phase2_method: int = ...,
+        pmf_req: bool = False,
+        band_mode: int = ...,
+        client_cert: str | bytes | None = None,
+        private_key: str | bytes | None = None,
+        private_key_password: str | bytes | None = None,
+        disable_time_check: bool = False,
+    ) -> None:
+        """
+        ESP32 WPA Enterprise connection. The second positional argument is the
+        personal-mode key, not the keyword-only Enterprise password.
+        band_mode requires 5 GHz support. client_cert, private_key,
+        private_key_password and disable_time_check require experimental EAP-TLS.
         """
         ...
 
