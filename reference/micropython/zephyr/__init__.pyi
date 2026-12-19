@@ -10,8 +10,25 @@ The ``zephyr`` module contains functions and classes specific to the Zephyr port
 # origin module:: repos/micropython/docs/library/zephyr.rst
 from __future__ import annotations
 
-from .DiskAccess import *
-from .FlashArea import *
+from .DiskAccess import DiskAccess
+from .Display import Display
+from .FlashArea import FlashArea
+from .PinCtrl import PinCtrl
+from .PinMux import PinMux
+from .Regulator import Regulator
+
+__all__ = [
+    "DiskAccess",
+    "Display",
+    "FlashArea",
+    "PinCtrl",
+    "PinMux",
+    "Regulator",
+    "is_preempt_thread",
+    "current_tid",
+    "thread_analyze",
+    "shell_exec",
+]
 
 def is_preempt_thread() -> bool:
     """
