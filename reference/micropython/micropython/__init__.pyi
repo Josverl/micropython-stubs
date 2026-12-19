@@ -13,11 +13,15 @@ from __future__ import annotations
 from _mpy_shed import mp_available
 from typing import Any, Callable, Optional, Tuple, TypeVar, overload
 
-from _typeshed import Incomplete
+from _typeshed import Incomplete, ReadableBuffer
 from typing_extensions import ParamSpec
 
 _T = TypeVar("_T")
 _F = TypeVar("_F", bound=Callable[..., Any])
+
+def buf_contains_ptrs(buf: ReadableBuffer, /) -> None:
+    """Mark a readable buffer as possibly containing GC pointers. Requires GC support."""
+    ...
 
 # type for micropython.const expressions
 Const_T = TypeVar("Const_T", int, float, str, bytes, Tuple, bool)
