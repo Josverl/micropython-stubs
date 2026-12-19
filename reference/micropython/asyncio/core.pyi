@@ -7,18 +7,16 @@ Core functions
 from __future__ import annotations
 
 from abc import ABC
-from typing import Any, Callable, Coroutine, Dict, Generic, Iterable, List, Tuple
+from typing import Any, Callable, Coroutine, Dict, Generator, Generic, Iterable, List, Tuple
 
-from _mpy_shed import AnyReadableBuf
+from _asyncio import Task as Task, TaskQueue as TaskQueue
 from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar  # noqa: UP035
 
 from .stream import Stream
-from .task import Task as Task
-from .task import TaskQueue as TaskQueue
 
 _T = TypeVar("_T")
-_C: TypeAlias = Coroutine[Any, None, _T] | Awaitable[_T]
+_C: TypeAlias = Coroutine[Any, None, _T] | Generator[Any, None, _T]
 
 class CancelledError(BaseException): ...
 class TimeoutError(Exception): ...
@@ -28,11 +26,11 @@ _exc_context: Incomplete
 class SingletonGenerator:
     state: Incomplete
     exc: Incomplete
-    def __init__(self) -> None: ...
-    def __iter__(self): ...
-    def __next__(self) -> None: ...
+    def __init__(self, /) -> None: ...
+    def __iter__(self, /): ...
+    def __next__(self, /) -> None: ...
 
-def sleep_ms(t, sgen=...) -> Coroutine[Incomplete, Any, Any]:
+def sleep_ms(t, sgen=..., /) -> Coroutine[Incomplete, Any, Any]:
     """
     Sleep for *t* milliseconds.
 
@@ -40,7 +38,7 @@ def sleep_ms(t, sgen=...) -> Coroutine[Incomplete, Any, Any]:
     """
     ...
 
-def sleep(t) -> Coroutine[Incomplete, Any, Any]:
+def sleep(t, /) -> Coroutine[Incomplete, Any, Any]:
     """
     Sleep for *t* seconds (can be a float).
 
@@ -51,16 +49,16 @@ def sleep(t) -> Coroutine[Incomplete, Any, Any]:
 class IOQueue:
     poller: Incomplete
     map: Incomplete
-    def __init__(self) -> None: ...
-    def _enqueue(self, s, idx) -> None: ...
-    def _dequeue(self, s) -> None: ...
-    def queue_read(self, s) -> None: ...
-    def queue_write(self, s) -> None: ...
-    def remove(self, task) -> None: ...
-    def wait_io_event(self, dt) -> None: ...
+    def __init__(self, /) -> None: ...
+    def _enqueue(self, s, idx, /) -> None: ...
+    def _dequeue(self, s, /) -> None: ...
+    def queue_read(self, s, /) -> None: ...
+    def queue_write(self, s, /) -> None: ...
+    def remove(self, task, /) -> None: ...
+    def wait_io_event(self, dt, /) -> None: ...
 
-def _promote_to_task(aw): ...
-def create_task(coro) -> Task:
+def _promote_to_task(aw, /): ...
+def create_task(coro: _C[_T], /) -> Task[_T]:
     """
     Create a new task from the given coroutine and schedule it to run.
 
@@ -68,8 +66,8 @@ def create_task(coro) -> Task:
     """
     ...
 
-def run_until_complete(main_task: Incomplete | None = None): ...
-def run(coro) -> _T:
+def run_until_complete(main_task: Incomplete | None = None, /): ...
+def run(coro: _C[_T], /) -> _T:
     """
     Create a new task from the given coroutine and run it until it completes.
 
@@ -89,58 +87,67 @@ class Loop:
     """
 
     _exc_handler: Incomplete
-    def create_task(coro) -> Task:
+    @staticmethod
+    def create_task(coro, /) -> Task:
         """
         Create a task from the given *coro* and return the new `Task` object.
         """
         ...
 
-    def run_forever(self) -> None:
+    @staticmethod
+    def run_forever() -> None:
         """
         Run the event loop until `stop()` is called.
         """
         ...
 
-    def run_until_complete(aw) -> None:
+    @staticmethod
+    def run_until_complete(aw, /) -> None:
         """
         Run the given *awaitable* until it completes.  If *awaitable* is not a task
         then it will be promoted to one.
         """
         ...
 
-    def stop(self) -> None:
+    @staticmethod
+    def stop() -> None:
         """
         Stop the event loop.
         """
         ...
 
-    def close(self) -> None:
+    @staticmethod
+    def close() -> None:
         """
         Close the event loop.
         """
         ...
 
-    def set_exception_handler(handler) -> None:
+    @staticmethod
+    def set_exception_handler(handler, /) -> None:
         """
         Set the exception handler to call when a Task raises an exception that is not
         caught.  The *handler* should accept two arguments: ``(loop, context)``.
         """
         ...
 
-    def get_exception_handler(self) -> None:
+    @staticmethod
+    def get_exception_handler() -> None:
         """
         Get the current exception handler.  Returns the handler, or ``None`` if no
         custom handler is set.
         """
         ...
 
-    def default_exception_handler(loop, context) -> None:
+    @staticmethod
+    def default_exception_handler(loop, context, /) -> None:
         """
         The default exception handler that is called.
         """
         ...
 
-    def call_exception_handler(context) -> None:
+    @staticmethod
+    def call_exception_handler(context, /) -> None:
         """
         Call the current exception handler.  The argument *context* is passed through and
         is a dictionary containing keys: ``'message'``, ``'exception'``, ``'future'``.
