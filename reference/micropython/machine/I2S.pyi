@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any, Callable, overload
 
-from _mpy_shed import AnyReadableBuf, AnyWritableBuf
+from _mpy_shed import AnyReadableBuf, AnyWritableBuf, mp_available
 from machine.Pin import _PinLike
 from typing_extensions import TypeAlias
 
@@ -89,6 +89,7 @@ class I2S:
     """for initialising the I2S bus ``format`` to stereo"""
     MONO: int
     """for initialising the I2S bus ``format`` to mono"""
+    @overload
     def __init__(
         self,
         id: ID_T,
@@ -104,8 +105,29 @@ class I2S:
         rate: int,
         ibuf: int,
     ) -> None:
+        ...
+
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: ID_T,
+        /,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
         """
         Construct an I2S object of the given id:
+
+        ESP32 only: None disconnects an unused clock or data pin.
 
         - ``id`` identifies a particular I2S bus.
 
@@ -132,6 +154,7 @@ class I2S:
         before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
         """
 
+    @overload
     def init(
         self,
         *,
@@ -145,8 +168,25 @@ class I2S:
         rate: int,
         ibuf: int,
     ) -> None:
+        ...
+
+    @overload
+    @mp_available(port="esp32")
+    def init(
+        self,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
         """
-        see Constructor for argument descriptions
+        ESP32 only: None disconnects unused pins. See the constructor.
         """
         ...
 
