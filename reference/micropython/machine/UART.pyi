@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Callable, overload
 
-from _mpy_shed import _IRQ, AnyReadableBuf, AnyWritableBuf
+from _mpy_shed import _IRQ, AnyReadableBuf, AnyWritableBuf, mp_available
+from zephyr import PinCtrl
 from machine.Pin import _PinLike
 from typing_extensions import TypeAlias
 
@@ -82,6 +83,30 @@ class UART:
     
     Availability: renesas-ra, stm32, esp32, rp2040, mimxrt, samd, cc3200.
     """
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl; available with CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
+
     @overload
     def __init__(
         self,
@@ -163,6 +188,29 @@ class UART:
         """
         Construct a UART object of the given id from a tuple of four pins.
         """
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def init(
+        self,
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl; available with CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
 
     @overload
     def init(

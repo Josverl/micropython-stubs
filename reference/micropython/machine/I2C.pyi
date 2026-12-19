@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import List, Sequence, overload
 from typing_extensions import TypeAlias
 
-from _mpy_shed import AnyReadableBuf, AnyWritableBuf
+from _mpy_shed import AnyReadableBuf, AnyWritableBuf, mp_available
+from zephyr import PinCtrl
 
 from machine.Pin import Pin, _PinLike
 
@@ -47,6 +48,14 @@ class I2C:
         i2c.writeto_mem(42, 2, b'\x10') # write 1 byte to memory of peripheral 42
                                         #   starting at address 2 in the peripheral
     """
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self, id: str | tuple[str, int], *, scl: PinCtrl | None = None, sda: PinCtrl | None = None, freq: int = ..., timeout: int = ...
+    ) -> None:
+        """Zephyr-only pin overrides; requires CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
 
     @overload
     def __init__(self, id: ID_T, /, *, freq: int = 400_000, timeout: int = 50_000):
