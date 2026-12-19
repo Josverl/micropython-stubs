@@ -11,14 +11,35 @@ from .exceptions import *
 from .futures import *
 from .locks import *
 from .protocols import *
-from .queues import *
-from .runners import *
-from .streams import *
+from .queues import LifoQueue as LifoQueue, PriorityQueue as PriorityQueue
+
+if sys.version_info >= (3, 13):
+    from .queues import QueueShutDown as QueueShutDown
+if sys.version_info >= (3, 11):
+    from .runners import Runner as Runner
+from .streams import StreamReader as StreamReader, StreamReaderProtocol as StreamReaderProtocol, StreamWriter as StreamWriter
+
+if sys.platform != "win32":
+    from .streams import open_unix_connection as open_unix_connection, start_unix_server as start_unix_server
 
 # from .subprocess import *
-from .tasks import *
-from .tasks import sleep_ms as sleep_ms
-from .tasks import wait_for_ms as wait_for_ms
+from .tasks import (
+    ALL_COMPLETED as ALL_COMPLETED,
+    FIRST_COMPLETED as FIRST_COMPLETED,
+    FIRST_EXCEPTION as FIRST_EXCEPTION,
+    Task as Task,
+    all_tasks as all_tasks,
+    as_completed as as_completed,
+    current_task as current_task,
+    ensure_future as ensure_future,
+    gather as gather,
+    run_coroutine_threadsafe as run_coroutine_threadsafe,
+    shield as shield,
+    wait as wait,
+)
+
+if sys.version_info >= (3, 12):
+    from .tasks import create_eager_task_factory as create_eager_task_factory, eager_task_factory as eager_task_factory
 from .micropython import *
 
 from .transports import *
