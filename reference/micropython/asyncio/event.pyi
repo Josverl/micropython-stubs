@@ -9,7 +9,6 @@ from __future__ import annotations
 from collections.abc import Generator
 from typing import Any
 
-from _mpy_shed import AnyReadableBuf
 from _typeshed import Incomplete
 from typing_extensions import TypeVar  # noqa: UP035
 
@@ -25,19 +24,19 @@ class Event:
 
     state: bool
     waiting: Incomplete
-    def __init__(self) -> None:
+    def __init__(self, /) -> None:
         """
         Create a new event which can be used to synchronise tasks.  Events start
         in the cleared state.
         """
 
-    def is_set(self) -> bool:
+    def is_set(self, /) -> bool:
         """
         Returns ``True`` if the event is set, ``False`` otherwise.
         """
         ...
 
-    def set(self) -> None:
+    def set(self, /) -> None:
         """
         Set the event.  Any tasks waiting on the event will be scheduled to run.
 
@@ -46,13 +45,13 @@ class Event:
         """
         ...
 
-    def clear(self) -> None:
+    def clear(self, /) -> None:
         """
         Clear the event.
         """
         ...
 
-    def wait(self) -> Generator[None, None, bool]:
+    def wait(self, /) -> Generator[None, None, bool]:
         """
         Wait for the event to be set.  If the event is already set then it returns
         immediately.
@@ -68,29 +67,29 @@ class ThreadSafeFlag:
     """
 
     state: int
-    def __init__(self) -> None:
+    def __init__(self, /) -> None:
         """
         Create a new flag which can be used to synchronise a task with code running
         outside the asyncio loop, such as other threads, IRQs, or scheduler
         callbacks.  Flags start in the cleared state.
         """
 
-    def ioctl(self, req, flags): ...
-    def set(self) -> None:
+    def ioctl(self, req, flags, /): ...
+    def set(self, /) -> None:
         """
         Set the flag.  If there is a task waiting on the flag, it will be scheduled
         to run.
         """
         ...
 
-    def clear(self) -> None:
+    def clear(self, /) -> None:
         """
         Clear the flag. This may be used to ensure that a possibly previously-set
         flag is clear before waiting for it.
         """
         ...
 
-    async def wait(self) -> None:
+    async def wait(self, /) -> None:
         """
         Wait for the flag to be set.  If the flag is already set then it returns
         immediately.  The flag is automatically reset upon return from ``wait``.
