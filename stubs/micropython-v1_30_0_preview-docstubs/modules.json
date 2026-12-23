@@ -8,7 +8,7 @@
         "firmware": "micropython-v1_30_0_preview",
         "nodename": "micropython",
         "version": "v1.30.0-preview",
-        "release": "v1.30.0-preview-522-g43377f87f",
+        "release": "v1.30.0-preview-524-g2a26d8e3d",
         "sysname": "micropython"
     },
     "stubber": {
@@ -355,6 +355,10 @@
         {
             "file": "rp2/Flash.pyi",
             "module": "Flash"
+        },
+        {
+            "file": "rp2/HSTX.pyi",
+            "module": "HSTX"
         },
         {
             "file": "rp2/PIO.pyi",

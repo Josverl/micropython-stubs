@@ -22,6 +22,7 @@ from _typeshed import ReadableBuffer, WriteableBuffer, Incomplete
 from typing_extensions import Protocol, Self, TYPE_CHECKING, TypeVar, TypeAlias, Awaitable
 from rp2.DMA import DMA
 from rp2.Flash import Flash
+from rp2.HSTX import HSTX
 from rp2.PIO import PIO
 from rp2.StateMachine import StateMachine
 from _mpy_shed import AnyReadableBuf, AnyWritableBuf, _IRQ
