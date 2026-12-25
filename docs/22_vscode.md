@@ -14,7 +14,7 @@ This page will focus on configuring Pylance and Pyright to use the MicroPython s
 
 Vscode has a flexible configuration system with settings that can be set at the user, workspace or folder level.
 The settings can be stored in a `settings.json` file in the `.vscode` folder of the workspace or at a user level where they are shared across projects, but can be overridden if needed.
-Most settings can be entered through the VSCode UX, a few need to entered directly into the `settings.json` file.
+Most settings can be entered through the VSCode UX, a few need to be entered directly into the `settings.json` file.
 In this document I show the .json file configuration, but the same settings can (often) be entered in the UX.  
 
 In addition Pyright can be configured using a `pyrightconfig.json` or `pyproject.toml` file in the root of the workspace folders.
@@ -25,7 +25,7 @@ Most, if not all, settings described below can be set via either method or combi
 Using pyproject.toml for configuration is the preferred way, as it can also be used for the configuration of other tools in the Python ecosystem, such as for configuration of multiple tools and the installation of the stubs.
 See <project:#pyproject-config> for a sample.
 
-## Install the stubs from PyPi
+## Install the stubs from PyPI  
 
 The simplest setup is [mpstubs](12_mpstubs.md): select your board and Pyright
 to install the stubs into `typings` and configure Pyright in `pyproject.toml`.
