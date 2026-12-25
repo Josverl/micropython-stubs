@@ -4,7 +4,7 @@
 
 This section is only relevant if you are using a local copy of the stubs and want to create a symbolic link from your project to a `stubs` or a `publish` sub-folder for testing or development purposes.
 
-To create the symbolic link to the `micropython-stubs/stubs` folder the instructions differ slightly for each OS/
+To create the symbolic link to the `micropython-stubs/stubs` folder the instructions differ slightly for each OS.
 The below examples assume that the micropython-stubs repo is cloned 'next-to' your project folder.
 please adjust as needed.
 
@@ -34,7 +34,7 @@ Therefore `Resolve-Path` is used to resolve the relative path to an absolute pat
 
 or use [mklink](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mklink) in an (elevated) command prompt.
 
-```
+```bat
 mklink /d all-stubs c:\develop\micropython-stubs\stubs
 ```
 
