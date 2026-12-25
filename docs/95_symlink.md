@@ -34,7 +34,7 @@ Therefore `Resolve-Path` is used to resolve the relative path to an absolute pat
 
 or use [mklink](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/mklink) in an (elevated) command prompt.
 
-```
+```bat
 mklink /d all-stubs c:\develop\micropython-stubs\stubs
 ```
 
