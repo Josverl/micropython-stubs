@@ -28,7 +28,7 @@ I found that I still need to specify the paths to get mypy to work in this confi
 
 *`pyproject.toml` with stub installed in a virtual environment `.venv`:*
 
-```
+```toml
 [tool.mypy]
 platform = "linux"
 mypy_path = ".venv/Lib/site-packages"
