@@ -19,7 +19,7 @@ See: <https://github.com/pylint-dev/astroid/pull/2182>
 Partial test results are:
 
 1) init_hook should be updated to include the stubs folder.
-    `init-hook='import sys;sys.path[1:1] = ["./typings",];`
+    `init-hook='import sys;sys.path[1:1] = ["./typings",];'`
 2) all modules must be stored in `modulename/__init__.pyi` format, which is not the current format (`modulename.pyi`).
 
 :::

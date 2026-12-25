@@ -82,7 +82,7 @@ feat_stdlib\check_sys\check_sys.py:32: | `previous = sys.atexit(byebye)  # stubs
 
 Different ports (and boards) implement a different subset of the MicroPython functionality.
 Sometimes this is due to hardware differences, sometimes it is due to the fact that the port is not yet fully implemented.
-In testing a number of these differences have been encounters, and silenced to reduce the test-noise caused by these differences.
+In testing a number of these differences have been encountered, and silenced to reduce the test-noise caused by these differences.
 
 QA test | code fragment | type check error
 -------- | -------------- | ----------------
