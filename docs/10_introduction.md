@@ -10,7 +10,7 @@ which combines documentation with introspection to build a comprehensive set of 
 Currently over 3.000 stub files of multiple MicroPython versions and modules are available to help you :
 
 - write code quicker
-- with less errors,
+- with fewer errors,
 - get help from code completion,
 - use static type checking,
 - and improve the overall development experience while writing [MicroPython](https://micropython.org/).
@@ -28,7 +28,7 @@ Stubs are like cheat sheets for your code. They provide hints, auto-completion, 
 3. **Code Completion**: Say goodbye to endless Googling. Stubs provide context-aware auto-completion, even for board-specific features.
 4. **Static Type Checking**: By adding typing information, you’ll catch type-related bugs before they cause runtime issues.
 
-The stubs are packaged and published to PyPi as [Pep 561 stub-only](https://peps.python.org/pep-0561/#stub-only-packages) packages to allow them to be installed and used with ease.
+The stubs are packaged and published to PyPI as [PEP 561 stub-only](https://peps.python.org/pep-0561/#stub-only-packages) packages to allow them to be installed and used with ease.
 
 For the simplest project setup, use [mpstubs](12_mpstubs.md) to choose and
 install a stub package and configure your type checker.
@@ -39,17 +39,17 @@ Type stubs are used by IDEs, linters, and static type checkers to provide a bett
 
 If you:
 
-- Use a modern Editor or IDE that supports Python static type checking
-- Install the MicroPython Stubs on you computer (not on the MCU)
+- Use a modern editor or IDE that supports Python static type checking
+- Install the MicroPython Stubs on your computer (not on the MCU)
 - Add some basic configuration to your IDE
 - Use static type checking in your development process
 
-Y=ou can benefit from:
+You can benefit from:
 
-- MicroPython specific auto completion, of arguments and things like board specific Pin names
-- Tooltips with documentation of the MicroPython stdlib and included modules , specific to you port and board
+- MicroPython specific auto completion, of arguments and things like board specific pin names
+- Tooltips with documentation of the MicroPython stdlib and included modules , specific to your port and board
 - Direct feedback or errors if you provide incorrect parameters to functions or methods
-- Adding additional checks to you CI/CD Pipelines to catch errors before they are merged into the main branch
+- Adding additional checks to your CI/CD Pipelines to catch errors before they are merged into the main branch
 - Refactor with confidence, knowing that the type checker will help you catch more errors.
 
 
