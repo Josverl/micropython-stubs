@@ -1,6 +1,6 @@
-# Type check PIO code using the @rp2_asm decorator  
-
 (rp2_asm)=
+
+# Type check PIO code using the @rp2_asm decorator  
 
 ## enable type checking for RP2 PIO code
 

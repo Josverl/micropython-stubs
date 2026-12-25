@@ -1,8 +1,8 @@
-# Configuring VSCode, Pylance or Pyright
-
 (vscode_config)=
 (pylance_config)=
 (pyright_config)=
+
+# Configuring VSCode, Pylance or Pyright
 
 VSCode `can use multiple static type checkers and linters such as :
 
