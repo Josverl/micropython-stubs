@@ -34,7 +34,7 @@ I have not found a way to have the type checkers enable it by default, or to red
 
 ## Disable typechecker warnings for RP2 PIO code
 
-As  RP2 ASM PIO code is not exactly valid Python code, typecheckes will show multiple warnings for those code sections.
+As  RP2 ASM PIO code is not exactly valid Python code, type checkers will show multiple warnings for those code sections.
 It is possible to disable these warnings for the specific sections of code by using the `@no_type_check` decorator.
 
     When applied to a function, `@no_type_check` indicates that static type
