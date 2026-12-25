@@ -1,15 +1,16 @@
-(rp2_asm)=
 # Type check PIO code using the @rp2_asm decorator  
 
+(rp2_asm)=
 
 ## enable type checking for RP2 PIO code
+
 The @rp2.asm_pio decorator allows you to define custom PIO programs in MicroPython, making it easier to control low-level I/O operations on RP2-based boards. By placing your assembly code within this decorator, you can write PIO instructions in Python format and leverage the PIO state machines for tasks like precise timing and parallel data handling, all without leaving the comfort of Python.
 
 PIO instructions do not follow standard Python syntax, so most type checkers cannot parse them by default. This assembly-like approach is specific to the PIO hardware and relies on features not recognized by typical Python tools.
 
-To enable type checking for PIO code, you can the following block before the first `@rp2.asm_pio` function.  
+To enable type checking for PIO code, you can add the following block before the first `@rp2.asm_pio` function.  
 
-```py 
+```py
 # -----------------------------------------------
 # add type hints for the rp2.asm_pio PIO Instructions
 TYPE_CHECKING = False
@@ -20,22 +21,20 @@ if TYPE_CHECKING:
 
 This block of code does the following:
 
- - Set TYPE_CHECKING to False. [A bit of a shortcut - discussion in typing community](https://discuss.python.org/t/specify-type-checking-false-without-typing-import/76766)
- - If TYPE_CHECKING is True, that means that a type-checker is assessing the code , and it imports all the necessary types from rp2.asm_pio.
-   This ensures that type checkers can understand the PIO instructions, even though they do not follow standard Python syntax. 
+- Set TYPE_CHECKING to False. [A bit of a shortcut - discussion in typing community](https://discuss.python.org/t/specify-type-checking-false-without-typing-import/76766)
+- If TYPE_CHECKING is True, that means that a type-checker is assessing the code , and it imports all the necessary types from rp2.asm_pio.
+   This ensures that type checkers can understand the PIO instructions, even though they do not follow standard Python syntax.
    This is useful for catching errors in your PIO code before running it on your RP2 board.
 
-the current instructions are for the `RP2040` processor, used by the `RPI_PICO`. 
+the current instructions are for the `RP2040` processor, used by the `RPI_PICO`.
 They do not (yet) include instructions for the `RP2350` processor, used by the `RPI_PICO2`.
-
 
 There are a number of  side effects such as the introduction of a number of keywords in the global scope , that do not actually exist.
 I have not found a way to have the type checkers enable it by default, or to reduce the scope to just the asm_pio methods.
 
-
 ## Disable typechecker warnings for RP2 PIO code
 
-As  RP2 ASM PIO code is not exactly valid Python code, typecheckes will show multiple warnings for those code sections. 
+As  RP2 ASM PIO code is not exactly valid Python code, typecheckes will show multiple warnings for those code sections.
 It is possible to disable these warnings for the specific sections of code by using the `@no_type_check` decorator.
 
     When applied to a function, `@no_type_check` indicates that static type
@@ -59,9 +58,7 @@ def blink_1hz():
     # ...
 ```
 
-
 ## PyCharm specific Configuration
-
 
 ### Disable Pycharm warnings for RP2 PIO code
 
@@ -86,8 +83,6 @@ def blink_1hz():
     jmp(x_dec, "delay_high")
     # ...
 ```
-
-
 
 ### Disable Pycharm warnings for RP2 PIO code
 
