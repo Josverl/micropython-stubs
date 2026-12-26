@@ -22,7 +22,7 @@ represented by VFS classes.
 # origin module:: repos/micropython/docs/library/vfs.rst
 from __future__ import annotations
 
-from typing import List, overload
+from typing import List, Literal, overload
 
 from _typeshed import Incomplete
 
@@ -129,10 +129,10 @@ class AbstractBlockDev(ABC, _BlockDeviceProtocol):  # type: ignore - Workaround 
     #
     @abstractmethod
     @overload
-    def readblocks(self, block_num: int, buf: bytearray) -> bool: ...
+    def readblocks(self, block_num: int, buf: bytearray, /) -> bool: ...
     @abstractmethod
     @overload
-    def readblocks(self, block_num: int, buf: bytearray, offset: int) -> bool:
+    def readblocks(self, block_num: int, buf: bytearray, offset: int, /) -> bool:
         """
         The first form reads aligned, multiples of blocks.
         Starting at the block given by the index *block_num*, read blocks from
@@ -179,11 +179,10 @@ class AbstractBlockDev(ABC, _BlockDeviceProtocol):  # type: ignore - Workaround 
 
     @abstractmethod
     @overload
-    def ioctl(self, op: int, arg) -> int | None: ...
-    #
+    def ioctl(self, op: Literal[4], arg, /) -> int: ...
     @abstractmethod
     @overload
-    def ioctl(self, op: int) -> int | None:
+    def ioctl(self, op: int, arg, /) -> int | None:
         """
          Control the block device and query its parameters.  The operation to
          perform is given by *op* which is one of the following integers:
@@ -209,6 +208,8 @@ class AbstractBlockDev(ABC, _BlockDeviceProtocol):  # type: ignore - Workaround 
         the driver assumes responsibility for detecting the need for erasure.
 
         Unless otherwise stated ``ioctl(op, arg)`` can return ``None``.
+        Both arguments are required and are passed positionally, even when
+        the operation does not use ``arg``.
         Consequently an implementation can ignore unused values of ``op``. Where
         ``op`` is intercepted, the return value for operations 4 and 5 are as
         detailed above. Other operations should return 0 on success and non-zero
@@ -245,7 +246,7 @@ def mount() -> List[tuple[Incomplete, str]]:
     ...
     
 
-def umount(mount_point: Incomplete) -> None:
+def umount(mount_point: Incomplete, /) -> None:
     """
     Unmount a filesystem. *mount_point* can be a string naming the mount location,
     or a previously-mounted filesystem object.  During the unmount process the
