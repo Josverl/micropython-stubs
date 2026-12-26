@@ -1,0 +1,16 @@
+"""Platform-dependent pin functions (CONFIG_MICROPY_DYNAMIC_PINCTRL)."""
+
+from __future__ import annotations
+
+from typing import overload
+
+class PinMux:
+    """A pin/function encoding; names require generated pinmux definitions."""
+
+    @overload
+    def __init__(self, func: str | int, /) -> None: ...
+    @overload
+    def __init__(self, pin: int, function: int, /) -> None: ...
+    def __int__(self) -> int: ...
+    def pin(self) -> int: ...
+    def function(self) -> int: ...

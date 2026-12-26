@@ -6,9 +6,20 @@ for MicroPython running in WebAssembly environments, enabling bidirectional
 communication between Python and JavaScript code.
 """
 
-from typing import Any, Iterator, TypeVar, Union, overload
+from typing import Any, Coroutine, Generator, Iterator, TypeVar, Union, overload
 
 T = TypeVar("T")
+
+def can_run_sync() -> bool:
+    """Return whether the current WebAssembly context supports JSPI suspension."""
+    ...
+
+@overload
+def run_sync(awaitable: Coroutine[Any, Any, T] | Generator[JsProxy | None, Any, T], /) -> T: ...
+@overload
+def run_sync(awaitable: JsProxy, /) -> Any:
+    """Wait for a Python coroutine/generator or JS promise. Raises without JSPI."""
+    ...
 
 class JsProxy:
     """
