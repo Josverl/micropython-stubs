@@ -1,4 +1,6 @@
 # ruff: noqa: PYI036 # This is the module declaring BaseException
+from __future__ import annotations
+
 import _ast
 import sys
 import types
@@ -14,8 +16,10 @@ from typing import (  # noqa: Y022
     IO,
     Any,
     BinaryIO,
+    Callable,
     ClassVar,
     Generic,
+    List,
     Mapping,
     MutableMapping,
     MutableSequence,
@@ -39,6 +43,7 @@ from _typeshed import (
     ConvertibleToFloat,
     ConvertibleToInt,
     FileDescriptorOrPath,
+    Incomplete,
     MaybeNone,
     OpenBinaryMode,
     OpenBinaryModeReading,
@@ -64,6 +69,7 @@ from _typeshed import (
 
 # we can't import `Literal` from typing or mypy crashes: see #11247
 from typing_extensions import (  # noqa: Y023
+    Awaitable,
     Concatenate,
     Literal,
     LiteralString,
@@ -72,6 +78,7 @@ from typing_extensions import (  # noqa: Y023
     TypeAlias,
     TypeGuard,
     TypeIs,
+    TypeVar,
     TypeVarTuple,
     deprecated,
 )
@@ -316,25 +323,33 @@ class int:
         def bit_count(self) -> int: ...
 
     if sys.version_info >= (3, 11):
-        def to_bytes(self, length: SupportsIndex = 1, byteorder: Literal["little", "big"] = "big", *, signed: bool = False) -> bytes: ...  # type: ignore
+        def to_bytes(self, size, byteorder, /, *, signed=False) -> bytes:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
         @classmethod
-        def from_bytes(
-            cls,
-            bytes: Iterable[SupportsIndex] | SupportsBytes | ReadableBuffer,
-            byteorder: Literal["little", "big"] = "big",
-            *,
-            signed: bool = False,  # type: ignore
-        ) -> Self: ...
+        def from_bytes(cls, bytes, byteorder) -> Self:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
     else:
-        def to_bytes(self, length: SupportsIndex, byteorder: Literal["little", "big"], *, signed: bool = False) -> bytes: ...  # type: ignore
+        def to_bytes(self, size, byteorder, /, *, signed=False) -> bytes:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
         @classmethod
-        def from_bytes(
-            cls,
-            bytes: Iterable[SupportsIndex] | SupportsBytes | ReadableBuffer,
-            byteorder: Literal["little", "big"],
-            *,
-            signed: bool = False,  # type: ignore
-        ) -> Self: ...
+        def from_bytes(cls, bytes, byteorder) -> Self:
+            """
+            In MicroPython, `byteorder` parameter must be positional (this is
+            compatible with CPython).
+            """
+            ...
 
     if sys.version_info >= (3, 12):
         def is_integer(self) -> Literal[True]: ...
@@ -521,7 +536,23 @@ class str(Sequence[str]):
     @overload
     def center(self, width: SupportsIndex, fillchar: str = " ", /) -> str: ...  # type: ignore[misc]  # type: ignore
     def count(self, sub: str, start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> int: ...
-    def encode(self, encoding: str = "utf-8", errors: str = "strict") -> bytes: ...  # type: ignore
+    def encode(self, encoding="utf-8") -> bytes:
+        """
+        Encode the string to bytes using the specified *encoding*.
+
+        MicroPython supports the following encodings:
+
+        - ``'utf-8'`` or ``'utf8'`` - UTF-8 encoding (default)
+        - ``'ascii'`` - ASCII encoding (subset of UTF-8)
+
+        Example::
+
+            >>> '© 2024'.encode('utf-8')  # Copyright symbol
+            b'\xc2\xa9 2024'
+
+        Raises ``LookupError`` if the encoding is not supported.
+        """
+        ...
     def endswith(self, suffix: str | tuple[str, ...], start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> bool: ...
     @overload
     def expandtabs(self: LiteralString, tabsize: SupportsIndex = 8) -> LiteralString: ...
@@ -680,6 +711,10 @@ class str(Sequence[str]):
     def __getnewargs__(self) -> tuple[str]: ...
 
 class bytes(Sequence[int]):
+    def format(self, *args: object, **kwargs: object) -> bytes: ...
+    """
+    |see_cpython| `python:bytes`.
+    """
     @overload
     def __new__(cls, o: Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer, /) -> Self: ...
     @overload
@@ -689,7 +724,36 @@ class bytes(Sequence[int]):
     def capitalize(self) -> bytes: ...
     def center(self, width: SupportsIndex, fillchar: bytes = b" ", /) -> bytes: ...  # type: ignore
     def count(self, sub: ReadableBuffer | SupportsIndex, start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> int: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...  # type: ignore
+    def decode(self, encoding="utf-8", errors="strict") -> str:
+        """
+        Decode the bytes object to a string using the specified *encoding*.
+
+        MicroPython supports the following encodings:
+
+        - ``'utf-8'`` or ``'utf8'`` - UTF-8 encoding (default)
+        - ``'ascii'`` - ASCII encoding (subset of UTF-8)
+
+        The *errors* parameter controls how decoding errors are handled:
+
+        - ``'strict'`` - Raise a ``UnicodeError`` on invalid UTF-8 (default)
+        - ``'ignore'`` - Skip invalid bytes (requires ``MICROPY_PY_BUILTINS_BYTES_DECODE_ERRORS``)
+        - ``'replace'`` - Replace invalid bytes with U+FFFD '�' (requires ``MICROPY_PY_BUILTINS_BYTES_DECODE_ERRORS``)
+
+        .. note::
+            Error handler support depends on build configuration. On constrained
+            systems, only ``'strict'`` mode may be available.
+
+        Example::
+
+            >>> b'\xc2\xa9 2024'.decode('utf-8')  # © symbol
+            '© 2024'
+            >>> b'hello\xffworld'.decode('utf-8', 'ignore')  # Skip invalid bytes
+            'helloworld'
+
+        Raises ``LookupError`` if the encoding is not supported, or
+        ``UnicodeError`` if the data contains invalid UTF-8 and ``errors='strict'``.
+        """
+        ...
     def endswith(
         self,
         suffix: ReadableBuffer | tuple[ReadableBuffer, ...],
@@ -770,6 +834,9 @@ class bytes(Sequence[int]):
     def __buffer__(self, flags: int, /) -> memoryview: ...
 
 class bytearray(MutableSequence[int]):
+    """
+    |see_cpython| `python:bytearray`.
+    """
     @overload
     def __init__(self) -> None: ...
     @overload
@@ -877,6 +944,9 @@ _IntegerFormats: TypeAlias = Literal[
 
 @final
 class memoryview(Sequence[_I]):
+    """
+    |see_cpython| `python:memoryview`.
+    """
     @property
     def format(self) -> str: ...
     @property
@@ -977,6 +1047,9 @@ class bool(int):
 
 @final
 class slice(Generic[_StartT, _StopT, _StepT]):
+    """
+    The *slice* builtin is the type that slice objects have.
+    """
     @property
     def start(self) -> _StartT: ...
     @property
@@ -1328,7 +1401,7 @@ class _NotImplementedType(Any):
     # for NotImplemented() much better
     __call__: NotImplemented  # type: ignore[valid-type]  # pyright: ignore[reportInvalidTypeForm]
 
-# NotImplemented: _NotImplementedType
+NotImplemented: _NotImplementedType
 
 def abs(x: SupportsAbs[_T], /) -> _T: ...
 def all(iterable: Iterable[object], /) -> bool: ...
@@ -1406,7 +1479,13 @@ def compile(
 ) -> Any: ...
 def copyright() -> None: ...
 def credits() -> None: ...
-def delattr(obj: object, name: str, /) -> None: ...
+def delattr(obj, name) -> None:
+    """
+    The argument *name* should be a string, and this function deletes the named
+    attribute from the object given by *obj*.
+    """
+    ...
+
 def dir(o: object = ..., /) -> list[str]: ...
 @overload
 def divmod(x: SupportsDivMod[_T_contra, _T_co], y: _T_contra, /) -> _T_co: ...
@@ -1421,7 +1500,7 @@ if sys.version_info >= (3, 13):
         /,
         globals: dict[str, Any] | None = None,  # type: ignore
         locals: Mapping[str, object] | None = None,  # type: ignore
-    ) -> Any: ...
+    ) -> Incomplete: ...
 
 else:
     def eval(
@@ -1429,7 +1508,7 @@ else:
         globals: dict[str, Any] | None = None,  # type: ignore
         locals: Mapping[str, object] | None = None,  # type: ignore
         /,
-    ) -> Any: ...
+    ) -> Incomplete: ...
 
 # Comment above regarding `eval` applies to `exec` as well
 if sys.version_info >= (3, 13):
@@ -1945,9 +2024,9 @@ class BaseException:
         def add_note(self, note: str, /) -> None: ...
 
 class GeneratorExit(BaseException): ...
-class KeyboardInterrupt(BaseException): ...
+class KeyboardInterrupt(Exception): ...
 
-class SystemExit(BaseException):
+class SystemExit(Exception):
     code: sys._ExitCode
 
 class Exception(BaseException): ...
@@ -1965,7 +2044,7 @@ class OSError(Exception):
         winerror: int
 
 # EnvironmentError = OSError
-# IOError = OSError
+IOError = OSError
 if sys.platform == "win32":
     WindowsError = OSError
 
@@ -2018,10 +2097,10 @@ class TypeError(Exception): ...
 class ValueError(Exception): ...
 class FloatingPointError(ArithmeticError): ...
 class OverflowError(ArithmeticError): ...
-class ZeroDivisionError(ArithmeticError): ...
+class ZeroDivisionError(Exception): ...
 class ModuleNotFoundError(ImportError): ...
-class IndexError(LookupError): ...
-class KeyError(LookupError): ...
+class IndexError(Exception): ...
+class KeyError(Exception): ...
 class UnboundLocalError(NameError): ...
 
 class BlockingIOError(OSError):
@@ -2041,7 +2120,7 @@ class NotADirectoryError(OSError): ...
 class PermissionError(OSError): ...
 class ProcessLookupError(OSError): ...
 class TimeoutError(OSError): ...
-class NotImplementedError(RuntimeError): ...
+class NotImplementedError(Exception): ...
 class RecursionError(RuntimeError): ...
 class IndentationError(SyntaxError): ...
 class TabError(IndentationError): ...

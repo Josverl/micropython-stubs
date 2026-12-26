@@ -15,6 +15,9 @@ class USBDevice:
               returns the same object reference.
     """
 
+    # mp_available
+    builtin_driver: bool | Incomplete
+
     BUILTIN_NONE: Incomplete
     BUILTIN_DEFAULT: Incomplete
     BUILTIN_CDC: Incomplete

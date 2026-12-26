@@ -51,6 +51,10 @@ class SSLContext:
     constants.
     """
 
+    # Implemented by the C level attr handler, so not visible to createstubs.
+    # mp_available
+    verify_mode: int
+    """Certificate verification mode: `CERT_NONE`, `CERT_OPTIONAL` or `CERT_REQUIRED`."""
     _context: Incomplete
     def __init__(self, *args) -> None: ...
     @property
