@@ -1,15 +1,11 @@
 (flatview)=
 # Overview of all modules
 
-A simple way to discover if stubs for a specific module have been published is to check the .
-This offers a searchable and exportable view of the all_modules.json file that is automatically updated when new stubs are published.
+A simple way to discover if stubs for a specific module have been published is to check the [view of all modules](https://flatdata.app/github.com/Josverl/micropython-stubs/all_modules.json).
+This offers a searchable view of the all_modules.json file that is automatically updated when new stubs are published.
 
-:::{figure} img/flatgithub.png
-[view of all modules](https://flatgithub.com/Josverl/micropython-stubs?filename=all_modules.json)
-
-View the list of all modules that are currently available as stubs.
-This view is created using the [Flat Viewer](https://githubnext.com/projects/flat-data) project.
-:::
+The view is provided by [Flat Data](https://flatdata.app/), a third-party viewer that opens data files, such as JSON and CSV, as a table that you can sort, filter and share.
+It is a spiritual successor to the Flat Viewer (flatgithub.com), which is no longer available.
 
 :::{note}
 
