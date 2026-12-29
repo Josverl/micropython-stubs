@@ -90,16 +90,17 @@ from tls import *
 from typing_extensions import Awaitable, Never, Self, TypeAlias, TypeVar
 
 if sys.version_info >= (3, 13):
-    pass
+    from _ssl import HAS_PSK as HAS_PSK
 
 if True:
-    pass
+    from _ssl import RAND_pseudo_bytes as RAND_pseudo_bytes
 
 if sys.version_info < (3, 10):
-    pass
+    from _ssl import RAND_egd as RAND_egd
 
 if sys.platform == "win32":
-    pass
+    from _ssl import enum_certificates as enum_certificates
+    from _ssl import enum_crls as enum_crls
 
 _PCTRTT: TypeAlias = tuple[tuple[str, str], ...]
 _PCTRTTT: TypeAlias = tuple[_PCTRTT, ...]

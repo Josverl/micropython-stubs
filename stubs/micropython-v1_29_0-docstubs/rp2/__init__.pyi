@@ -27,7 +27,6 @@ from rp2.StateMachine import StateMachine
 from _mpy_shed import AnyReadableBuf, AnyWritableBuf, _IRQ
 from machine import Pin
 from micropython import const
-from rp2 import bootsel_button
 from rp2.asm_pio_rp2040 import *
 from typing import Callable, List, Literal, Union, overload
 from vfs import AbstractBlockDev
@@ -53,6 +52,7 @@ def asm_pio(
     push_thresh=32,
     pull_thresh=32,
     fifo_join=PIO.JOIN_NONE,
+    origin: int = -1,
 ) -> Callable[[Callable[[], object]], _PIO_ASM_Program]:
     """
     Assemble a PIO program.
@@ -137,13 +137,13 @@ def country(code: str, /) -> None:
 
 class StateMachine:
     @overload
-    def get(self, buf: None = None, shift: int = 0) -> int: ...
+    def get(self, buf: None = None, shift: int = 0, /) -> int: ...
     @overload
-    def get(self, buf: WriteableBuffer, shift: int = 0) -> WriteableBuffer: ...
+    def get(self, buf: WriteableBuffer, shift: int = 0, /) -> WriteableBuffer: ...
     @overload
     def active(self) -> bool: ...
     @overload
-    def active(self, value: Union[bool, int]) -> bool:
+    def active(self, value: Union[bool, int], /) -> bool:
         """
         Gets or sets whether the state machine is currently running.
 
@@ -156,7 +156,7 @@ class StateMachine:
 
 class Flash:
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf) -> None:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, /) -> None:
         """
         The first form reads aligned, multiples of blocks.
         Starting at the block given by the index *block_num*, read blocks from
@@ -166,7 +166,7 @@ class Flash:
         """
 
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int) -> None:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int, /) -> None:
         """
         The second form allows reading at arbitrary locations within a block,
         and arbitrary lengths.
@@ -176,7 +176,7 @@ class Flash:
         """
 
     @overload
-    def writeblocks(self, block_num: int, buf: AnyReadableBuf) -> None:
+    def writeblocks(self, block_num: int, buf: AnyReadableBuf, /) -> None:
         """
         The first form writes aligned, multiples of blocks, and requires that the
         blocks that are written to be first erased (if necessary) by this method.
@@ -187,7 +187,7 @@ class Flash:
         """
 
     @overload
-    def writeblocks(self, block_num: int, buf: AnyReadableBuf, offset: int) -> None:
+    def writeblocks(self, block_num: int, buf: AnyReadableBuf, offset: int, /) -> None:
         """
         The second form allows writing at arbitrary locations within a block,
         and arbitrary lengths.  Only the bytes being written should be changed,
@@ -202,10 +202,9 @@ class Flash:
         """
 
     @overload
-    def ioctl(self, op: int, arg: int) -> int | None: ...
-    #
+    def ioctl(self, op: Literal[4], arg: int, /) -> int: ...
     @overload
-    def ioctl(self, op: int) -> int | None:
+    def ioctl(self, op: int, arg: int, /) -> int | None:
         """
         These methods implement the simple and extended
         :ref:`block protocol <block-device-interface>` defined by

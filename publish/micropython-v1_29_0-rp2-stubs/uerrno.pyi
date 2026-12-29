@@ -4,6 +4,7 @@ from errno import EADDRINUSE as EADDRINUSE
 from errno import EAGAIN as EAGAIN
 from errno import EALREADY as EALREADY
 from errno import EBADF as EBADF
+from errno import EBUSY as EBUSY
 from errno import ECONNABORTED as ECONNABORTED
 from errno import ECONNREFUSED as ECONNREFUSED
 from errno import ECONNRESET as ECONNRESET
@@ -18,6 +19,7 @@ from errno import ENODEV as ENODEV
 from errno import ENOENT as ENOENT
 from errno import ENOMEM as ENOMEM
 from errno import ENOTCONN as ENOTCONN
+from errno import ENOTSUP as ENOTSUP
 from errno import EOPNOTSUPP as EOPNOTSUPP
 from errno import EPERM as EPERM
 from errno import ETIMEDOUT as ETIMEDOUT

@@ -44,9 +44,8 @@ Python SDK, refer to:
 from typing import Final, Optional
 
 from _typeshed import Incomplete
-from typing_extensions import TYPE_CHECKING, Protocol, Self
-
 from micropython import const  # type: ignore
+from typing_extensions import TYPE_CHECKING, Protocol, Self
 
 #  ref: https://github.com/Josverl/PIO_ASM_typing
 
@@ -137,7 +136,6 @@ if TYPE_CHECKING:
     # program must load. Most commonly this is used for programs that must load
     # at offset 0, because they use data based JMPs with the (absolute) jmp target
     # being stored in only a few bits. This directive is invalid outside of a program
-
     ####################################################################################
     def delay(delay: int) -> _PIOInstr:
         """rp2.PIO delay modifier.

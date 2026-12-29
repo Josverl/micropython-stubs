@@ -4,6 +4,9 @@ from socket import AF_INET6 as AF_INET6
 from socket import AF_UNIX as AF_UNIX
 from socket import IP_ADD_MEMBERSHIP as IP_ADD_MEMBERSHIP
 from socket import IP_DROP_MEMBERSHIP as IP_DROP_MEMBERSHIP
+from socket import IPPROTO_SEC as IPPROTO_SEC
+from socket import IPPROTO_TCP as IPPROTO_TCP
+from socket import IPPROTO_UDP as IPPROTO_UDP
 from socket import MSG_DONTROUTE as MSG_DONTROUTE
 from socket import MSG_DONTWAIT as MSG_DONTWAIT
 from socket import MSG_PEEK as MSG_PEEK
@@ -16,6 +19,7 @@ from socket import SOCK_DGRAM as SOCK_DGRAM
 from socket import SOCK_RAW as SOCK_RAW
 from socket import SOCK_STREAM as SOCK_STREAM
 from socket import SOL_SOCKET as SOL_SOCKET
+from socket import Socket as Socket
 from socket import getaddrinfo as getaddrinfo
 from socket import inet_ntop as inet_ntop
 from socket import inet_pton as inet_pton

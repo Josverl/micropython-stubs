@@ -26,27 +26,27 @@ class Stream:
     s: _TSocket
     e: Dict[str, Any]
     out_buf: bytes
-    def __init__(self, s: _TSocket, e: Dict[str, Any] = {}) -> None:
+    def __init__(self, s: _TSocket, e: Dict[str, Any] = {}, /) -> None:
         """
         This represents a TCP stream connection.  To minimise code this class implements
         both a reader and a writer, and both ``StreamReader`` and ``StreamWriter`` alias to
         this class.
         """
 
-    def get_extra_info(self, v) -> Any:
+    def get_extra_info(self, v, /) -> Any:
         """
         Get extra information about the stream, given by *v*.  The valid values for *v* are:
         ``peername``.
         """
         ...
 
-    def close(self) -> None:
+    def close(self, /) -> None:
         """
         Close the stream.
         """
         ...
 
-    async def wait_closed(self) -> None:
+    async def wait_closed(self, /) -> None:
         """
         Wait for the stream to close.
 
@@ -54,7 +54,7 @@ class Stream:
         """
         ...
 
-    def read(self, n: int = -1) -> Generator[Incomplete, None, Incomplete]:
+    def read(self, n: int = -1, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read up to *n* bytes and return them.  If *n* is not provided or -1 then read all
         bytes until EOF.  The returned value will be an empty bytes object if EOF is
@@ -64,7 +64,7 @@ class Stream:
         """
         ...
 
-    def readinto(self, buf) -> Generator[Incomplete, None, Incomplete]:
+    def readinto(self, buf, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read up to n bytes into *buf* with n being equal to the length of *buf*.
 
@@ -74,7 +74,7 @@ class Stream:
         """
         ...
 
-    def readexactly(self, n) -> Generator[Incomplete, None, Incomplete]:
+    def readexactly(self, n, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read exactly *n* bytes and return them as a bytes object.
 
@@ -84,7 +84,7 @@ class Stream:
         """
         ...
 
-    def readline(self) -> Generator[Incomplete, None, Incomplete]:
+    def readline(self, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read a line and return it.
 
@@ -92,7 +92,7 @@ class Stream:
         """
         ...
 
-    def write(self, buf) -> None:
+    def write(self, buf, /) -> None:
         """
         Accumulated *buf* to the output buffer.  The data is only flushed when
         `Stream.drain` is called.  It is recommended to call `Stream.drain` immediately
@@ -100,7 +100,7 @@ class Stream:
         """
         ...
 
-    def drain(self) -> Generator[Incomplete, Incomplete, Incomplete]:
+    def drain(self, /) -> Generator[Incomplete, Incomplete, Incomplete]:
         """
         Drain (write) all buffered output data out to the stream.
 
@@ -123,27 +123,27 @@ class StreamWriter(Stream):
     s: _TSocket
     e: Dict[str, Any]
     out_buf: bytes
-    def __init__(self, s: _TSocket, e: Dict[str, Any] = {}) -> None:
+    def __init__(self, s: _TSocket, e: Dict[str, Any] = {}, /) -> None:
         """
         This represents a TCP stream connection.  To minimise code this class implements
         both a reader and a writer, and both ``StreamReader`` and ``StreamWriter`` alias to
         this class.
         """
 
-    def get_extra_info(self, v) -> Any:
+    def get_extra_info(self, v, /) -> Any:
         """
         Get extra information about the stream, given by *v*.  The valid values for *v* are:
         ``peername``.
         """
         ...
 
-    def close(self) -> None:
+    def close(self, /) -> None:
         """
         Close the stream.
         """
         ...
 
-    async def wait_closed(self) -> None:
+    async def wait_closed(self, /) -> None:
         """
         Wait for the stream to close.
 
@@ -151,7 +151,7 @@ class StreamWriter(Stream):
         """
         ...
 
-    def read(self, n: int = -1) -> Generator[Incomplete, None, Incomplete]:
+    def read(self, n: int = -1, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read up to *n* bytes and return them.  If *n* is not provided or -1 then read all
         bytes until EOF.  The returned value will be an empty bytes object if EOF is
@@ -161,7 +161,7 @@ class StreamWriter(Stream):
         """
         ...
 
-    def readinto(self, buf) -> Generator[Incomplete, None, Incomplete]:
+    def readinto(self, buf, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read up to n bytes into *buf* with n being equal to the length of *buf*.
 
@@ -171,7 +171,7 @@ class StreamWriter(Stream):
         """
         ...
 
-    def readexactly(self, n) -> Generator[Incomplete, None, Incomplete]:
+    def readexactly(self, n, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read exactly *n* bytes and return them as a bytes object.
 
@@ -181,7 +181,7 @@ class StreamWriter(Stream):
         """
         ...
 
-    def readline(self) -> Generator[Incomplete, None, Incomplete]:
+    def readline(self, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read a line and return it.
 
@@ -189,7 +189,7 @@ class StreamWriter(Stream):
         """
         ...
 
-    def write(self, buf) -> None:
+    def write(self, buf, /) -> None:
         """
         Accumulated *buf* to the output buffer.  The data is only flushed when
         `Stream.drain` is called.  It is recommended to call `Stream.drain` immediately
@@ -197,7 +197,7 @@ class StreamWriter(Stream):
         """
         ...
 
-    def drain(self) -> Generator[Incomplete, Incomplete, Incomplete]:
+    def drain(self, /) -> Generator[Incomplete, Incomplete, Incomplete]:
         """
         Drain (write) all buffered output data out to the stream.
 
@@ -215,27 +215,27 @@ class StreamReader(Stream):
     s: _TSocket
     e: Dict[str, Any]
     out_buf: bytes
-    def __init__(self, s: _TSocket, e: Dict[str, Any] = {}) -> None:
+    def __init__(self, s: _TSocket, e: Dict[str, Any] = {}, /) -> None:
         """
         This represents a TCP stream connection.  To minimise code this class implements
         both a reader and a writer, and both ``StreamReader`` and ``StreamWriter`` alias to
         this class.
         """
 
-    def get_extra_info(self, v) -> Any:
+    def get_extra_info(self, v, /) -> Any:
         """
         Get extra information about the stream, given by *v*.  The valid values for *v* are:
         ``peername``.
         """
         ...
 
-    def close(self) -> None:
+    def close(self, /) -> None:
         """
         Close the stream.
         """
         ...
 
-    async def wait_closed(self) -> None:
+    async def wait_closed(self, /) -> None:
         """
         Wait for the stream to close.
 
@@ -243,7 +243,7 @@ class StreamReader(Stream):
         """
         ...
 
-    def read(self, n: int = -1) -> Generator[Incomplete, None, Incomplete]:
+    def read(self, n: int = -1, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read up to *n* bytes and return them.  If *n* is not provided or -1 then read all
         bytes until EOF.  The returned value will be an empty bytes object if EOF is
@@ -253,7 +253,7 @@ class StreamReader(Stream):
         """
         ...
 
-    def readinto(self, buf) -> Generator[Incomplete, None, Incomplete]:
+    def readinto(self, buf, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read up to n bytes into *buf* with n being equal to the length of *buf*.
 
@@ -263,7 +263,7 @@ class StreamReader(Stream):
         """
         ...
 
-    def readexactly(self, n) -> Generator[Incomplete, None, Incomplete]:
+    def readexactly(self, n, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read exactly *n* bytes and return them as a bytes object.
 
@@ -273,7 +273,7 @@ class StreamReader(Stream):
         """
         ...
 
-    def readline(self) -> Generator[Incomplete, None, Incomplete]:
+    def readline(self, /) -> Generator[Incomplete, None, Incomplete]:
         """
         Read a line and return it.
 
@@ -281,7 +281,7 @@ class StreamReader(Stream):
         """
         ...
 
-    def write(self, buf) -> None:
+    def write(self, buf, /) -> None:
         """
         Accumulated *buf* to the output buffer.  The data is only flushed when
         `Stream.drain` is called.  It is recommended to call `Stream.drain` immediately
@@ -289,7 +289,7 @@ class StreamReader(Stream):
         """
         ...
 
-    def drain(self) -> Generator[Incomplete, Incomplete, Incomplete]:
+    def drain(self, /) -> Generator[Incomplete, Incomplete, Incomplete]:
         """
         Drain (write) all buffered output data out to the stream.
 
@@ -320,16 +320,16 @@ class Server:
     in an ``async with`` statement to close the server upon exit.
     """
 
-    async def __aenter__(self): ...
-    async def __aexit__(self, exc_type, exc, tb) -> None: ...
+    async def __aenter__(self, /): ...
+    async def __aexit__(self, exc_type, exc, tb, /) -> None: ...
     state: bool
-    def close(self) -> None:
+    def close(self, /) -> None:
         """
         Close the server.
         """
         ...
 
-    async def wait_closed(self) -> None:
+    async def wait_closed(self, /) -> None:
         """
         Wait for the server to close.
 
@@ -337,9 +337,9 @@ class Server:
         """
         ...
 
-    async def _serve(self, s, cb, ssl) -> None: ...
+    async def _serve(self, s, cb, ssl, /) -> None: ...
 
-async def start_server(cb, host, port, backlog: int = 5, ssl: Incomplete | None = None) -> Server:
+async def start_server(cb, /, host, port, backlog: int = 5, ssl: Incomplete | None = None) -> Server:
     """
     Start a TCP server on the given *host* and *port*.  The *callback* will be
     called with incoming, accepted connections, and be passed 2 arguments: reader
@@ -353,4 +353,4 @@ async def start_server(cb, host, port, backlog: int = 5, ssl: Incomplete | None 
     """
     ...
 
-async def stream_awrite(self, buf, off: int = 0, sz: int = -1) -> None: ...
+async def stream_awrite(self, buf, /, off: int = 0, sz: int = -1) -> None: ...

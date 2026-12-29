@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, List, Literal, Optional, Tuple, overload
 
+from _mpy_shed import mp_available
 from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
@@ -75,6 +76,37 @@ class WLAN:
     """
     PM_NONE: int = ...
     PM_POWERSAVE: int = ...
+    SEC_OPEN: int
+    SEC_WEP: int
+    SEC_WPA: int
+    SEC_WPA2: int
+    SEC_WPA_WPA2: int
+    SEC_WPA2_ENT: int
+    SEC_WPA3: int
+    SEC_WPA2_WPA3: int
+    SEC_WAPI: int
+    SEC_OWE: int
+    SEC_WPA3_ENT_192: int
+    SEC_WPA3_EXT_PSK: int
+    SEC_WPA3_EXT_PSK_MIXED_MODE: int
+    SEC_DPP: int
+    SEC_WPA3_ENT: int
+    SEC_WPA2_WPA3_ENT: int
+    SEC_WPA_ENT: int
+    SEC_UNKNOWN: int
+    EAP_NONE: int
+    EAP_PWD: int
+    EAP_PEAP: int
+    EAP_TTLS: int
+    EAP_TLS: int
+    EAP_TTLS_PHASE2_EAP: int
+    EAP_TTLS_PHASE2_MSCHAPV2: int
+    EAP_TTLS_PHASE2_MSCHAP: int
+    EAP_TTLS_PHASE2_PAP: int
+    EAP_TTLS_PHASE2_CHAP: int
+    BAND_MODE_AUTO: int
+    BAND_MODE_2G_ONLY: int
+    BAND_MODE_5G_ONLY: int
     def __init__(self, interface_id: int = ..., /) -> None:
         """
         Create a WLAN network interface object. Supported interfaces are
@@ -99,6 +131,8 @@ class WLAN:
         argument is passed. Otherwise, query current state if no argument is
         provided. Most other methods require active interface.
         """
+
+    @overload
     def connect(
         self,
         ssid: str | None = None,
@@ -106,6 +140,68 @@ class WLAN:
         /,
         *,
         bssid: bytes | None = None,
+    ) -> None:
+        """
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
+        """
+        ...
+
+    @overload
+    @mp_available(port="esp32", macro="MICROPY_PY_NETWORK_WPA_ENTERPRISE")
+    def connect(
+        self,
+        ssid: str | bytes | None = None,
+        key: str | bytes | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+        min_sec: int = ...,
+        eap_method: int = ...,
+        username: str | bytes | None = None,
+        password: str | bytes | None = None,
+        identity: str | bytes | None = None,
+        ca_cert: str | bytes | None = None,
+        ttls_phase2_method: int = ...,
+        pmf_req: bool = False,
+        band_mode: int = ...,
+        client_cert: str | bytes | None = None,
+        private_key: str | bytes | None = None,
+        private_key_password: str | bytes | None = None,
+        disable_time_check: bool = False,
+    ) -> None:
+        """
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
+        """
+        ...
+
+    @overload
+    @mp_available(port="esp32", macro="MICROPY_PY_NETWORK_WPA_ENTERPRISE")
+    def connect(
+        self,
+        ssid: str | bytes | None = None,
+        key: str | bytes | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+        min_sec: int = ...,
+        eap_method: int = ...,
+        username: str | bytes | None = None,
+        password: str | bytes | None = None,
+        identity: str | bytes | None = None,
+        ca_cert: str | bytes | None = None,
+        ttls_phase2_method: int = ...,
+        pmf_req: bool = False,
+        band_mode: int = ...,
+        client_cert: str | bytes | None = None,
+        private_key: str | bytes | None = None,
+        private_key_password: str | bytes | None = None,
+        disable_time_check: bool = False,
     ) -> None:
         """
         Connect to the specified wireless network, using the specified key.

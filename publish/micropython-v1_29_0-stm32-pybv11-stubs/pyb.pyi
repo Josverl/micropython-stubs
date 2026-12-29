@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import Any, Callable, Dict, Final, List, NoReturn, Optional, overload
+from typing import Any, Callable, Dict, Final, List, Literal, NoReturn, Optional, overload
 
 from _mpy_shed import AnyReadableBuf, AnyWritableBuf, HID_Tuple, _OldAbstractBlockDev, _OldAbstractReadOnlyBlockDev
 from _typeshed import Incomplete
@@ -318,7 +318,7 @@ def disable_irq() -> bool:
     """
     ...
 
-def fault_debug(value: bool = False) -> None:
+def fault_debug(value: bool = False, /) -> None:
     """
     Enable or disable hard-fault debugging.  A hard-fault is when there is a fatal
     error in the underlying system, like an invalid memory access.
@@ -912,7 +912,7 @@ class Flash(AbstractBlockDev):
     """
 
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf) -> int:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, /) -> int:
         """
         The first form reads aligned, multiples of blocks.
         Starting at the block given by the index *block_num*, read blocks from
@@ -922,7 +922,7 @@ class Flash(AbstractBlockDev):
         """
 
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int) -> int:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int, /) -> int:
         """
         The second form allows reading at arbitrary locations within a block,
         and arbitrary lengths.
@@ -956,13 +956,16 @@ class Flash(AbstractBlockDev):
         Note that implementations must never implicitly erase blocks if the offset
         argument is specified, even if it is zero.
         """
-    def ioctl(self, op: int, arg: int) -> int | None:
+
+    @overload
+    def ioctl(self, op: Literal[4], arg: int, /) -> int: ...
+    @overload
+    def ioctl(self, op: int, arg: int, /) -> int | None:
         """
         These methods implement the simple and :ref:`extended
         <block-device-interface>` block protocol defined by
         :class:`vfs.AbstractBlockDev`.
         """
-        ...
     @deprecated("This constructor is deprecated and will be removed in a future version of MicroPython")
     @overload
     def __init__(self):
@@ -3168,7 +3171,7 @@ class Timer:
         ``id`` can be 1 to 14.
         """
 
-class Switch:
+class Switch(Pin):
     """
     A Switch object is used to control a push-button switch.
 
@@ -3185,7 +3188,7 @@ class Switch:
 
          pyb.Switch().callback(lambda: pyb.LED(1).toggle())
     """
-    def callback(self, fun: Callable[[], None] | None) -> None:
+    def callback(self, fun: Callable[[], None] | None, /) -> None:
         """
         Register the given function to be called when the switch is pressed down.
         If ``fun`` is ``None``, then it disables the callback.
@@ -3658,7 +3661,7 @@ class USB_HID:
         Return value: if ``data`` is an integer then a new buffer of the bytes received,
         otherwise the number of bytes read into ``data`` is returned.
         """
-    def send(self, data: Sequence[int]) -> int:
+    def send(self, data: Sequence[int], /) -> int:
         """
         Send data over the USB HID interface:
 

@@ -144,7 +144,7 @@ class DMA:
         directly as the keyword arguments for packing.
         """
         ...
-    def active(self, value: Any | None = None) -> bool:
+    def active(self, value: Any | None = None, /) -> bool:
         """
         Gets or sets whether the DMA channel is currently running.
 

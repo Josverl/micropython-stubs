@@ -37,8 +37,8 @@ For example::
 # source version: v1.29.0
 # origin module:: repos/micropython/docs/library/network.rst
 from __future__ import annotations
-from _typeshed import Incomplete
-from typing import overload, Any, List, Optional, Tuple
+from _typeshed import ReadableBuffer, WriteableBuffer, Incomplete
+from typing import Literal, Sequence, overload, Any, List, Optional, Tuple
 from typing_extensions import TypeVar, TypeAlias, Awaitable
 from typing import Protocol
 from network.WLAN import WLAN
@@ -48,6 +48,7 @@ from network.LAN import LAN
 from network.PPP import PPP
 from network.USBD_NCM import USBD_NCM
 from abc import abstractmethod
+from network.HaLow import HaLow
 
 STA_IF: int
 AP_IF: int
@@ -330,6 +331,27 @@ def ipconfig(*args: Any, **kwargs: Any) -> Any:
     """
     ...
 
+@overload
+def ipconfig(self, param: Literal["dhcp4", "has_dhcp4", "dhcp6", "autoconf6"], /) -> bool: ...
+@overload
+def ipconfig(self, param: Literal["has_autoconf6"], /) -> bool | None: ...
+@overload
+def ipconfig(self, param: Literal["addr4"], /) -> tuple[str, str]: ...
+@overload
+def ipconfig(self, param: Literal["addr6"], /) -> list[tuple[str, int, int, int]]: ...
+@overload
+def ipconfig(self, param: Literal["gw4"], /) -> str: ...
+@overload
+def ipconfig(
+    self,
+    *,
+    dhcp4: bool = ...,
+    dhcp6: bool = ...,
+    autoconf6: bool = ...,
+    addr4: str | Sequence[str] | None = ...,
+    addr6: str | None = ...,
+    gw4: str = ...,
+) -> None: ...
 def phy_mode(mode: Optional[Any] = None) -> Incomplete:
     """
     Get or set the PHY mode.
@@ -346,3 +368,96 @@ def phy_mode(mode: Optional[Any] = None) -> Incomplete:
     Availability: ESP8266.
     """
     ...
+
+class HaLow:
+    @overload
+    def active(self, /) -> bool: ...
+    @overload
+    def active(self, is_active: bool | int, /) -> None: ...
+    @overload
+    def ioctl(self, buf: WriteableBuffer, /) -> int: ...
+    @overload
+    def ioctl(self, cmd: object, buf: WriteableBuffer, /) -> int:
+        """cmd is ignored; the writable buffer carries the command and response."""
+        ...
+    @overload
+    def status(self, /) -> int: ...
+    @overload
+    def status(self, param: Literal["rssi"], /) -> int: ...
+    @overload
+    def status(self, param: Literal["bssid"], /) -> bytes: ...
+    @overload
+    def status(self, param: Literal["duty_cycle"], /) -> tuple[int, int, int, int]: ...
+    @overload
+    def status(self, param: Literal["rates"], /) -> list[tuple[int, int, int, int, int]]: ...
+    @overload
+    def ifconfig(self, /) -> tuple[str, str, str, str]: ...
+    @overload
+    def ifconfig(self, config: Sequence[str] | Literal["dhcp"], /) -> None: ...
+    @overload
+    def ipconfig(self, param: Literal["dhcp4", "has_dhcp4", "dhcp6", "autoconf6"], /) -> bool: ...
+    @overload
+    def ipconfig(self, param: Literal["has_autoconf6"], /) -> bool | None: ...
+    @overload
+    def ipconfig(self, param: Literal["addr4"], /) -> tuple[str, str]: ...
+    @overload
+    def ipconfig(self, param: Literal["addr6"], /) -> list[tuple[str, int, int, int]]: ...
+    @overload
+    def ipconfig(self, param: Literal["gw4"], /) -> str: ...
+    @overload
+    def ipconfig(
+        self,
+        *,
+        dhcp4: bool = ...,
+        dhcp6: bool = ...,
+        autoconf6: bool = ...,
+        addr4: str | Sequence[str] | None = ...,
+        addr6: str | None = ...,
+        gw4: str = ...,
+    ) -> None: ...
+    @overload
+    def config(self, param: Literal["mac"], /) -> bytes: ...
+    @overload
+    def config(self, param: Literal["ssid", "essid", "hostname"], /) -> str: ...
+    @overload
+    def config(self, param: Literal["version"], /) -> tuple[str, str, str]: ...
+    @overload
+    def config(self, param: Literal["ampdu", "sgi", "subbands", "wnm_powerdown"], /) -> bool: ...
+    @overload
+    def config(
+        self,
+        param: Literal[
+            "channel",
+            "bandwidth",
+            "rts_threshold",
+            "fragment_threshold",
+            "listen_interval",
+            "txpower",
+            "duty_cycle",
+            "pm",
+            "ps_timeout",
+        ],
+        /,
+    ) -> int: ...
+    @overload
+    def config(
+        self,
+        *,
+        hostname: str = ...,
+        pm: int = ...,
+        ps_timeout: int = ...,
+        txpower: int = ...,
+        ampdu: bool = ...,
+        sgi: bool = ...,
+        subbands: bool = ...,
+        rts_threshold: int = ...,
+        fragment_threshold: int = ...,
+        listen_interval: int = ...,
+        duty_cycle: int = ...,
+        twt: Sequence[int] = ...,
+        wnm_sleep: bool = ...,
+        wnm_powerdown: bool = ...,
+        health_check: Sequence[int] = ...,
+        fixed_rate: Sequence[int] = ...,
+        trace: int = ...,
+    ) -> None: ...

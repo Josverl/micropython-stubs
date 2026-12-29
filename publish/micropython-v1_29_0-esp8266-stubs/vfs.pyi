@@ -26,13 +26,13 @@ Module: 'vfs' on micropython-v1.29.0-esp8266-ESP8266_GENERIC
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import List, overload
+from typing import List, Literal, overload
 
 from _mpy_shed import AnyReadableBuf, _BlockDeviceProtocol
 from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
-def umount(mount_point: Incomplete) -> None:
+def umount(mount_point: Incomplete, /) -> None:
     """
     Unmount a filesystem. *mount_point* can be a string naming the mount location,
     or a previously-mounted filesystem object.  During the unmount process the
@@ -136,10 +136,10 @@ class AbstractBlockDev:
     #
     @abstractmethod
     @overload
-    def readblocks(self, block_num: int, buf: bytearray) -> bool: ...
+    def readblocks(self, block_num: int, buf: bytearray, /) -> bool: ...
     @abstractmethod
     @overload
-    def readblocks(self, block_num: int, buf: bytearray, offset: int) -> bool:
+    def readblocks(self, block_num: int, buf: bytearray, offset: int, /) -> bool:
         """
         The first form reads aligned, multiples of blocks.
         Starting at the block given by the index *block_num*, read blocks from
@@ -213,11 +213,10 @@ class AbstractBlockDev:
 
     @abstractmethod
     @overload
-    def ioctl(self, op: int, arg) -> int | None: ...
-    #
+    def ioctl(self, op: Literal[4], arg, /) -> int: ...
     @abstractmethod
     @overload
-    def ioctl(self, op: int) -> int | None:
+    def ioctl(self, op: int, arg, /) -> int | None:
         """
          Control the block device and query its parameters.  The operation to
          perform is given by *op* which is one of the following integers:

@@ -123,7 +123,8 @@ def asm_pio(
     push_thresh=32,
     pull_thresh=32,
     fifo_join=PIO.JOIN_NONE,
-  ) -> Callable[[Callable[[], object]], _PIO_ASM_Program]:
+    origin: int = -1,
+) -> Callable[[Callable[[], object]], _PIO_ASM_Program]:
     """
     Assemble a PIO program.
 
@@ -139,6 +140,7 @@ def asm_pio(
       can be at most 5.
     - *side_pindir* when set to ``True`` configures ``.side()`` modifiers to be
       used for pin directions, instead of pin values (the default, when ``False``).
+    - *origin* fixes the program's instruction-memory origin; -1 permits relocation.
 
     The following parameters are used by default, but can be overridden in
     `StateMachine.init()`:
@@ -182,6 +184,14 @@ class DMATimer:
     def __init__(self, timer_id=None, *, freq=None, ratio=None) -> None: ...
 
 class StateMachine:
+    """
+    Get the state machine numbered *id*. The RP2040 has two identical PIO
+    instances, each with 4 state machines: so there are 8 state machines in
+    total, numbered 0 to 7.
+
+    Optionally initialize it with the given program *program*: see
+    `StateMachine.init`.
+    """
     def irq(self, handler: Optional[Callable] = None, trigger: int = 1, hard: bool = False) -> _IRQ:
         """
         Returns the IRQ object for the given StateMachine.
@@ -189,7 +199,7 @@ class StateMachine:
         Optionally configure it.
         """
         ...
-    def put(self, value: int | ReadableBuffer, shift: int = 0) -> None:
+    def put(self, value: int | ReadableBuffer, shift: int = 0, /) -> None:
         """
         Push words onto the state machine's TX FIFO.
 
@@ -289,7 +299,7 @@ class StateMachine:
         can also be configured manually, but by default will be an input pin.
         """
         ...
-    def exec(self, instr: Union[int, str]) -> None:
+    def exec(self, instr: Union[int, str], /) -> None:
         """
         Execute a single PIO instruction.
 
@@ -304,14 +314,15 @@ class StateMachine:
         >>> sm.exec(rp2.asm_pio_encode("out(y, 8)", 0))
         """
         ...
+
     @overload
-    def get(self, buf: None = None, shift: int = 0) -> int: ...
+    def get(self, buf: None = None, shift: int = 0, /) -> int: ...
     @overload
-    def get(self, buf: WriteableBuffer, shift: int = 0) -> WriteableBuffer: ...
+    def get(self, buf: WriteableBuffer, shift: int = 0, /) -> WriteableBuffer: ...
     @overload
     def active(self) -> bool: ...
     @overload
-    def active(self, value: Union[bool, int]) -> bool:
+    def active(self, value: Union[bool, int], /) -> bool:
         """
         Gets or sets whether the state machine is currently running.
 
@@ -470,7 +481,7 @@ class DMA:
         - *trigger*: Optionally commence the transfer immediately.
         """
         ...
-    def active(self, value: Any | None = None) -> bool:
+    def active(self, value: Any | None = None, /) -> bool:
         """
         Gets or sets whether the DMA channel is currently running.
 
@@ -547,7 +558,7 @@ class PIO:
         StateMachine(7)
         """
         ...
-    def remove_program(self, program: Optional[_PIO_ASM_Program] = None) -> None:
+    def remove_program(self, program: Optional[_PIO_ASM_Program] = None, /) -> None:
         """
         Remove *program* from the instruction memory of this PIO instance.
 
@@ -570,7 +581,7 @@ class PIO:
         Optionally configure it.
         """
         ...
-    def add_program(self, program: _PIO_ASM_Program) -> None:
+    def add_program(self, program: _PIO_ASM_Program, /) -> None:
         """
         Add the *program* to the instruction memory of this PIO instance.
 
@@ -581,9 +592,12 @@ class PIO:
         ...
     def __init__(self, id: int) -> None: ...
 
-class Flash:
+class Flash(AbstractBlockDev):
+    """
+    Gets the singleton object for accessing the SPI flash memory.
+    """
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf) -> None:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, /) -> None:
         """
         The first form reads aligned, multiples of blocks.
         Starting at the block given by the index *block_num*, read blocks from
@@ -593,7 +607,7 @@ class Flash:
         """
 
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int) -> None:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int, /) -> None:
         """
         The second form allows reading at arbitrary locations within a block,
         and arbitrary lengths.
@@ -603,7 +617,7 @@ class Flash:
         """
 
     @overload
-    def writeblocks(self, block_num: int, buf: AnyReadableBuf) -> None:
+    def writeblocks(self, block_num: int, buf: AnyReadableBuf, /) -> None:
         """
         The first form writes aligned, multiples of blocks, and requires that the
         blocks that are written to be first erased (if necessary) by this method.
@@ -614,7 +628,7 @@ class Flash:
         """
 
     @overload
-    def writeblocks(self, block_num: int, buf: AnyReadableBuf, offset: int) -> None:
+    def writeblocks(self, block_num: int, buf: AnyReadableBuf, offset: int, /) -> None:
         """
         The second form allows writing at arbitrary locations within a block,
         and arbitrary lengths.  Only the bytes being written should be changed,
@@ -629,10 +643,9 @@ class Flash:
         """
 
     @overload
-    def ioctl(self, op: int, arg: int) -> int | None: ...
-    #
+    def ioctl(self, op: Literal[4], arg: int, /) -> int: ...
     @overload
-    def ioctl(self, op: int) -> int | None:
+    def ioctl(self, op: int, arg: int, /) -> int | None:
         """
         These methods implement the simple and extended
         :ref:`block protocol <block-device-interface>` defined by
@@ -670,6 +683,7 @@ class PIOASMEmit:
         push_thresh: int = ...,
         pull_thresh: int = ...,
         fifo_join: int = ...,
+        origin: int = -1,
     ) -> None: ...
     # Fallback for instance-level attribute access. The decorator-scope names
     # (``set``, ``out``, ``jmp``, …) live in ``rp2.asm_pio`` — that is the

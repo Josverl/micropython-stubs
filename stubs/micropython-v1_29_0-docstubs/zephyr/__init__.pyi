@@ -14,8 +14,9 @@ from typing_extensions import TypeVar, TypeAlias, Awaitable
 from zephyr.DiskAccess import DiskAccess
 from zephyr.FlashArea import FlashArea
 from zephyr.zsensor import zsensor
-from DiskAccess import *
-from FlashArea import *
+from _mpy_shed import AnyReadableBuf, mp_available
+from framebuf import FrameBuffer
+from typing import overload
 
 def is_preempt_thread() -> bool:
     """
@@ -32,7 +33,7 @@ def current_tid() -> int:
     """
     ...
 
-def thread_analyze(cpu: int) -> None:
+def thread_analyze(cpu: int, /) -> None:
     """
     Runs the Zephyr debug thread analyzer on the current thread on the given cpu
     and prints stack size statistics in the format:
@@ -51,7 +52,7 @@ def thread_analyze(cpu: int) -> None:
     """
     ...
 
-def shell_exec(cmd_in: str) -> None:
+def shell_exec(cmd_in: str, /) -> None:
     """
     Executes the given command on an UART backend. This function can only be accessed if ``CONFIG_SHELL_BACKEND_SERIAL``
     is configured for the port in ``zephyr/prj.conf``.
@@ -59,3 +60,36 @@ def shell_exec(cmd_in: str) -> None:
     A list of possible commands can be found in the documentation for Zephyr `shell commands <https://docs.zephyrproject.org/latest/reference/shell/index.html?highlight=shell_execute_cmd#commands>`_.
     """
     ...
+
+class PinMux:
+    @overload
+    def __init__(self, func: str | int, /) -> None: ...
+    @overload
+    def __init__(self, pin: int, function: int, /) -> None: ...
+
+class Regulator:
+    @overload
+    def active(self) -> bool: ...
+    @overload
+    def active(self, value: bool, /) -> None: ...
+    @overload
+    def voltage(self) -> int: ...
+    @overload
+    def voltage(self, min_uv: int, max_uv: int = ..., /) -> None: ...
+    @overload
+    def current_limit(self) -> int: ...
+    @overload
+    def current_limit(self, min_ua: int, max_ua: int = ..., /) -> None: ...
+    @overload
+    def active_discharge(self) -> bool: ...
+    @overload
+    def active_discharge(self, value: bool, /) -> None: ...
+
+# Keep the private typing declaration when enriching flattened firmware stubs.
+@mp_available(port="zephyr", macro="MICROPY_PY_FRAMEBUF")
+class _DisplayFrameBuffer(FrameBuffer):
+    """The dynamically created FrameBuffer subclass, not a zephyr export."""
+
+    display: Display
+
+    def show(self) -> None: ...

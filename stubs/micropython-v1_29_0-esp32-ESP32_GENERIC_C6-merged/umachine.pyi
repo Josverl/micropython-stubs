@@ -1,5 +1,6 @@
 # This umodule is a MicroPython reference to machine
 from machine import ADC as ADC
+from machine import ATTN_0DB as ATTN_0DB
 from machine import DEEPSLEEP as DEEPSLEEP
 from machine import DEEPSLEEP_RESET as DEEPSLEEP_RESET
 from machine import EXT0_WAKE as EXT0_WAKE
@@ -7,10 +8,13 @@ from machine import EXT1_WAKE as EXT1_WAKE
 from machine import HARD_RESET as HARD_RESET
 from machine import I2C as I2C
 from machine import I2S as I2S
+from machine import ID_T as ID_T
+from machine import IDLE as IDLE
 from machine import PIN_WAKE as PIN_WAKE
 from machine import PWM as PWM
 from machine import PWRON_RESET as PWRON_RESET
 from machine import RTC as RTC
+from machine import RTC_WAKE as RTC_WAKE
 from machine import SLEEP as SLEEP
 from machine import SOFT_RESET as SOFT_RESET
 from machine import SPI as SPI
@@ -20,7 +24,9 @@ from machine import UART as UART
 from machine import ULP_WAKE as ULP_WAKE
 from machine import WDT as WDT
 from machine import WDT_RESET as WDT_RESET
+from machine import WLAN_WAKE as WLAN_WAKE
 from machine import ADCBlock as ADCBlock
+from machine import ADCWiPy as ADCWiPy
 from machine import Counter as Counter
 from machine import Encoder as Encoder
 from machine import I2CTarget as I2CTarget
