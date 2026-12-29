@@ -13,7 +13,7 @@ this is build by running this script from the root of the micropython-stubs repo
   Therefore the package builds should be run before this script is run
 
 
-Viewer : https://flatgithub.com/Josverl/micropython-stubs/?filename=all_modules.json
+Viewer : https://flatdata.app/github.com/Josverl/micropython-stubs/all_modules.json
 """
 
 import contextlib
