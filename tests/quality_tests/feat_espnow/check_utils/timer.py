@@ -111,7 +111,9 @@ class Timer:
         return dt is not None
 
     def check_wait(self, delay_ms=0):
-        i, dt = next(self.timer)  # type: ignore
+        if self.timer is None:
+            raise TypeError("Timer has not been started")
+        i, dt = next(self.timer)
         if i > 0 and delay_ms:
             sleep_ms(delay_ms)
         return dt is not None
