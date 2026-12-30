@@ -36,3 +36,6 @@ Included stubs:
 
 origin | Family | Port | Board | Version
 -------|--------|------|-------|--------
+Firmware | micropython | esp32 | ESP32_GENERIC_C5 | v1.29.0
+Documentation | micropython | - | - | v1.29.0
+Frozen | micropython | esp32 | GENERIC | v1.29.0

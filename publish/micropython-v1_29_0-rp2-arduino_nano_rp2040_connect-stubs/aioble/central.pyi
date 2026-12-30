@@ -35,7 +35,7 @@ _ADV_TYPE_UUID128_COMPLETE: int
 _ADV_TYPE_APPEARANCE: int
 _ADV_TYPE_MANUFACTURER: int
 _active_scanner: Incomplete
-_connecting: Incomplete
+_connecting: set
 
 def _central_irq(event, data) -> None: ...
 def _central_shutdown() -> None: ...

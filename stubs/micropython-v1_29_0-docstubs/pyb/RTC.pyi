@@ -62,32 +62,9 @@ class RTC:
         ...
 
     @overload
-    def wakeup(self, timeout: int | None, callback: Callable[[int], None] | None = None, /) -> None:
-        """
-        Set the RTC wakeup timer to trigger repeatedly at every ``timeout``
-        milliseconds.  This trigger can wake the pyboard from both the sleep
-        states: :meth:`pyb.stop` and :meth:`pyb.standby`.
-
-        If ``timeout`` is ``None`` then the wakeup timer is disabled.
-
-        If ``callback`` is given then it is executed at every trigger of the
-        wakeup timer.  ``callback`` must take exactly one argument.
-        """
-        ...
-
+    def wakeup(self, timeout: int | None, callback: Callable[[int], None] | None = None, /) -> None: ...
     @overload
-    def wakeup(self, wucksel: int, wut: int, callback: Callable[[int], None] | None = None, /) -> None:
-        """
-        Set the RTC wakeup timer to trigger repeatedly at every ``timeout``
-        milliseconds.  This trigger can wake the pyboard from both the sleep
-        states: :meth:`pyb.stop` and :meth:`pyb.standby`.
-
-        If ``timeout`` is ``None`` then the wakeup timer is disabled.
-
-        If ``callback`` is given then it is executed at every trigger of the
-        wakeup timer.  ``callback`` must take exactly one argument.
-        """
-        ...
+    def wakeup(self, wucksel: int, wut: int, callback: Callable[[int], None] | None = None, /) -> None: ...
     def info(self) -> int:
         """
         Get information about the startup time and reset source.

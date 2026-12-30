@@ -3,7 +3,7 @@ import types
 from .write import _close_write as _close_write, _open_write as _open_write, add as add, addfile as addfile
 from _typeshed import Incomplete
 
-_TAR_HEADER: Incomplete
+_TAR_HEADER: dict = {}
 DIRTYPE: str
 REGTYPE: str
 _S_IFMT: int
@@ -47,3 +47,14 @@ class TarFile:
     def __next__(self): ...
     def extractfile(self, tarinfo): ...
     def close(self) -> None: ...
+    # inspect: arity=4
+    def _open_write(self, *args, **kwargs) -> Incomplete: ...
+
+    # inspect: arity=1
+    def _close_write(self, *args, **kwargs) -> Incomplete: ...
+
+    # inspect: arity=3
+    def addfile(self, *args, **kwargs) -> Incomplete: ...
+
+    # inspect: arity=3
+    def add(self, *args, **kwargs) -> Incomplete: ...

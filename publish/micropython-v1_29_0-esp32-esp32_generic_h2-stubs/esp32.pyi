@@ -32,16 +32,7 @@ HEAP_DATA: Final[int] = 4
 """Used in `idf_heap_info`."""
 
 @overload
-def wake_on_ext1() -> None:
-    """
-    Configure how EXT1 wakes the device from sleep.  *pins* can be ``None``
-    or a tuple/list of valid Pin objects.  *level* should be ``esp32.WAKEUP_ALL_LOW``
-    or ``esp32.WAKEUP_ANY_HIGH``.
-
-    ``Note:`` This is only available for boards that have ext1 support.
-    """
-    ...
-
+def wake_on_ext1() -> None: ...
 @overload
 def wake_on_ext1(pins: List[Pin] | Tuple[Pin, ...] | None, level: bool, /) -> None:
     """
@@ -93,17 +84,7 @@ def idf_heap_info(capabilities: int, /) -> List[Tuple]:
     ...
 
 @overload
-def wake_on_gpio() -> None:
-    """
-    Configure how GPIO wakes the device from sleep.  *pins* can be ``None``
-    or a tuple/list of valid Pin objects.  *level* should be ``esp32.WAKEUP_ALL_LOW``
-    or ``esp32.WAKEUP_ANY_HIGH``.
-
-    ``Note:`` Some boards don't support waking on GPIO from deep sleep,
-       on those boards, the pins set here can only be used to wake from light sleep.
-    """
-    ...
-
+def wake_on_gpio() -> None: ...
 @overload
 def wake_on_gpio(pins: List[Pin] | Tuple[Pin, ...] | None, level: bool, /) -> None:
     """
@@ -180,7 +161,6 @@ class RMT:
         transmission will stop. (Method deprecated by `RMT.loop_count`.)
         """
         ...
-
     @overload
     def write_pulses(self, duration: Sequence[int] | Tuple[int, ...], data: bool = True, /) -> None:
         """
@@ -306,38 +286,10 @@ class RMT:
                   dynamically.
         """
         ...
-
     @overload
-    def active(self, /) -> bool:
-        """
-        If called without parameters, returns *True* if there is an ongoing transmission.
-
-        If called with parameter *False*, stops the ongoing transmission.
-        This is useful to stop an infinite transmission loop.
-        The current loop is finished and transmission stops.
-        The object is not invalidated, and the RMT channel is again enabled when a new
-        transmission is started.
-
-        Calling with parameter *True* does not restart transmission. A new transmission
-        should always be initiated by *write_pulses()*.
-        """
-        ...
-
+    def active(self, /) -> bool: ...
     @overload
-    def active(self, value: bool, /) -> bool:
-        """
-        If called without parameters, returns *True* if there is an ongoing transmission.
-
-        If called with parameter *False*, stops the ongoing transmission.
-        This is useful to stop an infinite transmission loop.
-        The current loop is finished and transmission stops.
-        The object is not invalidated, and the RMT channel is again enabled when a new
-        transmission is started.
-
-        Calling with parameter *True* does not restart transmission. A new transmission
-        should always be initiated by *write_pulses()*.
-        """
-        ...
+    def active(self, value: bool, /) -> bool: ...
     def deinit(self) -> None:
         """
         Release all RMT resources and invalidate the object. All subsequent method
@@ -557,28 +509,9 @@ class PCNT:
         ...
     def start(self, *args, **kwargs) -> Incomplete: ...
     @overload
-    def value(self, /) -> int:
-        """
-        Call this method with no arguments to return the current counter value.
-
-        If the optional *value* argument is set to ``0`` then the counter is
-        reset (but the previous value is returned). Read and reset is not atomic and
-        so it is possible for a pulse to be missed. Any value other than ``0`` will
-        raise an error.
-        """
-        ...
-
+    def value(self, /) -> int: ...
     @overload
-    def value(self, value: int, /) -> int:
-        """
-        Call this method with no arguments to return the current counter value.
-
-        If the optional *value* argument is set to ``0`` then the counter is
-        reset (but the previous value is returned). Read and reset is not atomic and
-        so it is possible for a pulse to be missed. Any value other than ``0`` will
-        raise an error.
-        """
-        ...
+    def value(self, value: int, /) -> int: ...
     def stop(self, *args, **kwargs) -> Incomplete: ...
     def __init__(self, id: int, /, **kwargs: Any) -> None: ...
 
@@ -722,16 +655,7 @@ class Partition(AbstractBlockDev):
         """
 
 @overload
-def wake_on_ext0() -> None:
-    """
-    Configure how EXT0 wakes the device from sleep.  *pin* can be ``None``
-    or a valid Pin object.  *level* should be ``esp32.WAKEUP_ALL_LOW`` or
-    ``esp32.WAKEUP_ANY_HIGH``.
-
-    ``Note:`` This is only available for boards that have ext0 support.
-    """
-    ...
-
+def wake_on_ext0() -> None: ...
 @overload
 def wake_on_ext0(pin: Pin | None, level: bool, /) -> None:
     """

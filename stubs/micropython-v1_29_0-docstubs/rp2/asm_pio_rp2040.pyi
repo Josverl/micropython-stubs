@@ -128,7 +128,6 @@ if TYPE_CHECKING:
     # output for use by user code. For the SDK this takes the form of:
     # #define <program_name>_<symbol> value for program symbols or #define <symbol>
     # value for global symbols
-
     # .origin <offset>
     # Optional directive to specify the PIO instruction memory offset at which the
     # program must load. Most commonly this is used for programs that must load

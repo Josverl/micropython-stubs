@@ -1,7 +1,7 @@
 # Micropython v1.29.0 frozen stubs
 from _typeshed import Incomplete
 
-_TAR_HEADER: Incomplete
+_TAR_HEADER: dict = {}
 _NUL: Incomplete
 _BLOCKSIZE: int
 _RECORDSIZE: Incomplete

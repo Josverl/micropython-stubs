@@ -36,3 +36,6 @@ Included stubs:
 
 origin | Family | Port | Board | Version
 -------|--------|------|-------|--------
+Firmware | micropython | rp2 | ARDUINO_NANO_RP2040_CONNECT | v1.29.0
+Documentation | micropython | - | - | v1.29.0
+Frozen | micropython | rp2 | ARDUINO_NANO_RP2040_CONNECT | v1.29.0

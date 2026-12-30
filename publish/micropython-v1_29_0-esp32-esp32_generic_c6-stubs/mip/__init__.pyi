@@ -4,7 +4,7 @@ from micropython import const as const
 
 _PACKAGE_INDEX: str
 _CHUNK_SIZE: int
-_HOSTS: Incomplete
+_HOSTS: dict = {}
 _ALLOWED_MIP_URL_PREFIXES: Incomplete
 
 def _ensure_path_exists(path) -> None: ...

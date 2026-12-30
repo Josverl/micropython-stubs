@@ -149,7 +149,6 @@ def wrap_socket(
 class SSLSocket:
     # TODO : SSLSocket is undocumented
     # ref: micropython\extmod\modtls_axtls.c ( read ... close)
-
     # repos\micropython\extmod\modtls_mbedtls.c
     @mp_available()  # force merge
     def read(self, *argv, **kwargs) -> Incomplete: ...

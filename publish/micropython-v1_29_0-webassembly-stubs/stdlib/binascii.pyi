@@ -16,7 +16,9 @@ from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 from ubinascii import *
 
-def unhexlify(data) -> bytes:
+from typing import Any, Optional
+
+def unhexlify(data: str | bytes) -> bytes:
     """
     Convert hexadecimal data to binary representation. Returns bytes string.
     (i.e. inverse of hexlify)
@@ -26,10 +28,10 @@ def unhexlify(data) -> bytes:
 b2a_hex = hexlify
 a2b_hex = unhexlify
 PAD: str
-table_a2b_base64: Incomplete
+table_a2b_base64: str = "ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ>ÿÿÿ?456789:;<=ÿÿÿÿÿÿÿ\x00\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19ÿÿÿÿÿÿ\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'()*+,-./0123ÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿÿ"
 
 def _transform(n): ...
-def a2b_base64(ascii) -> bytes:
+def a2b_base64(ascii: str | bytes) -> bytes:
     """
     Decode base64-encoded data, ignoring invalid characters in the input.
     Conforms to `RFC 2045 s.6.8 <https://tools.ietf.org/html/rfc2045#section-6.8>`_.
@@ -44,3 +46,20 @@ def b2a_base64(bin, newline: bool = True) -> bytes:
     <https://tools.ietf.org/html/rfc3548.html>`_. Returns the encoded data
     followed by a newline character if newline is true, as a bytes object.
     """
+
+def crc32(data, value: Optional[Any] = None) -> Incomplete:
+    """
+    Compute CRC-32, the 32-bit checksum of *data*, starting with an initial CRC
+    of *value*. The default initial CRC is zero. The algorithm is consistent
+    with the ZIP file checksum.
+    """
+    ...
+def hexlify(data: bytes, sep: str | bytes = ..., /) -> bytes:
+    """
+    Convert the bytes in the *data* object to a hexadecimal representation.
+    Returns a bytes object.
+
+    If the additional argument *sep* is supplied it is used as a separator
+    between hexadecimal values.
+    """
+    ...

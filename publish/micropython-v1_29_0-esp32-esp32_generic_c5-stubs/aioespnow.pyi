@@ -42,3 +42,6 @@ class AIOESPNow(ESPNow):
     def __aiter__(self) -> AIOESPNow: ...
     @mp_available()
     async def __anext__(self) -> tuple[_MACAddress | bytearray | None, bytearray | None]: ...
+
+    _data: list = []
+    _none_tuple: tuple = ()

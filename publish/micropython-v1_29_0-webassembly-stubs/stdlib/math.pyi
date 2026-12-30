@@ -109,13 +109,7 @@ def log(x: SupportsFloat, /) -> float:
     ...
 
 @overload
-def log(x: SupportsFloat, base: SupportsFloat, /) -> float:
-    """
-    With one argument, return the natural logarithm of *x*.
-
-    With two arguments, return the logarithm of *x* to the given *base*.
-    """
-    ...
+def log(x: SupportsFloat, base: SupportsFloat, /) -> float: ...
 
 # inspect: arity=1
 def tan(x: SupportsFloat, /) -> float:

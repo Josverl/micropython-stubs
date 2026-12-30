@@ -1,4 +1,6 @@
 # Micropython v1.29.0 frozen stubs
+
+from _typeshed import Incomplete
 __all__ = ["fnmatch", "filter", "fnmatchcase", "translate"]
 
 def fnmatch(name, pat):
@@ -32,3 +34,12 @@ def translate(pat):
 
     There is no way to quote meta-characters.
     """
+
+# inspect: arity=1
+def normcase(*args, **kwargs) -> Incomplete: ...
+
+# inspect: arity=1
+def re_escape(*args, **kwargs) -> Incomplete: ...
+
+# inspect: arity=1
+def _compile_pattern(*args, **kwargs) -> Incomplete: ...

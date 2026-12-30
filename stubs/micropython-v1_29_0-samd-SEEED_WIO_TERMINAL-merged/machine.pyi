@@ -3269,28 +3269,7 @@ class RTC:
         """
 
     @overload
-    def memory(self) -> bytes:
-        """
-        ``RTC.memory(data)`` will write *data* to the RTC memory, where *data* is any
-        object which supports the buffer protocol (including `bytes`, `bytearray`,
-        `memoryview` and `array.array`). ``RTC.memory()`` reads RTC memory and returns
-        a `bytes` object.
-
-        Data written to RTC user memory is persistent across restarts, including
-        :ref:`soft_reset` and `machine.deepsleep()`.
-
-        The maximum length of RTC user memory is 2048 bytes by default on esp32,
-        and 492 bytes on esp8266.
-
-        Availability: esp32, esp8266 ports.
-
-        .. note::
-
-           For cross-port persistent storage, see :func:`machine.mem_backup`
-           which is available on more ports and provides direct memoryview access.
-        """
-        ...
-
+    def memory(self) -> bytes: ...
     @overload
     def memory(self, data: AnyReadableBuf, /) -> None:
         """
@@ -3896,7 +3875,6 @@ class I2S:
         Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
         before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
         """
-
     @overload
     @mp_available(port="esp32")
     def __init__(
@@ -3957,12 +3935,7 @@ class I2S:
         format: int,
         rate: int,
         ibuf: int,
-    ) -> None:
-        """
-        see Constructor for argument descriptions
-        """
-        ...
-
+    ) -> None: ...
     @overload
     @mp_available(port="esp32")
     def init(
@@ -3982,7 +3955,6 @@ class I2S:
         see Constructor for argument descriptions
         """
         ...
-
     @overload
     @mp_available(port="esp32")
     def init(
@@ -4097,7 +4069,6 @@ class I2S:
         Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
         before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
         """
-
     @overload
     @mp_available(port="esp32")
     def __init__(
@@ -4144,7 +4115,6 @@ class I2S:
         Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
         before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
         """
-
     @overload
     @mp_available(port="esp32")
     def init(
@@ -4164,7 +4134,6 @@ class I2S:
         see Constructor for argument descriptions
         """
         ...
-
     @overload
     @mp_available(port="esp32")
     def init(

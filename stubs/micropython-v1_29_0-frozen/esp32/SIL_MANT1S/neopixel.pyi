@@ -58,7 +58,9 @@ class NeoPixel(_NeoPixelBase):
             - *pin* is a machine.Pin instance.
             - *n* is the number of LEDs in the strip.
             - *bpp* is 3 for RGB LEDs, and 4 for RGBW LEDs.
-            - *timing* is 0 for 400KHz, and 1 for 800kHz LEDs (most are 800kHz).
+            - *timing* is 0 for 400 kHz, 1 for 800 kHz (the default), or a tuple
+              ``(high_time_0, low_time_0, high_time_1, low_time_1)`` of integer
+              pulse durations in nanoseconds, as used by :func:`machine.bitstream`.
         """
     def __len__(self) -> int:
         """
