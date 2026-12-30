@@ -23,12 +23,12 @@ only-include = ["README.md", "LICENSE.md"]
 [project.optional-dependencies]
 # uv pip install -r pyproject.toml --extra stubber --prerelease=allow
 stubber = [
-  "micropython-stubber>=v1.28.0",
+  "micropython-stubber>=v1.29.3",
   "mpflash>=1.28.0"
 ]
 
 test = [
-"micropython-stubber",
+"micropython-stubber>=v1.29.3",
 "rich>=13",
 "rich-click",
 "typing-extensions>=4",
@@ -49,9 +49,6 @@ test = [
 "pyrefly",
 "ty",
 "zuban",
-# pinned: mip/*.mpy are byte-compared against a rebuild in tests/quality_tests/test_mip_modules.py
-# when bumping, re-run mip/x-compile.sh and commit the regenerated .mpy files
-"mpy-cross==1.27.0.post2",
 ]
 
 stats = [

@@ -32,7 +32,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11" # Replace with the Python version you're using
+          python-version: "3.13"
 
       - name: Install Python dependencies
         working-directory: ${{github.workspace}}
@@ -46,26 +46,26 @@ jobs:
       #----------------------------------------------
       - name: stubber clone
         run: |
-          uv run stubber clone
+          uv run --no-project stubber clone
 
       - name: Get stable version
         id: get_version
         run: |
-          STABLE_VERSION=$(uv run python -c "from mpflash.versions import get_stable_mp_version; print(get_stable_mp_version())")
+          STABLE_VERSION=$(uv run --no-project python -c "from mpflash.versions import get_stable_mp_version; print(get_stable_mp_version())")
           echo "stable_version=$STABLE_VERSION" >> $GITHUB_OUTPUT
           echo "Testing stable version: $STABLE_VERSION"
 
       - name: Test the snippets (stable only - blocking)
         continue-on-error: true
         run: |
-          uv run pytest -m 'snippets' --stable-only --cache-clear --junitxml=./results/results.xml
+          uv run --no-project pytest -m 'snippets' --stable-only --cache-clear --junitxml=./results/results.xml
 
       - name: Compare and update (stable - will fail on drop)
         env:
           VERSION_TYPE: stable
           TEST_VERSION: ${{ steps.get_version.outputs.stable_version }}
         run: |
-          uv run python .github/workflows/compare_score.py
+          uv run --no-project python .github/workflows/compare_score.py
 
       - name: Upload results artifact
         uses: actions/upload-artifact@v4
@@ -92,7 +92,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Install Python dependencies
         working-directory: ${{github.workspace}}
@@ -102,19 +102,19 @@ jobs:
 
       - name: stubber clone
         run: |
-          uv run stubber clone
+          uv run --no-project stubber clone
 
       - name: Get preview version
         id: get_version
         run: |
-          PREVIEW_VERSION=$(uv run python -c "from mpflash.versions import get_preview_mp_version; print(get_preview_mp_version())")
+          PREVIEW_VERSION=$(uv run --no-project python -c "from mpflash.versions import get_preview_mp_version; print(get_preview_mp_version())")
           echo "preview_version=$PREVIEW_VERSION" >> $GITHUB_OUTPUT
           echo "Testing preview version: $PREVIEW_VERSION"
 
       - name: Test the snippets (preview only - non-blocking)
         continue-on-error: true
         run: |
-          uv run pytest -m 'snippets' --preview-only --cache-clear --junitxml=./results/results_preview.xml
+          uv run --no-project pytest -m 'snippets' --preview-only --cache-clear --junitxml=./results/results_preview.xml
 
       - name: Compare and log (preview - non-blocking)
         continue-on-error: true
@@ -122,7 +122,7 @@ jobs:
           VERSION_TYPE: preview
           TEST_VERSION: ${{ steps.get_version.outputs.preview_version }}
         run: |
-          uv run python .github/workflows/compare_score.py
+          uv run --no-project python .github/workflows/compare_score.py
 
       - name: Upload preview results artifact
         uses: actions/upload-artifact@v4
@@ -149,7 +149,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Install Python dependencies
         working-directory: ${{github.workspace}}
@@ -159,19 +159,19 @@ jobs:
 
       - name: stubber clone
         run: |
-          uv run stubber clone
+          uv run --no-project stubber clone
 
       - name: Test the snippets (recent majors - non-blocking)
         continue-on-error: true
         run: |
-          uv run pytest -m 'snippets' --recent-majors --cache-clear --junitxml=./results/results_recent.xml
+          uv run --no-project pytest -m 'snippets' --recent-majors --cache-clear --junitxml=./results/results_recent.xml
 
       - name: Compare and log (recent majors - non-blocking)
         continue-on-error: true
         env:
           VERSION_TYPE: recent_majors
         run: |
-          uv run python .github/workflows/compare_score.py
+          uv run --no-project python .github/workflows/compare_score.py
 
       - name: Upload recent majors results artifact
         uses: actions/upload-artifact@v4

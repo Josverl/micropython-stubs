@@ -38,7 +38,7 @@ jobs:
 
       - name: uv Install stubber, poetry, pyright
         run: |
-          uv tool install -U micropython-stubber
+          uv tool install -U --python 3.13 micropython-stubber
           uv tool install -U poetry
           uv tool install -U pyright
 
