@@ -470,9 +470,8 @@ def patch_micropython_builtins(reference_path: Path, dist_stdlib_path: Path):
 def patch_micropython_codec_signatures(dist_stdlib_path: Path, version: str) -> None:
     """Update built-in codec signatures for MicroPython 1.29 and later.
 
-    Patch str.encode, bytes.decode, and bytearray.decode in the distribution's
-    stdlib/builtins.pyi, preserving their bodies. Older versions are unchanged.
-    Raise RuntimeError if the expected Literal import, classes, or methods are missing.
+    Patch constructor overloads and str.encode, bytes.decode, and bytearray.decode
+    in the distribution's stdlib/builtins.pyi. Older versions are unchanged.
     """
     parsed_version = Version(clean_version(version, drop_v=True))
     if Version(parsed_version.base_version) < Version("1.29.0"):
@@ -501,9 +500,14 @@ def patch_micropython_codec_signatures(dist_stdlib_path: Path, version: str) -> 
     if not has_literal:
         raise RuntimeError("Cannot patch builtins codec signatures: typing_extensions.Literal is not imported")
 
-    targets = {"str": ("encode", "bytes"), "bytes": ("decode", "str"), "bytearray": ("decode", "str")}
+    encodings = 'Literal["utf-8", "utf8", "ascii"]'
+    targets = {
+        "str": ("encode", "bytes", "__new__", f"cls, object: ReadableBuffer, encoding: {encodings}, errors: str = ..., /"),
+        "bytes": ("decode", "str", "__new__", f"cls, string: str, encoding: {encodings}, errors: str = ..., /"),
+        "bytearray": ("decode", "str", "__init__", "self, string: str, encoding: str, errors: str = ..., /"),
+    }
     body = list(module.body)
-    for class_name, (method_name, return_type) in targets.items():
+    for class_name, (method_name, return_type, constructor, constructor_params) in targets.items():
         classes = [node for node in body if isinstance(node, cst.ClassDef) and node.name.value == class_name]
         if len(classes) != 1 or not isinstance(classes[0].body, cst.IndentedBlock):
             raise RuntimeError(f"Cannot patch {class_name}.{method_name}: expected one class with an indented body")
@@ -512,19 +516,64 @@ def patch_micropython_codec_signatures(dist_stdlib_path: Path, version: str) -> 
         if len(methods) != 1 or methods[0].decorators:
             raise RuntimeError(f"Cannot patch {class_name}.{method_name}: expected one undecorated method")
         signature = cst.parse_statement(
-            f'def {method_name}(self, encoding: Literal["utf-8", "utf8", "ascii"] = "utf-8", '
-            f'errors: str = "strict", /) -> {return_type}: ...\n'
+            f'def {method_name}(self, encoding: {encodings} = "utf-8", errors: str = "strict", /) -> {return_type}: ...\n'
         )
         assert isinstance(signature, cst.FunctionDef)
         method = methods[0]
         patched_method = method.with_changes(params=signature.params, returns=signature.returns)
-        class_body = [patched_method if node is method else node for node in target_class.body.body]
+        constructors = [node for node in target_class.body.body if isinstance(node, cst.FunctionDef) and node.name.value == constructor]
+        codec_overloads = [
+            node
+            for node in constructors
+            if any(param.name.value == "encoding" for param in (*node.params.posonly_params, *node.params.params))
+        ]
+        if len(codec_overloads) != 1:
+            raise RuntimeError(f"Cannot patch {class_name}.{constructor}: expected one constructor with an encoding parameter")
+        constructor_signature = cst.parse_statement(f"def {constructor}({constructor_params}): ...\n")
+        assert isinstance(constructor_signature, cst.FunctionDef)
+        class_body = []
+        for node in target_class.body.body:
+            if node is method:
+                node = patched_method
+            elif node is codec_overloads[0]:
+                node = codec_overloads[0].with_changes(params=constructor_signature.params)
+            elif class_name == "str" and isinstance(node, cst.FunctionDef) and node in constructors and node.params.params:
+                node = node.with_changes(
+                    params=node.params.with_changes(posonly_params=(*node.params.posonly_params, *node.params.params), params=())
+                )
+            class_body.append(node)
         body[body.index(target_class)] = target_class.with_changes(body=target_class.body.with_changes(body=class_body))
 
     patched = module.with_changes(body=body).code
     if patched != source:
         builtins_stub.write_text(patched, encoding="utf-8")
         log.info("Patched stdlib/builtins.pyi codec signatures")
+
+
+def remove_unsupported_builtin_methods(dist_stdlib_path: Path, version: str) -> None:
+    """Remove CPython-only methods for the audited MicroPython versions."""
+    if Version(Version(clean_version(version, drop_v=True)).base_version) < Version("1.29.0"):
+        return
+
+    stub = dist_stdlib_path / "stdlib" / "builtins.pyi"
+    source = stub.read_text(encoding="utf-8")
+    module = cst.parse_module(source)
+    targets = {"int": {"bit_length"}, "str": {"ljust", "rjust"}}
+    body = list(module.body)
+    for name, methods in targets.items():
+        classes = [node for node in body if isinstance(node, cst.ClassDef) and node.name.value == name]
+        if len(classes) != 1 or not isinstance(classes[0].body, cst.IndentedBlock):
+            raise RuntimeError(f"Cannot prune builtins.{name}: expected one class with an indented body")
+        cls = classes[0]
+        body[body.index(cls)] = cls.with_changes(
+            body=cls.body.with_changes(
+                body=[node for node in cls.body.body if not isinstance(node, cst.FunctionDef) or node.name.value not in methods]
+            )
+        )
+    patched = module.with_changes(body=body).code
+    if patched != source:
+        stub.write_text(patched, encoding="utf-8")
+        log.info("Removed unsupported MicroPython builtin methods")
 
 
 def patch_micropython_io(dist_stdlib_path: Path):
@@ -665,6 +714,7 @@ def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path, vers
     """Apply deterministic MicroPython-specific patches after stdlib generation."""
     patch_micropython_builtins(reference_path, dist_stdlib_path)
     patch_micropython_codec_signatures(dist_stdlib_path, version)
+    remove_unsupported_builtin_methods(dist_stdlib_path, version)
     patch_micropython_io(dist_stdlib_path)
     patch_micropython_ssl_context(dist_stdlib_path)
     patch_sys_implementation(dist_stdlib_path)
