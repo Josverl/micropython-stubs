@@ -18,6 +18,73 @@ builder = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(builder)
 
 
+def test_stub_layout_preserves_source_packages_and_namespaces(tmp_path: Path):
+    files = [
+        "sample.pyi",
+        "requests/__init__.pyi",
+        "requests/sessions.pyi",
+        "usb/__init__.pyi",
+        "usb/device/__init__.pyi",
+        "usb/device/core.pyi",
+    ]
+    for name in files:
+        stub = tmp_path / name
+        stub.parent.mkdir(parents=True, exist_ok=True)
+        stub.touch()
+    records = [{"target": name.removesuffix("i")} for name in files if name != "usb/__init__.pyi"]
+    assert builder.stub_layout(tmp_path, records) == {
+        Path("requests-stubs/__init__.pyi"): Path("requests/__init__.pyi"),
+        Path("requests-stubs/sessions.pyi"): Path("requests/sessions.pyi"),
+        Path("sample-stubs/__init__.pyi"): Path("sample.pyi"),
+        Path("usb-stubs/device/__init__.pyi"): Path("usb/device/__init__.pyi"),
+        Path("usb-stubs/device/core.pyi"): Path("usb/device/core.pyi"),
+    }
+
+
+@pytest.mark.parametrize("child", ["__init__.pyi", "child.pyi"])
+def test_stub_layout_rejects_module_package_collision(tmp_path: Path, child: str):
+    (tmp_path / "sample").mkdir()
+    (tmp_path / "sample.pyi").touch()
+    (tmp_path / "sample" / child).touch()
+    records = [{"target": "sample.py"}, {"target": f"sample/{child.removesuffix('i')}"}]
+    with pytest.raises(ValueError, match="sample.pyi.*sample/|sample/.*sample.pyi"):
+        builder.stub_layout(tmp_path, records)
+
+
+@pytest.mark.parametrize("second", ["sample.pyi", "sample-stubs/__init__.pyi", "sample-stubs/child.pyi"])
+def test_overlap_report_rejects_flat_and_package_providers(tmp_path: Path, second: str):
+    first = tmp_path / "board"
+    other = tmp_path / "library"
+    first.mkdir()
+    (first / "sample.pyi").touch()
+    stub = other / second
+    stub.parent.mkdir(parents=True)
+    stub.touch()
+    with pytest.raises(ValueError, match="Overlapping stub providers") as error:
+        builder.check_overlaps([first, other])
+    assert str(first) in str(error.value)
+    assert str(other) in str(error.value)
+
+
+def test_overlap_report_accepts_disjoint_namespaces(tmp_path: Path):
+    packages = [tmp_path / "first", tmp_path / "second"]
+    for package, child in zip(packages, ["left", "right"]):
+        stub = package / "usb-stubs" / child / "__init__.pyi"
+        stub.parent.mkdir(parents=True)
+        stub.touch()
+    builder.check_overlaps(packages)
+
+
+def test_overlap_cli_checks_without_building(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(sys, "argv", ["build_lib_stubs.py", "--check-overlaps", str(tmp_path)])
+    monkeypatch.setattr(builder, "build", lambda *_: pytest.fail("Must not build"))
+    builder.main()
+    monkeypatch.setattr(sys, "argv", ["build_lib_stubs.py", "--check-overlaps", str(tmp_path / "missing")])
+    with pytest.raises(SystemExit) as error:
+        builder.main()
+    assert error.value.code == 2
+
+
 def test_discover_manifests_recursively(tmp_path: Path):
     nested = tmp_path / "nested"
     nested.mkdir()
@@ -142,8 +209,11 @@ def test_build_keeps_package_identity_and_metadata_isolated(tmp_path: Path, monk
         assert metadata["project"]["version"] == builder.INITIAL_VERSION
         assert (output / builder.MARKER).read_text().strip() == name
         assert (output / "README.md").read_text().startswith(f"# {name}\n")
+        assert (output / "sample-stubs/__init__.pyi").is_file()
+        assert not (output / "sample.pyi").exists()
         metadata["project"]["version"] = "2.0" if name == "alpha-stubs" else "3.0"
         metadata["project"]["description"] = f"Custom {name}"
+        metadata["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"] = ["legacy"]
         (output / "pyproject.toml").write_text(builder.tomli_w.dumps(metadata))
         outputs.append((manifest, output))
     for manifest, output in outputs:
@@ -151,6 +221,7 @@ def test_build_keeps_package_identity_and_metadata_isolated(tmp_path: Path, monk
         metadata = tomllib.loads((output / "pyproject.toml").read_text())
         assert metadata["project"]["version"] == ("2.0" if manifest.stem == "alpha-stubs" else "3.0")
         assert metadata["project"]["description"] == f"Custom {manifest.stem}"
+        assert "packages" not in metadata["tool"]["hatch"]["build"]["targets"]["wheel"]
         assert not output.with_name(output.name + ".previous").exists()
     manifest, output = outputs[0]
     builder.build(ROOT, manifest, tmp_path / "mpy", lib, output, [], "4.0")
@@ -207,14 +278,14 @@ def test_library_manifest_builds_bluetooth_wheel(tmp_path: Path):
     output = tmp_path / manifest.stem
     builder.build(ROOT, manifest, mpy, lib, output, [])
     expected = {
-        "aioble/__init__.pyi",
-        "aioble/core.pyi",
-        "aioble/central.pyi",
-        "aioble/client.pyi",
-        "aioble/l2cap.pyi",
-        "aioble/peripheral.pyi",
-        "aioble/security.pyi",
-        "aioble/server.pyi",
+        "aioble-stubs/__init__.pyi",
+        "aioble-stubs/core.pyi",
+        "aioble-stubs/central.pyi",
+        "aioble-stubs/client.pyi",
+        "aioble-stubs/l2cap.pyi",
+        "aioble-stubs/peripheral.pyi",
+        "aioble-stubs/security.pyi",
+        "aioble-stubs/server.pyi",
     }
     (wheel,) = (output / "dist").glob("*.whl")
     with zipfile.ZipFile(wheel) as archive:
@@ -244,7 +315,7 @@ def test_cli_builds_separate_wheels(tmp_path: Path):
     assert {path.name for path in output.iterdir()} == {"alpha-stubs", "beta-stubs"}
     for name, module in (("alpha-stubs", "aiorepl"), ("beta-stubs", "logging")):
         package = output / name
-        assert (package / f"{module}.pyi").is_file() or (package / module / "__init__.pyi").is_file()
+        assert (package / f"{module}-stubs" / "__init__.pyi").is_file()
         assert (package / builder.MARKER).read_text().strip() == name
         assert tomllib.loads((package / "pyproject.toml").read_text())["project"]["name"] == name
         (wheel,) = (package / "dist").glob("*.whl")
@@ -290,10 +361,87 @@ def test_origin_docstrings(tmp_path: Path):
     )
 
 
+def test_installed_layout_resolves_typed_imports(tmp_path: Path):
+    sources = tmp_path / "sources"
+    lib = tmp_path / "upstream"
+    lib.mkdir()
+    (lib / "LICENSE").write_text("Fixture license\n")
+    stubs = {
+        "sample.pyi": "def convert(value: int) -> str: ...\n",
+        "usample.pyi": "from sample import convert as convert\n",
+        "demo/__init__.pyi": "from .child import convert as convert\n",
+        "demo/child.pyi": "from sample import convert as convert\n",
+        "usb/__init__.pyi": "",
+        "usb/device/__init__.pyi": "from .core import convert as convert\n",
+        "usb/device/core.pyi": "from sample import convert as convert\n",
+    }
+    records = []
+    for relative, content in stubs.items():
+        stub = sources / relative
+        stub.parent.mkdir(parents=True, exist_ok=True)
+        stub.write_text(content)
+        if relative != "usb/__init__.pyi":
+            source = lib / relative.removesuffix("i")
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text("# Fixture source\n")
+            records.append({"target": relative.removesuffix("i"), "source": str(source)})
+    package = tmp_path / "package"
+    builder.assemble_package(sources, package, ROOT, lib, {}, records, "0.1", "fixture-stubs")
+    subprocess.run(["uv", "build", "--wheel", "--no-sources"], cwd=package, check=True)
+    (wheel,) = (package / "dist").glob("*.whl")
+    expected = {
+        "sample-stubs/__init__.pyi",
+        "usample-stubs/__init__.pyi",
+        "demo-stubs/__init__.pyi",
+        "demo-stubs/child.pyi",
+        "usb-stubs/device/__init__.pyi",
+        "usb-stubs/device/core.pyi",
+    }
+    with zipfile.ZipFile(wheel) as archive:
+        assert {name for name in archive.namelist() if name.endswith(".pyi")} == expected
+        assert {"LICENSE.md", "UPSTREAM_LICENSE.md", "UPSTREAM_NOTICES.md", "provenance.json"} <= set(archive.namelist())
+        provenance = json.loads(archive.read("provenance.json"))
+        assert {entry["installed"] for entry in provenance["installed_files"]} == expected
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    subprocess.run(["uv", "pip", "install", "--no-deps", "--target", str(workspace / "typings"), str(wheel)], check=True)
+    config = {
+        "include": ["smoke.py"],
+        "stubPath": "typings",
+        "pythonVersion": "3.9",
+        "typeCheckingMode": "strict",
+        "reportMissingModuleSource": "none",
+    }
+    (workspace / "pyrightconfig.json").write_text(json.dumps(config))
+    (workspace / "smoke.py").write_text(
+        "from typing_extensions import assert_type\n"
+        "import sample\nimport usample\nimport demo\nimport usb.device\n"
+        "assert_type(sample.convert(1), str)\n"
+        "assert_type(usample.convert(1), str)\n"
+        "assert_type(demo.convert(1), str)\n"
+        "assert_type(usb.device.convert(1), str)\n"
+        "sample.convert('invalid')\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-m", "pyright", "--outputjson", "--project", str(workspace / "pyrightconfig.json")],
+        cwd=workspace,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    diagnostics = json.loads(result.stdout)["generalDiagnostics"]
+    assert len(diagnostics) == 1, result.stdout
+    assert diagnostics[0]["rule"] == "reportArgumentType"
+    assert diagnostics[0]["range"]["start"]["line"] == 9
+
+
 def test_built_wheel():
     package = ROOT / "publish/micropython-lib-stubs"
     if not (package / "dist").is_dir():
         pytest.skip("Run experiment/build_lib_stubs.py first")
+    provenance = json.loads((package / "provenance.json").read_text())
+    if "installed_files" not in provenance:
+        pytest.skip("Existing output predates the experimental layout migration; rebuild in an isolated output directory")
     expected = {p.relative_to(package).as_posix() for p in package.rglob("*.pyi")}
     (wheel,) = (package / "dist").glob("*.whl")
     assert not list((package / "dist").glob("*.tar.gz"))
@@ -308,30 +456,94 @@ def test_built_wheel():
 
 
 def test_installed_wheel_with_board_stubs(tmp_path: Path):
-    package = ROOT / "publish/micropython-lib-stubs"
-    if not (package / "dist").is_dir():
-        pytest.skip("Run experiment/build_lib_stubs.py first")
+    if not (ROOT / "repos/micropython-lib").is_dir() or not (ROOT / "repos/micropython").is_dir():
+        pytest.skip("Local source checkouts are required")
+    manifest = tmp_path / "library-stubs.py"
+    manifest.write_text('require("xmltok")\n')
+    package = tmp_path / "library-stubs"
+    builder.build(ROOT, manifest, ROOT / "repos/micropython", ROOT / "repos/micropython-lib", package, [])
     (wheel,) = (package / "dist").glob("*.whl")
     target = tmp_path / "typings"
     board = ROOT / "publish/micropython-v1_29_0-rp2-stubs"
+    builder.check_overlaps([board, package])
     subprocess.run(["uv", "pip", "install", "--target", str(target), str(board)], check=True)
     subprocess.run(["uv", "pip", "install", "--no-deps", "--target", str(target), str(wheel)], check=True)
-    (tmp_path / "pyrightconfig.json").write_text(
-        json.dumps(
-            {
-                "include": ["smoke.py"],
-                "stubPath": "typings",
-                "typeCheckingMode": "standard",
-                "pythonVersion": "3.9",
-                "reportMissingModuleSource": "none",
-            }
-        )
+    metadata = tomllib.loads((ROOT / "tests/quality_tests/_configs/pyproject.toml").read_text())
+    metadata["tool"]["pyright"]["include"] = ["smoke.py"]
+    (tmp_path / "pyproject.toml").write_text(builder.tomli_w.dumps({"tool": {"pyright": metadata["tool"]["pyright"]}}))
+    (tmp_path / "smoke.py").write_text("import xmltok\nfrom machine import Pin\npin = Pin(0)\ntokens = xmltok.tokenize(None)\n")
+    subprocess.run([sys.executable, "-m", "pyright", "--project", str(tmp_path / "pyproject.toml")], check=True)
+
+
+@pytest.mark.parametrize(
+    "manifest_name,valid,invalid",
+    [
+        (
+            "micropython-lib-stubs",
+            "import xmltok\nimport usb.device\nfrom aioble import core\n"
+            "assert_type(xmltok.TEXT, str)\nassert_type(core.log_error(), None)\n",
+            "xmltok.XMLTokenizer()\n",
+        ),
+        (
+            "micropython-ecosys-stubs",
+            "from cbor2 import CBOREncoder\nassert_type(CBOREncoder(None).encode(None), None)\n",
+            "CBOREncoder()\n",
+        ),
+        (
+            "micropython-stdlib-extra-stubs",
+            'import mip\nassert_type(mip.install("package"), None)\n',
+            "mip.install()\n",
+        ),
+        (
+            "micropython-unix-ffi-stubs",
+            "import ffilib\nassert_type(ffilib.bitness, int)\n",
+            "ffilib.open()\n",
+        ),
+    ],
+)
+def test_manifest_wheel_nonstdlib_pyright(tmp_path: Path, manifest_name: str, valid: str, invalid: str):
+    mpy = ROOT / "repos/micropython"
+    lib = ROOT / "repos/micropython-lib"
+    if not mpy.is_dir() or not lib.is_dir():
+        pytest.skip("Local source checkouts are required")
+    package = tmp_path / "package"
+    builder.build(ROOT, ROOT / "experiment/package_manifests" / f"{manifest_name}.py", mpy, lib, package, [])
+    (wheel,) = (package / "dist").glob("*.whl")
+    provenance = json.loads((package / "provenance.json").read_text())
+    expected = {entry["installed"] for entry in provenance["installed_files"]}
+    with zipfile.ZipFile(wheel) as archive:
+        names = set(archive.namelist())
+        assert {name for name in names if name.endswith(".pyi")} == expected
+        assert all(Path(name).parts[0].endswith("-stubs") for name in expected)
+        assert not any(name.endswith(".py") for name in names)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    target = workspace / "typings"
+    subprocess.run(
+        [
+            "uv",
+            "pip",
+            "install",
+            "--no-deps",
+            "--target",
+            str(target),
+            str(ROOT / "publish/micropython-stdlib-stubs"),
+            str(wheel),
+        ],
+        check=True,
     )
-    (tmp_path / "smoke.py").write_text(
-        "import aiorepl\nimport logging\nimport usb.device\n"
-        "from usb.device.cdc import CDCInterface\nfrom usb.device.core import Interface\n"
-        'repl = aiorepl.task()\nlogger = logging.getLogger("experiment")\n'
-        'logger.info("Ready")\ndevice = usb.device.get()\ncdc = CDCInterface()\n'
-        "cdc.init(baudrate=115200)\ninterface: Interface = cdc\n"
+    metadata = tomllib.loads((ROOT / "tests/quality_tests/_configs/pyproject.toml").read_text())
+    metadata["tool"]["pyright"]["include"] = ["smoke.py"]
+    (workspace / "pyproject.toml").write_text(builder.tomli_w.dumps({"tool": {"pyright": metadata["tool"]["pyright"]}}))
+    (workspace / "smoke.py").write_text("from typing_extensions import assert_type\n" + valid + invalid)
+    result = subprocess.run(
+        [sys.executable, "-m", "pyright", "--outputjson", "--project", str(workspace / "pyproject.toml")],
+        cwd=workspace,
+        capture_output=True,
+        text=True,
     )
-    subprocess.run([sys.executable, "-m", "pyright", "--project", str(tmp_path / "pyrightconfig.json")], check=True)
+    assert result.returncode == 1, result.stdout + result.stderr
+    diagnostics = json.loads(result.stdout)["generalDiagnostics"]
+    assert len(diagnostics) == 1, result.stdout
+    assert diagnostics[0]["rule"] == "reportCallIssue"
+    assert diagnostics[0]["range"]["start"]["line"] == len(valid.splitlines()) + 1
