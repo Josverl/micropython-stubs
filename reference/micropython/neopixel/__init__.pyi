@@ -45,7 +45,7 @@ class NeoPixel(_NeoPixelBase):
         n.write()
     """
 
-    def __init__(self, pin: Pin, n: int, /, bpp: int = 3, timing: int | tuple[int, int, int, int] = 1) -> None:
+    def __init__(self, pin: Pin, n: int, bpp: int = 3, timing: int | tuple[int, int, int, int] = 1) -> None:
         """
         Construct an NeoPixel object.  The parameters are:
 
