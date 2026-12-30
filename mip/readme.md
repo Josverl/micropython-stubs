@@ -153,6 +153,11 @@ As MicroPython has no native typing implementation, the `typing_extensions.py` m
 
 ## Cross Compiling
 
+The committed `.mpy` files use `mpy-cross==1.27.0.post2`. For byte-for-byte
+checks in `tests/quality_tests/test_mip_modules.py`, put that compiler on
+`PATH` ahead of the newer compiler required by `micropython-stubber`. If the
+compiler is updated, regenerate and commit the `.mpy` files.
+
 In order to create the smallest possible `.mpy` versions of the typing modules use the scripts 
 - `mip/x-compile.ps1` on Windows
 - `mip/x-compile.sh` on WSL2 / Linux / macOS bash

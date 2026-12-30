@@ -76,12 +76,12 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: 3.11
+          python-version: 3.13
 
       - name: Install Python dependencies (stubber)
         run: |
           pip install --upgrade wheel
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install -U ".[stubber]"
 
       # checkout micropython at the correct version tag
       - name: clone and switch to micropython ${{ matrix.version }}
