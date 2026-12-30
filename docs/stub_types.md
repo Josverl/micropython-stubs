@@ -80,8 +80,7 @@ The below stub types are referenced in the documentation and can be considered h
     before assigning them. Bytearray slice assignment requires a compatible
     bytes-like source and depends on firmware configuration. `array.array`
     and `bytearray` allow indexed assignment but not deletion, so the stubs
-    type them as `Sequence`, not `MutableSequence`. Numeric membership tests
-    raise `NotImplementedError`; use a loop to search their elements.
+    type them as `Sequence`, not `MutableSequence`.
 
     Dictionary keys and items views support iteration but not set operations.
     Convert them with `set()` before using set operators. A package's
@@ -94,8 +93,22 @@ The below stub types are referenced in the documentation and can be considered h
     subclasses such as `FileNotFoundError`. MicroPython's `asyncio.TimeoutError`
     is a separate exception, not an `OSError` subclass.
 
-    `str.rsplit` takes positional arguments. If the separator is `None`,
-    omit the split limit or use a negative limit; non-negative limits raise
-    `NotImplementedError`. Ordinary integer annotations can't express this.
-    MicroPython user functions also lack `__module__`, even when a type
-    checker accepts the attribute.
+    `str.rsplit` takes positional arguments.
+
+### Not implemented in the stubs
+
+- **Sequence restrictions:** Some operations reject non-unit slice steps.
+  Numeric membership in `array.array` and `bytearray` can raise
+  `NotImplementedError`; use a loop instead. With `rsplit(None, n)`, omit
+  `n` or use a negative value.
+- **Checker differences:** User functions lack `__module__`, which checkers
+  may accept. MicroPython's `namedtuple` accepts keyword, duplicate, and
+  underscore-prefixed field names that checkers may reject.
+- **JSON parsing:** `json.load` and `json.loads` can accept some malformed
+  input; do not rely on `ValueError` to validate it.
+- **Port-specific `errno`:** v1.30.0-preview adds `EBUSY` and drops
+  `ECONNREFUSED` from the default list. Ports can override it, and the
+  shared stdlib package does not ship `errno`.
+
+See [MicroPython's differences from CPython](https://docs.micropython.org/en/latest/genrst/index.html)
+for other syntax, formatting, and runtime differences.
