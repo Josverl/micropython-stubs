@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Sequence, overload
 
-from _mpy_shed import AnyReadableBuf, AnyWritableBuf
+from _mpy_shed import AnyReadableBuf, AnyWritableBuf, mp_available
 from _typeshed import Incomplete
 from machine.Pin import Pin, _PinLike
 from typing_extensions import Awaitable, TypeAlias, TypeVar
+from zephyr import PinCtrl
 
 from .Pin import Pin
 
@@ -49,6 +50,14 @@ class I2C:
         i2c.writeto_mem(42, 2, b'\x10') # write 1 byte to memory of peripheral 42
                                         #   starting at address 2 in the peripheral
     """
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self, id: str | tuple[str, int], *, scl: PinCtrl | None = None, sda: PinCtrl | None = None, freq: int = ..., timeout: int = ...
+    ) -> None:
+        """Zephyr-only pin overrides; requires CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
 
     @overload
     def __init__(self, id: ID_T, /, *, freq: int = 400_000, timeout: int = 50_000):
@@ -97,6 +106,14 @@ class I2C:
          requested frequency. This is dependent on the platform hardware. The actual
          rate may be determined by printing the I2C object.
         """
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self, id: str | tuple[str, int], *, scl: PinCtrl | None = None, sda: PinCtrl | None = None, freq: int = ..., timeout: int = ...
+    ) -> None:
+        """Zephyr-only pin overrides; requires CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
 
     @overload
     def init(self, *, freq: int = 400_000) -> None:

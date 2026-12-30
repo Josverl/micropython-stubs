@@ -9,7 +9,7 @@ from typing_extensions import Awaitable, TypeAlias, TypeVar
 
 from .Pin import Pin
 
-class Switch:
+class Switch(Pin):
     """
     A Switch object is used to control a push-button switch.
 
@@ -44,7 +44,7 @@ class Switch:
         Get the switch state.  Returns ``True`` if pressed down, otherwise ``False``.
         """
         ...
-    def callback(self, fun: Callable[[], None] | None) -> None:
+    def callback(self, fun: Callable[[], None] | None, /) -> None:
         """
         Register the given function to be called when the switch is pressed down.
         If ``fun`` is ``None``, then it disables the callback.
