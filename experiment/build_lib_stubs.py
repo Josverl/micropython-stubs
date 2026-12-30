@@ -1,12 +1,16 @@
-"""Build an experimental micropython-lib stub collection without changing stubber.
+"""Build experimental micropython-lib stub packages without changing stubber.
 
 Run from the stubs repository:
     .venv/bin/python experiment/build_lib_stubs.py
 
 Requires micropython-stubber, Ruff and uv, plus local MicroPython source checkouts.
 The wrapper runs on Python 3.11+ (tomllib); the stubs target Python 3.9+.
-Edit micropython_lib_stubs_manifest.py to expand the collection. Nothing is uploaded or registered
-in the package database. Generated files are never written to the source trees.
+By default, recursively build all *.py manifests in experiment/package_manifests.
+Use --manifest FILE_OR_FOLDER to select one manifest or a different manifest tree.
+Each manifest's filename (without .py) names its package under --output (default: publish).
+For example: --manifest experiment/package_manifests/micropython-lib-stubs.py --output /tmp/packages
+Nothing is uploaded or registered in the package database.
+Generated files are never written to the source trees.
 Use --enrich-from PATH to select additional existing doc/reference stubs.
 Recipes: just build-lib; just publish-lib-test (TestPyPI token in UV_PUBLISH_TOKEN).
 """
@@ -28,16 +32,41 @@ from pathlib import Path
 
 import tomli_w
 from packaging.version import Version
+from packaging.utils import canonicalize_name
 from stubber.codemod.enrich import enrich_folder, source_target_candidates
 from stubber.freeze.freeze_manifest_2 import make_path_vars
 from stubber.tools.manifestfile import MODE_FREEZE, ManifestFile
 from stubber.utils.stubmaker import generate_pyi_files
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "micropython-lib-stubs"
+MANIFESTS = Path(__file__).with_name("package_manifests")
 INITIAL_VERSION = "0.0.1.dev0"
 STDLIB_BASELINE = "1.29.0"
 MARKER = ".lib-stubs-experiment"
+
+
+def discover_manifests(selection: Path) -> list[Path]:
+    if not selection.exists():
+        raise FileNotFoundError(f"Manifest input does not exist: {selection}")
+    if selection.is_file():
+        if selection.suffix != ".py":
+            raise ValueError(f"Manifest must be a Python file: {selection}")
+        manifests = [selection]
+    elif selection.is_dir():
+        manifests = sorted(path for path in selection.rglob("*.py") if path.is_file())
+    else:
+        raise ValueError(f"Manifest input must be a file or directory: {selection}")
+    if not manifests:
+        raise ValueError(f"No Python manifests found in: {selection}")
+    names: dict[str, Path] = {}
+    for manifest in manifests:
+        if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?", manifest.stem):
+            raise ValueError(f"Invalid package name from manifest: {manifest}")
+        name = canonicalize_name(manifest.stem)
+        if name in names:
+            raise ValueError(f"Conflicting package names from manifests: {names[name]} and {manifest}")
+        names[name] = manifest
+    return manifests
 
 
 def revision(path: Path) -> str:
@@ -150,6 +179,7 @@ def assemble_package(
     provenance: dict[str, object],
     records: list[dict[str, str]],
     package_version: str,
+    package_name: str,
     existing_metadata: Path | None = None,
 ) -> None:
     package.mkdir()
@@ -165,7 +195,7 @@ def assemble_package(
     with metadata_path.open("rb") as stream:
         metadata = tomllib.load(stream)
     project = metadata["project"]
-    project.update(name=NAME, version=package_version)
+    project.update(name=package_name, version=package_version)
     if metadata_path == root / "publish/template/pyproject_hatch.toml":
         project["description"] = "Experimental manifest-selected micropython-lib stubs"
         project["requires-python"] = ">=3.9"
@@ -205,7 +235,7 @@ def assemble_package(
         {".".join(p.parts[:-1] if p.stem == "__init__" else p.with_suffix("").parts) for p in (Path(r["target"]) for r in records)}
     )
     (package / "README.md").write_text(
-        f"""# {NAME}
+        f"""# {package_name}
 
 Experimental version {package_version}, generated with existing micropython-stubber helpers.
 This is a library supplement, not a replacement for board and stdlib stubs.
@@ -216,7 +246,13 @@ Edits to the output pyproject.toml are preserved on rebuild.
 
 ## Use
 
-Build with `just build-lib`, then upload the existing wheel with `just publish-lib-test`.
+Build all manifests with `just build-lib`, or select this package with
+`just build-lib --manifest path/to/{package_name}.py`.
+Use `--manifest FILE_OR_FOLDER` to select a manifest or recursively discover a different tree.
+Each manifest builds a separate package named after its filename without `.py`.
+`--output FOLDER` sets the parent folder for all packages (default: `publish`).
+For `micropython-lib-stubs`, upload the existing wheel with `just publish-lib-test`.
+Other packages require an explicit upload command targeting their own wheel.
 Set `UV_PUBLISH_TOKEN` to a TestPyPI token in your shell before publishing.
 Credential setup is external to this experiment; the recipe delegates authentication to uv.
 The publish recipe always targets `https://test.pypi.org/legacy/`, not production PyPI.
@@ -252,10 +288,10 @@ or completeness certification is implied. Building does not upload the package.
     )
 
 
-def replace_output(package: Path, output: Path) -> None:
+def replace_output(package: Path, output: Path, package_name: str) -> None:
     if output.exists():
         marker = output / MARKER
-        if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != NAME:
+        if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != package_name:
             raise ValueError(f"Refusing to replace unowned output: {output}")
         backup = output.with_name(output.name + ".previous")
         if backup.exists():
@@ -280,6 +316,7 @@ def build(
     enrichment: list[Path],
     package_version: str | None = None,
 ) -> Path:
+    package_name = manifest.stem
     print(f"micropython-stubber {version('micropython-stubber')}")
     print(f"Manifest: {manifest}\nMicroPython: {mpy}\nmicropython-lib: {lib}\nOutput: {output}")
     resolved = output.resolve()
@@ -290,8 +327,10 @@ def build(
         or any(resolved.is_relative_to(path) for path in protected[1:])
     ):
         raise ValueError(f"Unsafe output directory: {output}")
-    if output.exists() and not (output / MARKER).is_file():
-        raise ValueError(f"Refusing to replace unowned output: {output}")
+    if output.exists():
+        marker = output / MARKER
+        if not marker.is_file() or marker.read_text(encoding="utf-8").strip() != package_name:
+            raise ValueError(f"Refusing to replace unowned output: {output}")
     package_version = resolve_package_version(output, package_version)
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".lib-stubs-", dir=output.parent) as temp:
@@ -312,12 +351,12 @@ def build(
             "enrichment": coverage,
         }
         package = work / "package"
-        assemble_package(staged, package, root, lib, provenance, records, package_version, output / "pyproject.toml")
+        assemble_package(staged, package, root, lib, provenance, records, package_version, package_name, output / "pyproject.toml")
         subprocess.run(["uv", "build", "--wheel", "--no-sources"], cwd=package, check=True)
         if not list((package / "dist").glob("*.whl")):
             raise RuntimeError("Build did not produce a wheel")
-        (package / MARKER).write_text(NAME + "\n", encoding="utf-8")
-        replace_output(package, output)
+        (package / MARKER).write_text(package_name + "\n", encoding="utf-8")
+        replace_output(package, output, package_name)
     print(f"Built {len(records)} source files into {output / 'dist'}")
     return output
 
@@ -334,22 +373,27 @@ def resolve_package_version(output: Path, override: str | None = None) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=Path(__file__).with_name("micropython_lib_stubs_manifest.py"))
+    parser.add_argument("--manifest", type=Path, default=MANIFESTS, help="Python manifest or folder to search recursively")
     parser.add_argument("--mpy", type=Path, default=ROOT / "repos/micropython")
     parser.add_argument("--lib", type=Path, default=ROOT / "repos/micropython-lib")
-    parser.add_argument("--output", type=Path, default=ROOT / "publish" / NAME)
-    parser.add_argument("--version", help="Override the existing output package version (preserved by default)")
+    parser.add_argument("--output", type=Path, default=ROOT / "publish", help="Parent folder for per-manifest package directories")
+    parser.add_argument("--version", help="Override every selected package version (each existing version is preserved by default)")
     parser.add_argument("--enrich-from", type=Path, action="append", help="Existing matching doc/reference stubs; repeatable")
     args = parser.parse_args()
-    build(
-        ROOT,
-        args.manifest.resolve(),
-        args.mpy.resolve(),
-        args.lib.resolve(),
-        args.output.absolute(),
-        [p.resolve() for p in args.enrich_from] if args.enrich_from else [ROOT / "reference/micropython"],
-        args.version,
-    )
+    try:
+        manifests = discover_manifests(args.manifest.resolve())
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    for manifest in manifests:
+        build(
+            ROOT,
+            manifest,
+            args.mpy.resolve(),
+            args.lib.resolve(),
+            args.output.absolute() / manifest.stem,
+            [p.resolve() for p in args.enrich_from] if args.enrich_from else [ROOT / "reference/micropython"],
+            args.version,
+        )
 
 
 if __name__ == "__main__":
