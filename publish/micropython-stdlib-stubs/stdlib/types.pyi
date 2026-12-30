@@ -9,7 +9,6 @@ from collections.abc import (
     Iterable,
     Iterator,
     KeysView,
-    MutableSequence,
     ValuesView,
 )
 from importlib.machinery import ModuleSpec
@@ -336,7 +335,7 @@ class ModuleType:
     def __dict__(self) -> dict[str, Any]: ...  # type: ignore[override]
     __loader__: LoaderProtocol | None
     __package__: str | None
-    __path__: MutableSequence[str]
+    __path__: str
     __spec__: ModuleSpec | None
     # N.B. Although this is the same type as `builtins.object.__doc__`,
     # it is deliberately redeclared here. Most symbols declared in the namespace
