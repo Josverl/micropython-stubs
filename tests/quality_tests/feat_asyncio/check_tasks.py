@@ -14,7 +14,7 @@ async def blink_N(led, period_ms, n=1) -> int:
     return n
 
 
-async def test():
+async def test() -> None:
     await event.wait()
     tsk = asyncio.create_task(blink_N(0, 100, 5))
 

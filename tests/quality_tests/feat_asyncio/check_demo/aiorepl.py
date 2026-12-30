@@ -4,7 +4,7 @@ import re
 import sys
 import time
 
-from typing_extensions import reveal_type
+from typing_extensions import cast, reveal_type
 
 import micropython
 
@@ -46,9 +46,7 @@ async def __code():
     {}
 
 __exec_task = asyncio.create_task(__code())
-""".format(
-                code
-            )
+""".format(code)
 
             async def kbd_intr_task(exec_task, s):
                 while True:
@@ -58,7 +56,7 @@ __exec_task = asyncio.create_task(__code())
 
             l = {"__exec_task": None}
             exec(code, g, l)
-            exec_task = l["__exec_task"]
+            exec_task = cast(Task[object], l["__exec_task"])
 
             # Concurrently wait for either Ctrl-C from the stream or task
             # completion.
@@ -66,7 +64,7 @@ __exec_task = asyncio.create_task(__code())
             reveal_type(intr_task)
             try:
                 try:
-                    return await exec_task  # type: ignore # pyright/mypy doesn't like the await here
+                    return await exec_task
                 except asyncio.CancelledError:
                     pass
             finally:
@@ -96,16 +94,16 @@ __exec_task = asyncio.create_task(__code())
 
 
 # REPL task. Invoke this with an optional mutable globals dict.
-async def task(g=None, prompt="--> "):
+async def task(g=None, prompt="-->") -> None:
     print("Starting asyncio REPL...")
     if g is None:
         g = __import__("__main__").__dict__
     try:
         micropython.kbd_intr(-1)
-        s = asyncio.StreamReader(sys.stdin)  
+        s = asyncio.StreamReader(sys.stdin)
         # TODO: fix type stubs asyncio.StreamReader
         # clear = True
-        hist  = [] * _HISTORY_LIMIT  # stubs-ignore: linter == "mypy"
+        hist = [] * _HISTORY_LIMIT  # stubs-ignore: linter == "mypy"
         hist_i = 0  # Index of most recent entry.
         hist_n = 0  # Number of history entries.
         c = 0  # ord of most recent character.
@@ -172,18 +170,16 @@ async def task(g=None, prompt="--> "):
                         key = await s.read(2)
                         if key in ("[A", "[B"):
                             # Stash the current command.
-                            hist[(hist_i - hist_b) % _HISTORY_LIMIT] = (
-                                cmd  
-                            )
+                            hist[(hist_i - hist_b) % _HISTORY_LIMIT] = cmd
                             # Clear current command.
                             assert cmd  # Added to avoid type check errors below
                             b = "\x08" * len(cmd)  # stubs-ignore
                             # OK on v 1.20.0
                             # "None" is incompatible with protocol "Sized"
-                            sys.stdout.write(b)   
+                            sys.stdout.write(b)
                             sys.stdout.write(" " * len(cmd))
                             # "None" is incompatible with protocol "Sized"
-                            sys.stdout.write(b)  
+                            sys.stdout.write(b)
                             # Go backwards or forwards in the history.
                             if key == "[A":
                                 hist_b = min(hist_n, hist_b + 1)
@@ -191,13 +187,13 @@ async def task(g=None, prompt="--> "):
                                 hist_b = max(0, hist_b - 1)
                             # Update current command.
                             cmd = hist[(hist_i - hist_b) % _HISTORY_LIMIT]
-                            sys.stdout.write(cmd)  
+                            sys.stdout.write(cmd)
                     else:
                         sys.stdout.write("\\x")
                         sys.stdout.write(hex(c))
                         pass
                 else:
-                    sys.stdout.write(b) 
+                    sys.stdout.write(b)
                     assert cmd is not None  # Added to avoid type check errors below
                     cmd += b
     finally:

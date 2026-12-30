@@ -42,7 +42,7 @@ class SSLContext:
     """
 
     _context: Incomplete
-    def __init__(self, *args) -> None: ...
+    def __init__(self, protocol: int, /) -> None: ...
 
     # Implemented by the C level attr handler, so not visible to createstubs.
     # mp_available
