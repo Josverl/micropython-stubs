@@ -115,21 +115,11 @@ Mutable attributes holding strings, which are used for the REPL prompt.  The def
 give the standard Python prompt of ``>>>`` and ``...``.
 """
 
-# TextIO is used instead of more specific types for the standard streams,
-# since they are often monkeypatched at runtime. At startup, the objects
-# are initialized to instances of TextIOWrapper, but can also be None under
-# some circumstances.
-#
-# To use methods from TextIOWrapper, use an isinstance check to ensure that
-# the streams have not been overridden:
-#
-# if isinstance(sys.stdout, io.TextIOWrapper):
-#    sys.stdout.reconfigure(...)
-stdin: TextIO | MaybeNone
+stdin: Final[TextIO | MaybeNone]
 """Standard input `stream`."""
-stdout: TextIO | MaybeNone
+stdout: Final[TextIO | MaybeNone]
 """Standard output `stream`."""
-stderr: TextIO | MaybeNone
+stderr: Final[TextIO | MaybeNone]
 """Standard error `stream`."""
 
 if sys.version_info >= (3, 10):

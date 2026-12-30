@@ -13,10 +13,10 @@ floating-point support).
 from __future__ import annotations
 
 import sys
-from collections.abc import Iterable, MutableSequence, Sequence
+from collections.abc import Iterable, Sequence
 
 # pytype crashes if array inherits from collections.abc.MutableSequence instead of typing.MutableSequence
-from typing import Any, Generic, Literal, MutableSequence, SupportsIndex, TypeVar, overload  # noqa: Y022
+from typing import Any, Generic, Literal, SupportsIndex, TypeVar, overload  # noqa: Y022
 
 from _typeshed import Incomplete, ReadableBuffer, SupportsRead, SupportsWrite
 from typing_extensions import Awaitable, Self, TypeAlias, TypeVar
@@ -33,7 +33,7 @@ _T = TypeVar("_T", int, float, str)
 
 # typecodes: str
 
-class array(MutableSequence[_T], Generic[_T]):
+class array(Sequence[_T], Generic[_T]):
     """
     |see_cpython_module| :mod:`python:array`.
 
@@ -177,7 +177,6 @@ class array(MutableSequence[_T], Generic[_T]):
         **Note:** ``__setitem__`` cannot be called directly (``a.__setitem__(index, value)`` fails) and
         is not present in ``__dict__``, however ``a[index] = value`` does work.
         """
-    def __delitem__(self, key: SupportsIndex | slice, /) -> None: ...
     def __add__(self, other: array[_T]) -> array[_T]:
         """
         Return a new ``array`` that is the concatenation of the array with *other*, called as

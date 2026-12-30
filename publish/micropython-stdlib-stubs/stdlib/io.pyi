@@ -83,9 +83,6 @@ from _io import (
     DEFAULT_BUFFER_SIZE as DEFAULT_BUFFER_SIZE,
 )
 from _io import (
-    BlockingIOError as BlockingIOError,
-)
-from _io import (
     BufferedRandom as BufferedRandom,
 )
 from _io import (
@@ -128,7 +125,6 @@ from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
 __all__ = [
-    "BlockingIOError",
     "open",
     "open_code",
     "IOBase",
