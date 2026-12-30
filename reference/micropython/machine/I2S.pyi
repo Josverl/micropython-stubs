@@ -104,9 +104,7 @@ class I2S:
         format: int,
         rate: int,
         ibuf: int,
-    ) -> None:
-        ...
-
+    ) -> None: ...
     @overload
     @mp_available(port="esp32")
     def __init__(
@@ -167,9 +165,7 @@ class I2S:
         format: int,
         rate: int,
         ibuf: int,
-    ) -> None:
-        ...
-
+    ) -> None: ...
     @overload
     @mp_available(port="esp32")
     def init(

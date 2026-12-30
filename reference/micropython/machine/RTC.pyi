@@ -258,9 +258,7 @@ class RTC:
         ...
 
     @overload
-    def memory(self) -> bytes:
-        ...
-
+    def memory(self) -> bytes: ...
     @overload
     def memory(self, data: AnyReadableBuf, /) -> None:
         """

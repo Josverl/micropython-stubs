@@ -15,6 +15,7 @@ This module provides a driver for WS2818 / NeoPixel LEDs.
 # origin module:: repos/micropython/docs/library/neopixel.rst
 from __future__ import annotations
 
+from binascii import Incomplete
 from typing import Tuple
 
 from machine import Pin

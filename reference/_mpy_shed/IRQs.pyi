@@ -35,5 +35,4 @@ class _IRQ_GENERIC:
 # _IRQ_SAMD = _IRQ_GENERIC
 # _IRQ_MIMXRT = _IRQ_GENERIC
 
-
 _IRQ: TypeAlias = Type[_IRQ_ESP32] | Type[_IRQ_ESP8266] | Type[_IRQ_GENERIC] | Incomplete

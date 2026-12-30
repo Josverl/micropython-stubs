@@ -27,7 +27,6 @@ from __future__ import annotations
 
 from typing import Dict, Final
 
-
 errorcode: Dict
 """\
 Dictionary mapping numeric error codes to strings with symbolic error
@@ -83,5 +82,5 @@ EALREADY: Final[int] = 114
 """Operation already in progress"""
 EINPROGRESS: Final[int] = 115
 """Operation now in progress"""
-ENOTSUP : Final[int] = ...
+ENOTSUP: Final[int] = ...
 """Operation not supported"""

@@ -10,6 +10,7 @@ from _mpy_shed import _BlockDeviceProtocol
 _PinInfo_21: TypeAlias = tuple[str, int, int, int, int, int, int]
 _PinInfo_51: TypeAlias = tuple[str, int, int, int, int, int, int, int, int]
 
+
 # TODO: differentiate based on CPU 'cpu': 'SAMD51P19A' ?
 def pininfo(pin_obj: _PinLike, /) -> _PinInfo_21 | _PinInfo_51:
     """Return SAMD pin assignment data.
@@ -18,9 +19,9 @@ def pininfo(pin_obj: _PinLike, /) -> _PinInfo_21 | _PinInfo_51:
         pin: machine.Pin instance or a valid pin identifier accepted by Pin().
 
     Returns:
-        tuple[str, int, ...] with pin assignment data. 
+        tuple[str, int, ...] with pin assignment data.
 
-        The content depends on the SAMD family: 
+        The content depends on the SAMD family:
             On SAMD21 -> (gpio_name, irq, adc0, serial1, serial2, pwm1_tc, pwm2)
             On SAMD51 -> (gpio_name, irq, adc0, adc1, serial1, serial2, tc, pwm1, pwm2)
 
@@ -32,5 +33,4 @@ def pininfo(pin_obj: _PinLike, /) -> _PinInfo_21 | _PinInfo_51:
     ...
 
 
-class Flash(_BlockDeviceProtocol):
-    ...
+class Flash(_BlockDeviceProtocol): ...

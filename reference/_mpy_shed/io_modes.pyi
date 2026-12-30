@@ -1,7 +1,7 @@
 """
 Type aliases for the Micropython specific modes used in the `open` function.
 
-References: 
+References:
  - https://docs.micropython.org/en/latest/library/io.html#conceptual-hierarchy
  - https://docs.python.org/3/library/io.html
 """
@@ -49,9 +49,7 @@ _OpenTextModeUpdating: TypeAlias = Literal[
     "+tx",
 ]
 _OpenTextModeWriting: TypeAlias = Literal["w", "wt", "tw", "a", "at", "ta", "x", "xt", "tx"]
-_OpenTextModeReading: TypeAlias = Literal[
-    "r", "rt", "tr", "U", "rU", "Ur", "rtU", "rUt", "Urt", "trU", "tUr", "Utr"
-]
+_OpenTextModeReading: TypeAlias = Literal["r", "rt", "tr", "U", "rU", "Ur", "rtU", "rUt", "Urt", "trU", "tUr", "Utr"]
 _OpenTextMode: TypeAlias = _OpenTextModeUpdating | _OpenTextModeWriting | _OpenTextModeReading
 
 _OpenBinaryModeUpdating: TypeAlias = Literal[
@@ -82,9 +80,7 @@ _OpenBinaryModeUpdating: TypeAlias = Literal[
 ]
 _OpenBinaryModeWriting: TypeAlias = Literal["wb", "bw", "ab", "ba", "xb", "bx"]
 _OpenBinaryModeReading: TypeAlias = Literal["rb", "br", "rbU", "rUb", "Urb", "brU", "bUr", "Ubr"]
-_OpenBinaryMode: TypeAlias = (
-    _OpenBinaryModeUpdating | _OpenBinaryModeReading | _OpenBinaryModeWriting
-)
+_OpenBinaryMode: TypeAlias = _OpenBinaryModeUpdating | _OpenBinaryModeReading | _OpenBinaryModeWriting
 
 __all__ = [
     "_OpenTextModeUpdating",

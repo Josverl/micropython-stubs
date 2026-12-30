@@ -10,7 +10,7 @@ widely known as “Secure Sockets Layer”) encryption and peer authentication
 facilities for network sockets, both client-side and server-side.
 """
 # MicroPython Implementation is split across two modules: tls and ssl
-# This is the ssl module 
+# This is the ssl module
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from tls import *
 
 # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 # This section is duplicated in tls and ssl modules
-# as cpython stdlib does not include a tls module 
+# as cpython stdlib does not include a tls module
 # todo: avoid duplication by moving to _mpy_shed
 # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
 
@@ -33,7 +33,6 @@ PROTOCOL_TLS_CLIENT: int = 0
 CERT_NONE: int = 0
 CERT_REQUIRED: int = 2
 CERT_OPTIONAL: int = 1
-
 
 class SSLContext:
     """
@@ -104,9 +103,8 @@ class SSLContext:
         ...
 
 # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-# End duplicated section 
+# End duplicated section
 # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
-
 
 @mp_available()  # force merge
 def wrap_socket(
@@ -148,9 +146,9 @@ class SSLSocket(socket):
     SSLSocket behaves like a normal socket/stream and can be polled for reading/writing.
 
     """
-    #TODO : SSLSocket is undocumented
-    # ref: micropython\extmod\modtls_axtls.c ( read ... close) 
 
+    # TODO : SSLSocket is undocumented
+    # ref: micropython\extmod\modtls_axtls.c ( read ... close)
     # repos\micropython\extmod\modtls_mbedtls.c
     @mp_available()  # force merge
     def read(self, *argv, **kwargs) -> Incomplete: ...
@@ -164,21 +162,21 @@ class SSLSocket(socket):
     def setblocking(self, *argv, **kwargs) -> Incomplete: ...
     @mp_available()  # force merge
     def close(self, *argv, **kwargs) -> Incomplete: ...
-    #if MICROPY_PY_SSL_FINALISER
+    # if MICROPY_PY_SSL_FINALISER
     @mp_available(macro="MICROPY_PY_SSL_FINALISER")  # force merge
     def __del__(self, *argv, **kwargs) -> Incomplete: ...
-    #endif
+    # endif
     # ifdef MICROPY_UNIX_COVERAGE
     @mp_available(macro="MICROPY_UNIX_COVERAGE")  # force merge
     def ioctl(self, *argv, **kwargs) -> Incomplete: ...
-    #endif
-    #ifdef (MBEDTLS_SSL_KEEP_PEER_CERTIFICATE)
+    # endif
+    # ifdef (MBEDTLS_SSL_KEEP_PEER_CERTIFICATE)
     @mp_available(macro="MBEDTLS_SSL_KEEP_PEER_CERTIFICATE")  # force merge
     def getpeercert(self, *argv, **kwargs) -> Incomplete: ...
-    #endif
+    # endif
     @mp_available()  # force merge
     def cipher(self, *argv, **kwargs) -> Incomplete: ...
-    #ifdef MBEDTLS_SSL_PROTO_DTLS
+    # ifdef MBEDTLS_SSL_PROTO_DTLS
     @mp_available(macro="MBEDTLS_SSL_PROTO_DTLS")  # force merge
     def recv(self, *argv, **kwargs) -> Incomplete: ...
     @mp_available(macro="MBEDTLS_SSL_PROTO_DTLS")  # force merge
@@ -187,7 +185,6 @@ class SSLSocket(socket):
     def send(self, *argv, **kwargs) -> Incomplete: ...
     @mp_available(macro="MBEDTLS_SSL_PROTO_DTLS")  # force merge
     def sendall(self, *argv, **kwargs) -> Incomplete: ...
-    #endif
-
+    # endif
 
 # type: ignore

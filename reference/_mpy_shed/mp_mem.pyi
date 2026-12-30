@@ -1,7 +1,6 @@
 from typing import Any
 
-
-class _MemoryObject():
+class _MemoryObject:
     """
     A memory object.  This is a wrapper around a memory region.  It can be used
     to access the memory region as if it were an array of bytes.
@@ -11,11 +10,8 @@ class _MemoryObject():
     as all other areas of address space.
     """
 
-    def __getitem__(self, key: int) -> Any:
-        ...
-    def __setitem__(self, key: int, value: Any) -> None:
-        ...
-
+    def __getitem__(self, key: int) -> Any: ...
+    def __setitem__(self, key: int, value: Any) -> None: ...
 
 __all__ = [
     "_MemoryObject",

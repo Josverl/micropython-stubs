@@ -12,7 +12,6 @@ class DiskAccess:
     disks: tuple[str, ...]
 
     def __init__(self, disk_name: str) -> None: ...
-
     def readblocks(self, block_num: int, buf: bytearray, /) -> int:
         """
         The first form reads aligned, multiples of blocks.

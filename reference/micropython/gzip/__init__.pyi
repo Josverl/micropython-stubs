@@ -35,10 +35,10 @@ from __future__ import annotations
 from _typeshed import Incomplete
 
 def GzipFile(fileobj) -> Incomplete:
-  """
-  Wrap a stream-like object with gzip decompression/compression support.
-  """
-  ...
+    """
+    Wrap a stream-like object with gzip decompression/compression support.
+    """
+    ...
 
 def open(filename, mode: str = "rb", /) -> Incomplete:
     """

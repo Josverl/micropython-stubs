@@ -42,17 +42,20 @@ class DMA:
         """
         ...
 
-    def pack_ctrl(self, *,
-            default: int | None = None,
-                  enable: bool = True,
-            high_pri: bool = False,
-                  size: int = 2,
-                  inc_read: bool = True,
-                  inc_write: bool = True,
-                  # RP2350-only fields:
-                  inc_read_rev: Optional[bool] = None,   # RP2350 only
-                  inc_write_rev: Optional[bool] = None,  # RP2350 only
-                  **kwargs) -> int:
+    def pack_ctrl(
+        self,
+        *,
+        default: int | None = None,
+        enable: bool = True,
+        high_pri: bool = False,
+        size: int = 2,
+        inc_read: bool = True,
+        inc_write: bool = True,
+        # RP2350-only fields:
+        inc_read_rev: Optional[bool] = None,  # RP2350 only
+        inc_write_rev: Optional[bool] = None,  # RP2350 only
+        **kwargs,
+    ) -> int:
         """
         Pack the values provided in the keyword arguments into the named fields of a new control
         register value. Any field that is not provided will be set to a default value. The
@@ -119,15 +122,13 @@ class DMA:
         ...
 
     def __init__(self) -> None: ...
-
-
     def config(
         self,
-      *,
-      read: int | AnyReadableBuf | None = None,
-      write: int | AnyWritableBuf | None = None,
-      count: int | None = None,
-      ctrl: int | None = None,
+        *,
+        read: int | AnyReadableBuf | None = None,
+        write: int | AnyWritableBuf | None = None,
+        count: int | None = None,
+        ctrl: int | None = None,
         trigger: bool = False,
     ) -> None:
         """

@@ -100,7 +100,7 @@ class SDCard(AbstractBlockDev):
     *Note:* The current cc3200 SD card implementation names the this class
     :class:`machine.SD` rather than :class:`machine.SDCard` .
     """
-    @mp_available() # force merge
+    @mp_available()  # force merge
     def __init__(
         self,
         slot: int = 1,

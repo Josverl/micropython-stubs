@@ -53,13 +53,9 @@ class ESPNowBase:
         ...
 
     @overload
-    def config(self, /, *, rxbuf: int = ..., timeout_ms: int = ..., rate: int = ...) -> None:
-        ...
-
+    def config(self, /, *, rxbuf: int = ..., timeout_ms: int = ..., rate: int = ...) -> None: ...
     @overload
-    def config(self, param: Literal["rxbuf", "timeout_ms"], /) -> int:
-        ...
-
+    def config(self, param: Literal["rxbuf", "timeout_ms"], /) -> int: ...
     def config(self, *args: Any, **kwargs: Any) -> Optional[Any]:
         """
         Configure ESP-NOW parameters.
@@ -110,19 +106,11 @@ class ESPNowBase:
         ...
 
     @overload
-    def send(self, msg: Union[str, bytes, bytearray, Buffer], /) -> bool:
-        ...
-
+    def send(self, msg: Union[str, bytes, bytearray, Buffer], /) -> bool: ...
     @overload
     def send(
-        self,
-        peer_addr: Optional[Union[bytes, bytearray]],
-        msg: Union[str, bytes, bytearray, Buffer],
-        sync: bool = True,
-        /
-    ) -> bool:
-        ...
-
+        self, peer_addr: Optional[Union[bytes, bytearray]], msg: Union[str, bytes, bytearray, Buffer], sync: bool = True, /
+    ) -> bool: ...
     def send(self, *args: Any, **kwargs: Any) -> bool:
         """
         Send message to peer(s).
