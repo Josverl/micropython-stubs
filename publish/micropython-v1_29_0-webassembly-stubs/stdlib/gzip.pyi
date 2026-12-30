@@ -48,13 +48,13 @@ def open(filename, mode: str = "rb") -> Incomplete:
     """
     ...
 
-def compress(data) -> bytes:
+def compress(data: bytes) -> bytes:
     """
     Compresses *data* into a bytes object.
     """
     ...
 
-def decompress(data) -> bytes:
+def decompress(data: bytes) -> bytes:
     """
     Decompresses *data* into a bytes object.
     """

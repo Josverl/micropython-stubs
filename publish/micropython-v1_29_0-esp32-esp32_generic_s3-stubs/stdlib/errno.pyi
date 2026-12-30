@@ -95,5 +95,7 @@ ECONNRESET: Final[int] = 104
 """Connection reset by peer"""
 ECONNREFUSED: Final[int] = 111
 """Connection refused"""
+EBUSY: Final[int] = 16
+"""Device or resource busy"""
 ENOTSUP: Final[int] = ...
 """Operation not supported"""

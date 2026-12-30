@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import Any, Callable, Dict, Final, List, NoReturn, Optional, overload
+from typing import Any, Callable, Dict, Final, List, Literal, NoReturn, Optional, overload
 
 from _mpy_shed import AnyReadableBuf, AnyWritableBuf, HID_Tuple, _OldAbstractBlockDev, _OldAbstractReadOnlyBlockDev
 from _typeshed import Incomplete
@@ -318,7 +318,7 @@ def disable_irq() -> bool:
     """
     ...
 
-def fault_debug(value: bool = False) -> None:
+def fault_debug(value: bool = False, /) -> None:
     """
     Enable or disable hard-fault debugging.  A hard-fault is when there is a fatal
     error in the underlying system, like an invalid memory access.
@@ -912,7 +912,7 @@ class Flash(AbstractBlockDev):
     """
 
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf) -> int:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, /) -> int:
         """
         The first form reads aligned, multiples of blocks.
         Starting at the block given by the index *block_num*, read blocks from
@@ -922,7 +922,7 @@ class Flash(AbstractBlockDev):
         """
 
     @overload
-    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int) -> int:
+    def readblocks(self, block_num: int, buf: AnyWritableBuf, offset: int, /) -> int:
         """
         The second form allows reading at arbitrary locations within a block,
         and arbitrary lengths.
@@ -956,13 +956,16 @@ class Flash(AbstractBlockDev):
         Note that implementations must never implicitly erase blocks if the offset
         argument is specified, even if it is zero.
         """
-    def ioctl(self, op: int, arg: int) -> int | None:
+
+    @overload
+    def ioctl(self, op: Literal[4], arg: int, /) -> int: ...
+    @overload
+    def ioctl(self, op: int, arg: int, /) -> int | None:
         """
         These methods implement the simple and :ref:`extended
         <block-device-interface>` block protocol defined by
         :class:`vfs.AbstractBlockDev`.
         """
-        ...
     @deprecated("This constructor is deprecated and will be removed in a future version of MicroPython")
     @overload
     def __init__(self):
@@ -3168,7 +3171,7 @@ class Timer:
         ``id`` can be 1 to 14.
         """
 
-class Switch:
+class Switch(Pin):
     """
     A Switch object is used to control a push-button switch.
 
@@ -3185,7 +3188,7 @@ class Switch:
 
          pyb.Switch().callback(lambda: pyb.LED(1).toggle())
     """
-    def callback(self, fun: Callable[[], None] | None) -> None:
+    def callback(self, fun: Callable[[], None] | None, /) -> None:
         """
         Register the given function to be called when the switch is pressed down.
         If ``fun`` is ``None``, then it disables the callback.
@@ -3214,85 +3217,18 @@ class Servo:
     """
     Create a servo object.  ``id`` is 1-4, and corresponds to pins X1 through X4.
     """
-
     @overload
-    def speed(self) -> int:
-        """
-        If no arguments are given, this function returns the current speed.
-
-        If arguments are given, this function sets the speed of the servo:
-
-          - ``speed`` is the speed to change to, between -100 and 100.
-          - ``time`` is the number of milliseconds to take to get to the specified
-            speed.  If omitted, then the servo accelerates as quickly as possible.
-        """
-        ...
-
+    def speed(self) -> int: ...
     @overload
-    def speed(self, speed: int | float, time: int = 0, /) -> None:
-        """
-        If no arguments are given, this function returns the current speed.
-
-        If arguments are given, this function sets the speed of the servo:
-
-          - ``speed`` is the speed to change to, between -100 and 100.
-          - ``time`` is the number of milliseconds to take to get to the specified
-            speed.  If omitted, then the servo accelerates as quickly as possible.
-        """
-        ...
-
+    def speed(self, speed: int | float, time: int = 0, /) -> None: ...
     @overload
-    def pulse_width(self) -> int:
-        """
-        If no arguments are given, this function returns the current raw pulse-width
-        value.
-
-        If an argument is given, this function sets the raw pulse-width value.
-        """
-        ...
-
+    def pulse_width(self) -> int: ...
     @overload
-    def pulse_width(self, value: int, /) -> None:
-        """
-        If no arguments are given, this function returns the current raw pulse-width
-        value.
-
-        If an argument is given, this function sets the raw pulse-width value.
-        """
-        ...
-
+    def pulse_width(self, value: int, /) -> None: ...
     @overload
-    def calibration(self) -> tuple[int, int, int, int, int]:
-        """
-        If no arguments are given, this function returns the current calibration
-        data, as a 5-tuple.
-
-        If arguments are given, this function sets the timing calibration:
-
-          - ``pulse_min`` is the minimum allowed pulse width.
-          - ``pulse_max`` is the maximum allowed pulse width.
-          - ``pulse_centre`` is the pulse width corresponding to the centre/zero position.
-          - ``pulse_angle_90`` is the pulse width corresponding to 90 degrees.
-          - ``pulse_speed_100`` is the pulse width corresponding to a speed of 100.
-        """
-        ...
-
+    def calibration(self) -> tuple[int, int, int, int, int]: ...
     @overload
-    def calibration(self, pulse_min: int, pulse_max: int, pulse_centre: int, /) -> None:
-        """
-        If no arguments are given, this function returns the current calibration
-        data, as a 5-tuple.
-
-        If arguments are given, this function sets the timing calibration:
-
-          - ``pulse_min`` is the minimum allowed pulse width.
-          - ``pulse_max`` is the maximum allowed pulse width.
-          - ``pulse_centre`` is the pulse width corresponding to the centre/zero position.
-          - ``pulse_angle_90`` is the pulse width corresponding to 90 degrees.
-          - ``pulse_speed_100`` is the pulse width corresponding to a speed of 100.
-        """
-        ...
-
+    def calibration(self, pulse_min: int, pulse_max: int, pulse_centre: int, /) -> None: ...
     @overload
     def calibration(
         self,
@@ -3302,47 +3238,11 @@ class Servo:
         pulse_angle_90: int,
         pulse_speed_100: int,
         /,
-    ) -> None:
-        """
-        If no arguments are given, this function returns the current calibration
-        data, as a 5-tuple.
-
-        If arguments are given, this function sets the timing calibration:
-
-          - ``pulse_min`` is the minimum allowed pulse width.
-          - ``pulse_max`` is the maximum allowed pulse width.
-          - ``pulse_centre`` is the pulse width corresponding to the centre/zero position.
-          - ``pulse_angle_90`` is the pulse width corresponding to 90 degrees.
-          - ``pulse_speed_100`` is the pulse width corresponding to a speed of 100.
-        """
-        ...
+    ) -> None: ...
     @overload
-    def angle(self) -> int:
-        """
-        If no arguments are given, this function returns the current angle.
-
-        If arguments are given, this function sets the angle of the servo:
-
-          - ``angle`` is the angle to move to in degrees.
-          - ``time`` is the number of milliseconds to take to get to the specified
-            angle.  If omitted, then the servo moves as quickly as possible to its
-            new position.
-        """
-        ...
-
+    def angle(self) -> int: ...
     @overload
-    def angle(self, angle: int | float, time: int = 0, /) -> None:
-        """
-        If no arguments are given, this function returns the current angle.
-
-        If arguments are given, this function sets the angle of the servo:
-
-          - ``angle`` is the angle to move to in degrees.
-          - ``time`` is the number of milliseconds to take to get to the specified
-            angle.  If omitted, then the servo moves as quickly as possible to its
-            new position.
-        """
-        ...
+    def angle(self, angle: int | float, time: int = 0, /) -> None: ...
     def __init__(self, id: int, /) -> None: ...
 
 class UART:
@@ -3658,7 +3558,7 @@ class USB_HID:
         Return value: if ``data`` is an integer then a new buffer of the bytes received,
         otherwise the number of bytes read into ``data`` is returned.
         """
-    def send(self, data: Sequence[int]) -> int:
+    def send(self, data: Sequence[int], /) -> int:
         """
         Send data over the USB HID interface:
 
@@ -3749,33 +3649,9 @@ class RTC:
         ...
     def init(self, *args, **kwargs) -> Incomplete: ...
     @overload
-    def wakeup(self, timeout: int | None, callback: Callable[[int], None] | None = None, /) -> None:
-        """
-        Set the RTC wakeup timer to trigger repeatedly at every ``timeout``
-        milliseconds.  This trigger can wake the pyboard from both the sleep
-        states: :meth:`pyb.stop` and :meth:`pyb.standby`.
-
-        If ``timeout`` is ``None`` then the wakeup timer is disabled.
-
-        If ``callback`` is given then it is executed at every trigger of the
-        wakeup timer.  ``callback`` must take exactly one argument.
-        """
-        ...
-
+    def wakeup(self, timeout: int | None, callback: Callable[[int], None] | None = None, /) -> None: ...
     @overload
-    def wakeup(self, wucksel: int, wut: int, callback: Callable[[int], None] | None = None, /) -> None:
-        """
-        Set the RTC wakeup timer to trigger repeatedly at every ``timeout``
-        milliseconds.  This trigger can wake the pyboard from both the sleep
-        states: :meth:`pyb.stop` and :meth:`pyb.standby`.
-
-        If ``timeout`` is ``None`` then the wakeup timer is disabled.
-
-        If ``callback`` is given then it is executed at every trigger of the
-        wakeup timer.  ``callback`` must take exactly one argument.
-        """
-        ...
-
+    def wakeup(self, wucksel: int, wut: int, callback: Callable[[int], None] | None = None, /) -> None: ...
     @overload
     def datetime(self, datetimetuple: tuple[int, int, int, int, int, int, int, int], /) -> None:
         """
@@ -4319,20 +4195,7 @@ class SPI:
         /,
         *,
         timeout: int = 5000,
-    ) -> bytes:
-        """
-        Send and receive data on the bus at the same time:
-
-          - ``send`` is the data to send (an integer to send, or a buffer object).
-          - ``recv`` is a mutable buffer which will be filled with received bytes.
-            It can be the same as ``send``, or omitted.  If omitted, a new buffer will
-            be created.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: the buffer with the received bytes.
-        """
-        ...
-
+    ) -> bytes: ...
     @overload
     def send_recv(
         self,
@@ -4341,48 +4204,11 @@ class SPI:
         /,
         *,
         timeout: int = 5000,
-    ) -> _WB:
-        """
-        Send and receive data on the bus at the same time:
-
-          - ``send`` is the data to send (an integer to send, or a buffer object).
-          - ``recv`` is a mutable buffer which will be filled with received bytes.
-            It can be the same as ``send``, or omitted.  If omitted, a new buffer will
-            be created.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: the buffer with the received bytes.
-        """
-        ...
-
+    ) -> _WB: ...
     @overload
-    def recv(self, recv: int, /, *, timeout: int = 5000) -> bytes:
-        """
-        Receive data on the bus:
-
-          - ``recv`` can be an integer, which is the number of bytes to receive,
-            or a mutable buffer, which will be filled with received bytes.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: if ``recv`` is an integer then a new buffer of the bytes received,
-        otherwise the same buffer that was passed in to ``recv``.
-        """
-        ...
-
+    def recv(self, recv: int, /, *, timeout: int = 5000) -> bytes: ...
     @overload
-    def recv(self, recv: _WB, /, *, timeout: int = 5000) -> _WB:
-        """
-        Receive data on the bus:
-
-          - ``recv`` can be an integer, which is the number of bytes to receive,
-            or a mutable buffer, which will be filled with received bytes.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: if ``recv`` is an integer then a new buffer of the bytes received,
-        otherwise the same buffer that was passed in to ``recv``.
-        """
-        ...
-
+    def recv(self, recv: _WB, /, *, timeout: int = 5000) -> _WB: ...
     @overload
     def init(
         self,

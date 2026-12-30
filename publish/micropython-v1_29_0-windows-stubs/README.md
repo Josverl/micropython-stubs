@@ -36,3 +36,6 @@ Included stubs:
 
 origin | Family | Port | Board | Version
 -------|--------|------|-------|--------
+Firmware | micropython | windows | standard | v1.29.0
+Documentation | micropython | - | - | v1.29.0
+Frozen | micropython | windows | STANDARD | v1.29.0

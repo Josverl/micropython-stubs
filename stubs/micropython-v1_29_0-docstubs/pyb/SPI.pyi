@@ -214,32 +214,9 @@ class SPI:
         """
 
     @overload
-    def recv(self, recv: int, /, *, timeout: int = 5000) -> bytes:
-        """
-        Receive data on the bus:
-
-          - ``recv`` can be an integer, which is the number of bytes to receive,
-            or a mutable buffer, which will be filled with received bytes.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: if ``recv`` is an integer then a new buffer of the bytes received,
-        otherwise the same buffer that was passed in to ``recv``.
-        """
-        ...
-
+    def recv(self, recv: int, /, *, timeout: int = 5000) -> bytes: ...
     @overload
-    def recv(self, recv: _WB, /, *, timeout: int = 5000) -> _WB:
-        """
-        Receive data on the bus:
-
-          - ``recv`` can be an integer, which is the number of bytes to receive,
-            or a mutable buffer, which will be filled with received bytes.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: if ``recv`` is an integer then a new buffer of the bytes received,
-        otherwise the same buffer that was passed in to ``recv``.
-        """
-        ...
+    def recv(self, recv: _WB, /, *, timeout: int = 5000) -> _WB: ...
     def send(self, send: int | AnyReadableBuf, /, *, timeout: int = 5000) -> None:
         """
         Send data on the bus:
@@ -259,20 +236,7 @@ class SPI:
         /,
         *,
         timeout: int = 5000,
-    ) -> bytes:
-        """
-        Send and receive data on the bus at the same time:
-
-          - ``send`` is the data to send (an integer to send, or a buffer object).
-          - ``recv`` is a mutable buffer which will be filled with received bytes.
-            It can be the same as ``send``, or omitted.  If omitted, a new buffer will
-            be created.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: the buffer with the received bytes.
-        """
-        ...
-
+    ) -> bytes: ...
     @overload
     def send_recv(
         self,
@@ -281,16 +245,4 @@ class SPI:
         /,
         *,
         timeout: int = 5000,
-    ) -> _WB:
-        """
-        Send and receive data on the bus at the same time:
-
-          - ``send`` is the data to send (an integer to send, or a buffer object).
-          - ``recv`` is a mutable buffer which will be filled with received bytes.
-            It can be the same as ``send``, or omitted.  If omitted, a new buffer will
-            be created.
-          - ``timeout`` is the timeout in milliseconds to wait for the receive.
-
-        Return value: the buffer with the received bytes.
-        """
-        ...
+    ) -> _WB: ...

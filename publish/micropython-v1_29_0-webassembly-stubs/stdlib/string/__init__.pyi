@@ -4,11 +4,11 @@ from _typeshed import Incomplete
 whitespace: str
 ascii_lowercase: str
 ascii_uppercase: str
-ascii_letters: Incomplete
+ascii_letters: str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 digits: str
-hexdigits: Incomplete
+hexdigits: str = "0123456789abcdefABCDEF"
 octdigits: str
 punctuation: str
-printable: Incomplete
+printable: str = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ \t\n\r\x0b\x0c"
 
 def translate(s, map): ...

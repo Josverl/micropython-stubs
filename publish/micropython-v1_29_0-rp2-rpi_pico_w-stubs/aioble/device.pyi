@@ -38,7 +38,7 @@ class Device:
     async def connect(self, timeout_ms: int = 10000, scan_duration_ms=None, min_conn_interval_us=None, max_conn_interval_us=None): ...
 
 class DeviceConnection:
-    _connected: Incomplete
+    _connected: dict = {}
     device: Incomplete
     encrypted: bool
     authenticated: bool

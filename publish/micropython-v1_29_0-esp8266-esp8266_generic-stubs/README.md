@@ -36,3 +36,6 @@ Included stubs:
 
 origin | Family | Port | Board | Version
 -------|--------|------|-------|--------
+Firmware | micropython | esp8266 | ESP8266_GENERIC | v1.29.0
+Documentation | micropython | - | - | v1.29.0
+Frozen | micropython | esp8266 | GENERIC | v1.29.0

@@ -30,7 +30,10 @@ For example::
     s = socket.socket()
     s.connect(addr)
     s.send(b'GET / HTTP/1.1
+
 Host: micropython.org
+
+
 
 ')
     data = s.recv(1000)
@@ -45,9 +48,10 @@ Module: 'network' on micropython-v1.29.0-esp32-ESP32_GENERIC_H2
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any, Callable, Final, List, Literal, Optional, Protocol, Tuple, overload
+from typing import Any, Callable, Final, List, Literal, Optional, Protocol, Sequence, Tuple, overload
 
-from _typeshed import Incomplete
+from _mpy_shed import mp_available
+from _typeshed import Incomplete, ReadableBuffer, WriteableBuffer
 from machine import SPI, Pin
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
@@ -119,6 +123,49 @@ def ipconfig(*args: Any, **kwargs: Any) -> Any:
     """
     ...
 
+@overload
+def ipconfig(self, param: Literal["dhcp4", "has_dhcp4", "dhcp6", "autoconf6"], /) -> bool: ...
+@overload
+def ipconfig(self, param: Literal["has_autoconf6"], /) -> bool | None: ...
+@overload
+def ipconfig(self, param: Literal["addr4"], /) -> tuple[str, str]: ...
+@overload
+def ipconfig(self, param: Literal["addr6"], /) -> list[tuple[str, int, int, int]]: ...
+@overload
+def ipconfig(self, param: Literal["gw4"], /) -> str: ...
+@overload
+def ipconfig(
+    self,
+    *,
+    dhcp4: bool = ...,
+    dhcp6: bool = ...,
+    autoconf6: bool = ...,
+    addr4: str | Sequence[str] | None = ...,
+    addr6: str | None = ...,
+    gw4: str = ...,
+) -> None: ...
+@overload
+def ipconfig(self, param: Literal["dhcp4", "has_dhcp4", "dhcp6", "autoconf6"], /) -> bool: ...
+@overload
+def ipconfig(self, param: Literal["has_autoconf6"], /) -> bool | None: ...
+@overload
+def ipconfig(self, param: Literal["addr4"], /) -> tuple[str, str]: ...
+@overload
+def ipconfig(self, param: Literal["addr6"], /) -> list[tuple[str, int, int, int]]: ...
+@overload
+def ipconfig(self, param: Literal["gw4"], /) -> str: ...
+@overload
+def ipconfig(
+    self,
+    *,
+    dhcp4: bool = ...,
+    dhcp6: bool = ...,
+    autoconf6: bool = ...,
+    addr4: str | Sequence[str] | None = ...,
+    addr6: str | None = ...,
+    gw4: str = ...,
+) -> None: ...
+
 class LAN:
     """
     Create a LAN driver object, initialise the LAN module using the given
@@ -141,7 +188,73 @@ class LAN:
 
       nic = LAN(0, phy_type=LAN.PHY_LAN8720, phy_addr=1, ref_clk_mode=Pin.IN)
     """
+
+    @overload
     def __init__(self, id, *, phy_type=0, phy_addr=0, ref_clk_mode=0) -> None: ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
+        """
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
+        """
+        ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
+        """
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
+        """
+        ...
     @overload
     def active(self, /) -> bool:
         """
@@ -168,7 +281,7 @@ class LAN:
         Returns the LAN status.
         """
         ...
-    def ifconfig(self, configtuple: Any | None = None) -> Tuple:
+    def ifconfig(self, configtuple: Any | None = None, /) -> Tuple:
         """
         Get/set IP address, subnet mask, gateway and DNS.
 
@@ -224,7 +337,7 @@ class PPP:
     AUTH_CHAP: Final[int] = 2
     AUTH_PAP: Final[int] = 1
     AUTH_NONE: Final[int] = 0
-    def ifconfig(self, configtuple: Any | None = None) -> Incomplete:
+    def ifconfig(self, configtuple: Any | None = None, /) -> Incomplete:
         """
         See `AbstractNIC.ifconfig`.
         """
@@ -240,7 +353,7 @@ class PPP:
         Returns ``False`` otherwise.
         """
         ...
-    def poll(self) -> Incomplete:
+    def poll(self, irq_arg: Optional[Any] = None) -> Incomplete:
         """
         Poll the underlying stream for data, and pass it up the PPP stack.
         This is called automatically if the stream is a UART with a RXIDLE interrupt,
@@ -289,7 +402,329 @@ class PPP:
         ...
     def __init__(self, stream) -> None: ...
 
+class AbstractNIC:
+    @overload
+    @abstractmethod
+    def active(self, /) -> bool:
+        """
+        Activate ("up") or deactivate ("down") the network interface, if
+        a boolean argument is passed. Otherwise, query current state if
+        no argument is provided. Most other methods require an active
+        interface (behaviour of calling them on inactive interface is
+        undefined).
+        """
+
+    @overload
+    @abstractmethod
+    def active(self, is_active: bool | int, /) -> None:
+        """
+        Activate ("up") or deactivate ("down") the network interface, if
+        a boolean argument is passed. Otherwise, query current state if
+        no argument is provided. Most other methods require an active
+        interface (behaviour of calling them on inactive interface is
+        undefined).
+        """
+
+    @overload
+    @abstractmethod
+    def connect(self, key: str | None = None, /, **kwargs: Any) -> None:
+        """
+        Connect the interface to a network. This method is optional, and
+        available only for interfaces which are not "always connected".
+        If no parameters are given, connect to the default (or the only)
+        service. If a single parameter is given, it is the primary identifier
+        of a service to connect to. It may be accompanied by a key
+        (password) required to access said service. There can be further
+        arbitrary keyword-only parameters, depending on the networking medium
+        type and/or particular device. Parameters can be used to: a)
+        specify alternative service identifier types; b) provide additional
+        connection parameters. For various medium types, there are different
+        sets of predefined/recommended parameters, among them:
+
+        * WiFi: *bssid* keyword to connect to a specific BSSID (MAC address)
+        """
+
+    @overload
+    @abstractmethod
+    def connect(self, service_id: Any, key: str | None = None, /, **kwargs: Any) -> None:
+        """
+        Connect the interface to a network. This method is optional, and
+        available only for interfaces which are not "always connected".
+        If no parameters are given, connect to the default (or the only)
+        service. If a single parameter is given, it is the primary identifier
+        of a service to connect to. It may be accompanied by a key
+        (password) required to access said service. There can be further
+        arbitrary keyword-only parameters, depending on the networking medium
+        type and/or particular device. Parameters can be used to: a)
+        specify alternative service identifier types; b) provide additional
+        connection parameters. For various medium types, there are different
+        sets of predefined/recommended parameters, among them:
+
+        * WiFi: *bssid* keyword to connect to a specific BSSID (MAC address)
+        """
+
+    @overload
+    @abstractmethod
+    def status(self) -> Any:
+        """
+        Query dynamic status information of the interface.  When called with no
+        argument the return value describes the network link status.  Otherwise
+        *param* should be a string naming the particular status parameter to
+        retrieve.
+
+        The return types and values are dependent on the network
+        medium/technology.  Some of the parameters that may be supported are:
+
+        * WiFi STA: use ``'rssi'`` to retrieve the RSSI of the AP signal
+        * WiFi AP: use ``'stations'`` to retrieve a list of all the STAs
+          connected to the AP.  The list contains tuples of the form
+          (MAC, RSSI).
+        """
+
+    @overload
+    @abstractmethod
+    def status(self, param: str, /) -> Any:
+        """
+        Query dynamic status information of the interface.  When called with no
+        argument the return value describes the network link status.  Otherwise
+        *param* should be a string naming the particular status parameter to
+        retrieve.
+
+        The return types and values are dependent on the network
+        medium/technology.  Some of the parameters that may be supported are:
+
+        * WiFi STA: use ``'rssi'`` to retrieve the RSSI of the AP signal
+        * WiFi AP: use ``'stations'`` to retrieve a list of all the STAs
+          connected to the AP.  The list contains tuples of the form
+          (MAC, RSSI).
+        """
+
+    @overload
+    @abstractmethod
+    def ifconfig(self) -> tuple[str, str, str, str]:
+        """
+        ``Note:`` This function is deprecated, use `ipconfig()` instead.
+
+        Get/set IP-level network interface parameters: IP address, subnet mask,
+        gateway and DNS server. When called with no arguments, this method returns
+        a 4-tuple with the above information. To set the above values, pass a
+        4-tuple with the required information.  For example::
+
+         nic.ifconfig(('192.168.0.4', '255.255.255.0', '192.168.0.1', '8.8.8.8'))
+        """
+
+    @overload
+    @abstractmethod
+    def ifconfig(self, ip_mask_gateway_dns: tuple[str, str, str, str], /) -> None:
+        """
+        ``Note:`` This function is deprecated, use `ipconfig()` instead.
+
+        Get/set IP-level network interface parameters: IP address, subnet mask,
+        gateway and DNS server. When called with no arguments, this method returns
+        a 4-tuple with the above information. To set the above values, pass a
+        4-tuple with the required information.  For example::
+
+         nic.ifconfig(('192.168.0.4', '255.255.255.0', '192.168.0.1', '8.8.8.8'))
+        """
+
+    @overload
+    @abstractmethod
+    def config(self, param: str, /) -> Any:
+        """
+        Get or set general network interface parameters. These methods allow to work
+        with additional parameters beyond standard IP configuration (as dealt with by
+        `ipconfig()`). These include network-specific and hardware-specific
+        parameters. For setting parameters, the keyword argument
+        syntax should be used, and multiple parameters can be set at once. For
+        querying, a parameter name should be quoted as a string, and only one
+        parameter can be queried at a time::
+
+         # Set WiFi access point name (formally known as SSID) and WiFi channel
+         ap.config(ssid='My AP', channel=11)
+         # Query params one by one
+         print(ap.config('ssid'))
+         print(ap.config('channel'))
+        """
+
+    @overload
+    @abstractmethod
+    def config(self, **kwargs: Any) -> None:
+        """
+        Get or set general network interface parameters. These methods allow to work
+        with additional parameters beyond standard IP configuration (as dealt with by
+        `ipconfig()`). These include network-specific and hardware-specific
+        parameters. For setting parameters, the keyword argument
+        syntax should be used, and multiple parameters can be set at once. For
+        querying, a parameter name should be quoted as a string, and only one
+        parameter can be queried at a time::
+
+         # Set WiFi access point name (formally known as SSID) and WiFi channel
+         ap.config(ssid='My AP', channel=11)
+         # Query params one by one
+         print(ap.config('ssid'))
+         print(ap.config('channel'))
+        """
+
+class HaLow:
+    @overload
+    def active(self, /) -> bool: ...
+    @overload
+    def active(self, is_active: bool | int, /) -> None: ...
+    @overload
+    def ioctl(self, buf: WriteableBuffer, /) -> int: ...
+    @overload
+    def ioctl(self, cmd: object, buf: WriteableBuffer, /) -> int:
+        """cmd is ignored; the writable buffer carries the command and response."""
+        ...
+    @overload
+    def status(self, /) -> int: ...
+    @overload
+    def status(self, param: Literal["rssi"], /) -> int: ...
+    @overload
+    def status(self, param: Literal["bssid"], /) -> bytes: ...
+    @overload
+    def status(self, param: Literal["duty_cycle"], /) -> tuple[int, int, int, int]: ...
+    @overload
+    def status(self, param: Literal["rates"], /) -> list[tuple[int, int, int, int, int]]: ...
+    @overload
+    def ifconfig(self, /) -> tuple[str, str, str, str]: ...
+    @overload
+    def ifconfig(self, config: Sequence[str] | Literal["dhcp"], /) -> None: ...
+    @overload
+    def ipconfig(self, param: Literal["dhcp4", "has_dhcp4", "dhcp6", "autoconf6"], /) -> bool: ...
+    @overload
+    def ipconfig(self, param: Literal["has_autoconf6"], /) -> bool | None: ...
+    @overload
+    def ipconfig(self, param: Literal["addr4"], /) -> tuple[str, str]: ...
+    @overload
+    def ipconfig(self, param: Literal["addr6"], /) -> list[tuple[str, int, int, int]]: ...
+    @overload
+    def ipconfig(self, param: Literal["gw4"], /) -> str: ...
+    @overload
+    def ipconfig(
+        self,
+        *,
+        dhcp4: bool = ...,
+        dhcp6: bool = ...,
+        autoconf6: bool = ...,
+        addr4: str | Sequence[str] | None = ...,
+        addr6: str | None = ...,
+        gw4: str = ...,
+    ) -> None: ...
+    @overload
+    def config(self, param: Literal["mac"], /) -> bytes: ...
+    @overload
+    def config(self, param: Literal["ssid", "essid", "hostname"], /) -> str: ...
+    @overload
+    def config(self, param: Literal["version"], /) -> tuple[str, str, str]: ...
+    @overload
+    def config(self, param: Literal["ampdu", "sgi", "subbands", "wnm_powerdown"], /) -> bool: ...
+    @overload
+    def config(
+        self,
+        param: Literal[
+            "channel",
+            "bandwidth",
+            "rts_threshold",
+            "fragment_threshold",
+            "listen_interval",
+            "txpower",
+            "duty_cycle",
+            "pm",
+            "ps_timeout",
+        ],
+        /,
+    ) -> int: ...
+    @overload
+    def config(
+        self,
+        *,
+        hostname: str = ...,
+        pm: int = ...,
+        ps_timeout: int = ...,
+        txpower: int = ...,
+        ampdu: bool = ...,
+        sgi: bool = ...,
+        subbands: bool = ...,
+        rts_threshold: int = ...,
+        fragment_threshold: int = ...,
+        listen_interval: int = ...,
+        duty_cycle: int = ...,
+        twt: Sequence[int] = ...,
+        wnm_sleep: bool = ...,
+        wnm_powerdown: bool = ...,
+        health_check: Sequence[int] = ...,
+        fixed_rate: Sequence[int] = ...,
+        trace: int = ...,
+    ) -> None: ...
+
 class LAN:
+    @overload
+    def __init__(self, id, *, phy_type=0, phy_addr=0, ref_clk_mode=0) -> None: ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
+        """
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
+        """
+        ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
+        """
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
+        """
+        ...
     @overload
     def active(self, /) -> bool:
         """
@@ -322,6 +757,85 @@ class WLAN:
         argument is passed. Otherwise, query current state if no argument is
         provided. Most other methods require active interface.
         """
+
+    @overload
+    def connect(
+        self,
+        ssid: str | None = None,
+        password: str | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+    ) -> None:
+        """
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
+        """
+        ...
+
+    @overload
+    @mp_available(port="esp32", macro="MICROPY_PY_NETWORK_WPA_ENTERPRISE")
+    def connect(
+        self,
+        ssid: str | bytes | None = None,
+        key: str | bytes | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+        min_sec: int = ...,
+        eap_method: int = ...,
+        username: str | bytes | None = None,
+        password: str | bytes | None = None,
+        identity: str | bytes | None = None,
+        ca_cert: str | bytes | None = None,
+        ttls_phase2_method: int = ...,
+        pmf_req: bool = False,
+        band_mode: int = ...,
+        client_cert: str | bytes | None = None,
+        private_key: str | bytes | None = None,
+        private_key_password: str | bytes | None = None,
+        disable_time_check: bool = False,
+    ) -> None:
+        """
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
+        """
+        ...
+
+    @overload
+    @mp_available(port="esp32", macro="MICROPY_PY_NETWORK_WPA_ENTERPRISE")
+    def connect(
+        self,
+        ssid: str | bytes | None = None,
+        key: str | bytes | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+        min_sec: int = ...,
+        eap_method: int = ...,
+        username: str | bytes | None = None,
+        password: str | bytes | None = None,
+        identity: str | bytes | None = None,
+        ca_cert: str | bytes | None = None,
+        ttls_phase2_method: int = ...,
+        pmf_req: bool = False,
+        band_mode: int = ...,
+        client_cert: str | bytes | None = None,
+        private_key: str | bytes | None = None,
+        private_key_password: str | bytes | None = None,
+        disable_time_check: bool = False,
+    ) -> None:
+        """
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
+        """
+        ...
 
     @overload
     def status(self) -> int:
@@ -624,165 +1138,131 @@ class WLANWiPy:
         Get or set a 6-byte long bytes object with the MAC address.
         """
 
-class AbstractNIC:
+class LAN:
     @overload
-    @abstractmethod
-    def active(self, /) -> bool:
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
         """
-        Activate ("up") or deactivate ("down") the network interface, if
-        a boolean argument is passed. Otherwise, query current state if
-        no argument is provided. Most other methods require an active
-        interface (behaviour of calling them on inactive interface is
-        undefined).
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
         """
-
+        ...
     @overload
-    @abstractmethod
-    def active(self, is_active: bool | int, /) -> None:
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
         """
-        Activate ("up") or deactivate ("down") the network interface, if
-        a boolean argument is passed. Otherwise, query current state if
-        no argument is provided. Most other methods require an active
-        interface (behaviour of calling them on inactive interface is
-        undefined).
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
         """
+        ...
 
+class WLAN:
     @overload
-    @abstractmethod
-    def connect(self, key: str | None = None, /, **kwargs: Any) -> None:
+    @mp_available(port="esp32", macro="MICROPY_PY_NETWORK_WPA_ENTERPRISE")
+    def connect(
+        self,
+        ssid: str | bytes | None = None,
+        key: str | bytes | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+        min_sec: int = ...,
+        eap_method: int = ...,
+        username: str | bytes | None = None,
+        password: str | bytes | None = None,
+        identity: str | bytes | None = None,
+        ca_cert: str | bytes | None = None,
+        ttls_phase2_method: int = ...,
+        pmf_req: bool = False,
+        band_mode: int = ...,
+        client_cert: str | bytes | None = None,
+        private_key: str | bytes | None = None,
+        private_key_password: str | bytes | None = None,
+        disable_time_check: bool = False,
+    ) -> None:
         """
-        Connect the interface to a network. This method is optional, and
-        available only for interfaces which are not "always connected".
-        If no parameters are given, connect to the default (or the only)
-        service. If a single parameter is given, it is the primary identifier
-        of a service to connect to. It may be accompanied by a key
-        (password) required to access said service. There can be further
-        arbitrary keyword-only parameters, depending on the networking medium
-        type and/or particular device. Parameters can be used to: a)
-        specify alternative service identifier types; b) provide additional
-        connection parameters. For various medium types, there are different
-        sets of predefined/recommended parameters, among them:
-
-        * WiFi: *bssid* keyword to connect to a specific BSSID (MAC address)
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
         """
-
-    @overload
-    @abstractmethod
-    def connect(self, service_id: Any, key: str | None = None, /, **kwargs: Any) -> None:
-        """
-        Connect the interface to a network. This method is optional, and
-        available only for interfaces which are not "always connected".
-        If no parameters are given, connect to the default (or the only)
-        service. If a single parameter is given, it is the primary identifier
-        of a service to connect to. It may be accompanied by a key
-        (password) required to access said service. There can be further
-        arbitrary keyword-only parameters, depending on the networking medium
-        type and/or particular device. Parameters can be used to: a)
-        specify alternative service identifier types; b) provide additional
-        connection parameters. For various medium types, there are different
-        sets of predefined/recommended parameters, among them:
-
-        * WiFi: *bssid* keyword to connect to a specific BSSID (MAC address)
-        """
-
-    @overload
-    @abstractmethod
-    def status(self) -> Any:
-        """
-        Query dynamic status information of the interface.  When called with no
-        argument the return value describes the network link status.  Otherwise
-        *param* should be a string naming the particular status parameter to
-        retrieve.
-
-        The return types and values are dependent on the network
-        medium/technology.  Some of the parameters that may be supported are:
-
-        * WiFi STA: use ``'rssi'`` to retrieve the RSSI of the AP signal
-        * WiFi AP: use ``'stations'`` to retrieve a list of all the STAs
-          connected to the AP.  The list contains tuples of the form
-          (MAC, RSSI).
-        """
-
-    @overload
-    @abstractmethod
-    def status(self, param: str, /) -> Any:
-        """
-        Query dynamic status information of the interface.  When called with no
-        argument the return value describes the network link status.  Otherwise
-        *param* should be a string naming the particular status parameter to
-        retrieve.
-
-        The return types and values are dependent on the network
-        medium/technology.  Some of the parameters that may be supported are:
-
-        * WiFi STA: use ``'rssi'`` to retrieve the RSSI of the AP signal
-        * WiFi AP: use ``'stations'`` to retrieve a list of all the STAs
-          connected to the AP.  The list contains tuples of the form
-          (MAC, RSSI).
-        """
-
-    @overload
-    @abstractmethod
-    def ifconfig(self) -> tuple[str, str, str, str]:
-        """
-        ``Note:`` This function is deprecated, use `ipconfig()` instead.
-
-        Get/set IP-level network interface parameters: IP address, subnet mask,
-        gateway and DNS server. When called with no arguments, this method returns
-        a 4-tuple with the above information. To set the above values, pass a
-        4-tuple with the required information.  For example::
-
-         nic.ifconfig(('192.168.0.4', '255.255.255.0', '192.168.0.1', '8.8.8.8'))
-        """
+        ...
 
     @overload
-    @abstractmethod
-    def ifconfig(self, ip_mask_gateway_dns: tuple[str, str, str, str], /) -> None:
+    @mp_available(port="esp32", macro="MICROPY_PY_NETWORK_WPA_ENTERPRISE")
+    def connect(
+        self,
+        ssid: str | bytes | None = None,
+        key: str | bytes | None = None,
+        /,
+        *,
+        bssid: bytes | None = None,
+        min_sec: int = ...,
+        eap_method: int = ...,
+        username: str | bytes | None = None,
+        password: str | bytes | None = None,
+        identity: str | bytes | None = None,
+        ca_cert: str | bytes | None = None,
+        ttls_phase2_method: int = ...,
+        pmf_req: bool = False,
+        band_mode: int = ...,
+        client_cert: str | bytes | None = None,
+        private_key: str | bytes | None = None,
+        private_key_password: str | bytes | None = None,
+        disable_time_check: bool = False,
+    ) -> None:
         """
-        ``Note:`` This function is deprecated, use `ipconfig()` instead.
-
-        Get/set IP-level network interface parameters: IP address, subnet mask,
-        gateway and DNS server. When called with no arguments, this method returns
-        a 4-tuple with the above information. To set the above values, pass a
-        4-tuple with the required information.  For example::
-
-         nic.ifconfig(('192.168.0.4', '255.255.255.0', '192.168.0.1', '8.8.8.8'))
+        Connect to the specified wireless network, using the specified key.
+        If *bssid* is given then the connection will be restricted to the
+        access-point with that MAC address (the *ssid* must also be specified
+        in this case).
         """
-
-    @overload
-    @abstractmethod
-    def config(self, param: str, /) -> Any:
-        """
-        Get or set general network interface parameters. These methods allow to work
-        with additional parameters beyond standard IP configuration (as dealt with by
-        `ipconfig()`). These include network-specific and hardware-specific
-        parameters. For setting parameters, the keyword argument
-        syntax should be used, and multiple parameters can be set at once. For
-        querying, a parameter name should be quoted as a string, and only one
-        parameter can be queried at a time::
-
-         # Set WiFi access point name (formally known as SSID) and WiFi channel
-         ap.config(ssid='My AP', channel=11)
-         # Query params one by one
-         print(ap.config('ssid'))
-         print(ap.config('channel'))
-        """
-
-    @overload
-    @abstractmethod
-    def config(self, **kwargs: Any) -> None:
-        """
-        Get or set general network interface parameters. These methods allow to work
-        with additional parameters beyond standard IP configuration (as dealt with by
-        `ipconfig()`). These include network-specific and hardware-specific
-        parameters. For setting parameters, the keyword argument
-        syntax should be used, and multiple parameters can be set at once. For
-        querying, a parameter name should be quoted as a string, and only one
-        parameter can be queried at a time::
-
-         # Set WiFi access point name (formally known as SSID) and WiFi channel
-         ap.config(ssid='My AP', channel=11)
-         # Query params one by one
-         print(ap.config('ssid'))
-         print(ap.config('channel'))
-        """
+        ...

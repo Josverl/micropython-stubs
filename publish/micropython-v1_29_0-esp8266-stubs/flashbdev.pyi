@@ -10,6 +10,6 @@ class FlashBdev:
     def writeblocks(self, n, buf, off=None) -> None: ...
     def ioctl(self, op, arg): ...
 
-size: Incomplete
+size: int = 4194304
 bdev: Incomplete
-start_sec: Incomplete
+start_sec: int = 256

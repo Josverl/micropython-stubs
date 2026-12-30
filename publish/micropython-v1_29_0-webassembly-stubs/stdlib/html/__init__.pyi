@@ -1,8 +1,8 @@
 # Micropython v1.29.0 frozen stubs
 from _typeshed import Incomplete
 
-_escape_map: Incomplete
-_escape_map_full: Incomplete
+_escape_map: dict = {}
+_escape_map_full: dict = {}
 
 def escape(s, quote: bool = True):
     """

@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any, Callable, Optional, Tuple, overload
 
 from _mpy_shed import mp_available
-from _typeshed import Incomplete
+from _typeshed import Incomplete, ReadableBuffer
 from typing_extensions import Awaitable, ParamSpec, TypeAlias, TypeVar
 
 _T = TypeVar("_T")
@@ -133,7 +133,7 @@ def mem_info(verbose: Any, /) -> None:
     ====== =================
     """
 
-def kbd_intr(chr: int) -> None:
+def kbd_intr(chr: int, /) -> None:
     """
     Set the character that will raise a `KeyboardInterrupt` exception.  By
     default this is set to 3 during script execution, corresponding to Ctrl-C.
@@ -352,7 +352,7 @@ def alloc_emergency_exception_buf(size: int, /) -> None:
     ...
 
 class RingIO:
-    def readinto(self, buf, nbytes: Optional[Any] = None) -> int:
+    def readinto(self, buf, nbytes: Optional[Any] = None, /) -> int:
         """
         Read available bytes into the provided ``buf``.  If ``nbytes`` is
         specified then read at most that many bytes.  Otherwise, read at
@@ -361,7 +361,7 @@ class RingIO:
         Return value: Integer count of the number of bytes read into ``buf``.
         """
         ...
-    def write(self, buf) -> int:
+    def write(self, buf, /) -> int:
         """
         Non-blocking write of bytes from ``buf`` into the ringbuffer, limited
         by the available space in the ringbuffer.
@@ -369,7 +369,7 @@ class RingIO:
         Return value: Integer count of bytes written.
         """
         ...
-    def readline(self, nbytes: Optional[Any] = None) -> bytes:
+    def readline(self, nbytes: Optional[Any] = None, /) -> bytes:
         """
         Read a line, ending in a newline character or return if one exists in
         the buffer, else return available bytes in buffer. If ``nbytes`` is
@@ -383,7 +383,7 @@ class RingIO:
         Returns an integer counting the number of characters that can be read.
         """
         ...
-    def read(self, nbytes: Optional[Any] = None) -> bytes:
+    def read(self, nbytes: Optional[Any] = None, /) -> bytes:
         """
         Read available characters. This is a non-blocking function. If ``nbytes``
         is specified then read at most that many bytes, otherwise read as much

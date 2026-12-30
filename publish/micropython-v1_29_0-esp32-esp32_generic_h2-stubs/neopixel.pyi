@@ -45,20 +45,22 @@ class NeoPixel(_NeoPixelBase):
         n.write()
     """
 
-    ORDER: Incomplete
+    ORDER: tuple = ()
     pin: Incomplete
     n: Incomplete
     bpp: Incomplete
     buf: Incomplete
     timing: Incomplete
-    def __init__(self, pin, n, bpp: int = 3, timing: int = 1) -> None:
+    def __init__(self, pin: Pin, n: int, bpp: int = 3, timing: int | tuple[int, int, int, int] = 1) -> None:
         """
         Construct an NeoPixel object.  The parameters are:
 
             - *pin* is a machine.Pin instance.
             - *n* is the number of LEDs in the strip.
             - *bpp* is 3 for RGB LEDs, and 4 for RGBW LEDs.
-            - *timing* is 0 for 400KHz, and 1 for 800kHz LEDs (most are 800kHz).
+            - *timing* is 0 for 400 kHz, 1 for 800 kHz (the default), or a tuple
+              ``(high_time_0, low_time_0, high_time_1, low_time_1)`` of integer
+              pulse durations in nanoseconds, as used by :func:`machine.bitstream`.
         """
     def __len__(self) -> int:
         """
@@ -75,7 +77,7 @@ class NeoPixel(_NeoPixelBase):
         Returns the pixel at *index* as an RGB/RGBW tuple.
         """
         ...
-    def fill(self, v) -> None:
+    def fill(self, v: _Color) -> None:
         """
         Sets the value of all pixels to the specified *pixel* value (i.e. an
         RGB/RGBW tuple).
@@ -86,3 +88,5 @@ class NeoPixel(_NeoPixelBase):
         Writes the current pixel data to the strip.
         """
         ...
+
+def bitstream(*args, **kwargs) -> Incomplete: ...

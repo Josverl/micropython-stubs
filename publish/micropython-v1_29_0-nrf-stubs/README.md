@@ -36,3 +36,6 @@ Included stubs:
 
 origin | Family | Port | Board | Version
 -------|--------|------|-------|--------
+Firmware | micropython | nrf | SEEED_XIAO_NRF52 | v1.29.0
+Documentation | micropython | - | - | v1.29.0
+Frozen | micropython | nrf | GENERIC | v1.29.0

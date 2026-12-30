@@ -9,8 +9,8 @@ INFO: int
 DEBUG: int
 NOTSET: int
 _DEFAULT_LEVEL = WARNING
-_level_dict: Incomplete
-_loggers: Incomplete
+_level_dict: dict = {}
+_loggers: dict = {}
 _stream: Incomplete
 _default_fmt: str
 _default_datefmt: str

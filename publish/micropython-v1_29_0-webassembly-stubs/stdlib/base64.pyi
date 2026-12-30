@@ -1,4 +1,8 @@
 # Micropython v1.29.0 frozen stubs
+
+from typing import Final
+
+from _typeshed import Incomplete
 __all__ = [
     "b64encode",
     "b64decode",
@@ -132,3 +136,27 @@ def encodebytes(s):
 
 def decodebytes(s):
     """Decode a bytestring of base-64 data into a bytestring."""
+
+MAXBINSIZE: Final[int] = 57
+_b32tab: list = []
+_b32rev: dict = {}
+MAXLINESIZE: Final[int] = 76
+_b32alphabet: dict = {}
+bytes_types: tuple = ()
+
+# inspect: arity=1
+def decodestring(*args, **kwargs) -> Incomplete: ...
+def test() -> Incomplete: ...
+
+# inspect: arity=1
+def encodestring(*args, **kwargs) -> Incomplete: ...
+
+# inspect: arity=1
+def _bytes_from_decode_data(*args, **kwargs) -> Incomplete: ...
+def main() -> Incomplete: ...
+
+# inspect: arity=2
+def _maketrans(*args, **kwargs) -> Incomplete: ...
+
+# inspect: arity=2
+def _translate(*args, **kwargs) -> Incomplete: ...

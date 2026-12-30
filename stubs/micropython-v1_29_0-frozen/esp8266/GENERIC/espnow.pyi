@@ -127,6 +127,7 @@ class ESPNow(ESPNowBase, Iterator):
     _data: Incomplete
     _none_tuple: Incomplete
     _poll: Incomplete
+    @mp_available()
     def __init__(self) -> None: ...
     def irecv(self, timeout_ms=None) -> Tuple[_MACAddress | bytearray | None, bytearray | None]:
         """
@@ -278,12 +279,14 @@ class ESPNow(ESPNowBase, Iterator):
 
     # Port note: on ESP8266 this form requires `mac` and supports only
     # positional peer settings in `add_peer`; `sync` is still available.
+    # Native send accepts positional arguments only.
     @overload
     def send(
         self,
-        mac: _MACAddress,
+        mac: _MACAddress | None,
         msg: str | bytes,
         sync: bool = True,
+        /,
     ) -> bool:
         """
         Send the data contained in ``msg`` to the peer with given network ``mac``
@@ -335,6 +338,7 @@ class ESPNow(ESPNowBase, Iterator):
     def send(
         self,
         msg: str | bytes,
+        /,
     ) -> bool:
         """
         Send the data contained in ``msg`` to the peer with given network ``mac``

@@ -154,7 +154,6 @@ class I2S:
         Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
         before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
         """
-
     @overload
     @mp_available(port="esp32")
     def __init__(
@@ -215,12 +214,7 @@ class I2S:
         format: int,
         rate: int,
         ibuf: int,
-    ) -> None:
-        """
-        see Constructor for argument descriptions
-        """
-        ...
-
+    ) -> None: ...
     @overload
     @mp_available(port="esp32")
     def init(
@@ -240,7 +234,6 @@ class I2S:
         see Constructor for argument descriptions
         """
         ...
-
     @overload
     @mp_available(port="esp32")
     def init(

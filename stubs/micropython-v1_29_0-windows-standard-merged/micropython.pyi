@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any, AsyncGenerator, Callable, Final, Generator, Optional, Tuple, overload
 
 from _mpy_shed import mp_available
-from _typeshed import Incomplete
+from _typeshed import Incomplete, ReadableBuffer
 from typing_extensions import Awaitable, ParamSpec, TypeAlias, TypeVar
 
 _T = TypeVar("_T")
@@ -331,7 +331,7 @@ def heap_unlock() -> int:
     """
     ...
 
-def kbd_intr(chr: int) -> None:
+def kbd_intr(chr: int, /) -> None:
     """
     Set the character that will raise a `KeyboardInterrupt` exception.  By
     default this is set to 3 during script execution, corresponding to Ctrl-C.

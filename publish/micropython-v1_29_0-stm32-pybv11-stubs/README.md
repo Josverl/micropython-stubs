@@ -36,3 +36,6 @@ Included stubs:
 
 origin | Family | Port | Board | Version
 -------|--------|------|-------|--------
+Firmware | micropython | stm32 | PYBV11 | v1.29.0
+Documentation | micropython | - | - | v1.29.0
+Frozen | micropython | stm32 | GENERIC | v1.29.0

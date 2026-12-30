@@ -26,7 +26,7 @@ _KT = TypeVar("_KT")
 _VT = TypeVar("_VT")
 _T = TypeVar("_T")
 
-def namedtuple(name: str, fields: str | Iterable[str]) -> type[tuple[Any, ...]]:
+def namedtuple(name: str, fields: str | Iterable[str], /) -> type[tuple[Any, ...]]:
     """
     This is factory function to create a new namedtuple type with a specific
     name and set of fields. A namedtuple is a subclass of tuple which allows

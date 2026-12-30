@@ -536,7 +536,7 @@ class str(Sequence[str]):
     @overload
     def center(self, width: SupportsIndex, fillchar: str = " ", /) -> str: ...  # type: ignore[misc]  # type: ignore
     def count(self, sub: str, start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> int: ...
-    def encode(self, encoding="utf-8") -> bytes:
+    def encode(self, encoding: Literal["utf-8", "utf8", "ascii"] = "utf-8", errors: str = "strict", /) -> bytes:
         """
         Encode the string to bytes using the specified *encoding*.
 
@@ -724,7 +724,7 @@ class bytes(Sequence[int]):
     def capitalize(self) -> bytes: ...
     def center(self, width: SupportsIndex, fillchar: bytes = b" ", /) -> bytes: ...  # type: ignore
     def count(self, sub: ReadableBuffer | SupportsIndex, start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> int: ...
-    def decode(self, encoding="utf-8", errors="strict") -> str:
+    def decode(self, encoding: Literal["utf-8", "utf8", "ascii"] = "utf-8", errors: str = "strict", /) -> str:
         """
         Decode the bytes object to a string using the specified *encoding*.
 
@@ -848,7 +848,7 @@ class bytearray(MutableSequence[int]):
     def center(self, width: SupportsIndex, fillchar: bytes = b" ", /) -> bytearray: ...  # type: ignore
     def count(self, sub: ReadableBuffer | SupportsIndex, start: SupportsIndex | None = ..., end: SupportsIndex | None = ..., /) -> int: ...
     def copy(self) -> bytearray: ...
-    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...  # type: ignore
+    def decode(self, encoding: Literal["utf-8", "utf8", "ascii"] = "utf-8", errors: str = "strict", /) -> str: ...  # type: ignore
     def endswith(
         self,
         suffix: ReadableBuffer | tuple[ReadableBuffer, ...],

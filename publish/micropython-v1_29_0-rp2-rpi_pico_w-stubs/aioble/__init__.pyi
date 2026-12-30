@@ -11,6 +11,8 @@ from .server import (
     register_services as register_services,
 )
 from micropython import const as const
+from _typeshed import Incomplete
 
 ADDR_PUBLIC: int
 ADDR_RANDOM: int
+def log_info(*args, **kwargs) -> Incomplete: ...

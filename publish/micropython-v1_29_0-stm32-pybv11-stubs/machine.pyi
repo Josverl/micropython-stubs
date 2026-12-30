@@ -25,6 +25,7 @@ from _mpy_shed.mp_mem import _MemoryObject as _MemoryObject
 from _typeshed import Incomplete
 from typing_extensions import Awaitable, TypeAlias, TypeVar, deprecated
 from vfs import AbstractBlockDev
+from zephyr import PinCtrl
 
 HARD_RESET: Final[int] = 2
 """Reset causes."""
@@ -36,13 +37,6 @@ DEEPSLEEP_RESET: Final[int] = 4
 """Reset causes."""
 WDT_RESET: Final[int] = 3
 """Reset causes."""
-ATTN_0DB: int = ...
-__CANFilter: TypeAlias = tuple[int, int, int] | list[int]
-__CANRecvResult: TypeAlias = tuple[int, memoryview, int, int]
-__CANCounters: TypeAlias = list[int | None]
-__CANTimings: TypeAlias = list[int | list[int] | None]
-ID_T: TypeAlias = int | str
-_PinLike: TypeAlias = Pin | int | str
 IDLE: Incomplete
 """IRQ wake values."""
 SLEEP: Incomplete
@@ -56,6 +50,13 @@ PIN_WAKE: Incomplete
 RTC_WAKE: Incomplete
 """Wake-up reasons."""
 _IRQ_STATE: TypeAlias = int
+ATTN_0DB: int = ...
+__CANFilter: TypeAlias = tuple[int, int, int] | list[int]
+__CANRecvResult: TypeAlias = tuple[int, memoryview, int, int]
+__CANCounters: TypeAlias = list[int | None]
+__CANTimings: TypeAlias = list[int | list[int] | None]
+ID_T: TypeAlias = int | str
+_PinLike: TypeAlias = Pin | int | str
 
 @overload
 def freq() -> int:
@@ -73,7 +74,7 @@ def freq(hz: int, /) -> None:
     On some ports this can also be used to set the CPU frequency by passing in *hz*.
     """
 
-def bootloader(value: Optional[Any] = None) -> None:
+def bootloader(value: Optional[Any] = None, /) -> None:
     """
     Reset the device and enter its bootloader.  This is typically used to put the
     device into a state where it can be programmed with new firmware.
@@ -511,12 +512,86 @@ class I2S:
         Typically used for volume control.  Each bit shift changes sample volume by 6dB.
         """
         ...
+
+    @overload
     def init(
         self,
         *,
         sck: _PinLike,
         ws: _PinLike,
         sd: _PinLike,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None: ...
+    @overload
+    @mp_available(port="esp32")
+    def init(
+        self,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        see Constructor for argument descriptions
+        """
+        ...
+    @overload
+    @mp_available(port="esp32")
+    def init(
+        self,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        see Constructor for argument descriptions
+        """
+        ...
+    @overload
+    @mp_available(port="esp32")
+    def init(
+        self,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        see Constructor for argument descriptions
+        """
+        ...
+    @overload
+    @mp_available(port="esp32")
+    def init(
+        self,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
         mck: _PinLike | None = None,
         mode: int,
         bits: int,
@@ -568,6 +643,7 @@ class I2S:
         Returns number of bytes written
         """
         ...
+    @overload
     def __init__(
         self,
         id: ID_T,
@@ -582,9 +658,166 @@ class I2S:
         format: int,
         rate: int,
         ibuf: int,
+    ) -> None: ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: ID_T,
+        /,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
     ) -> None:
         """
         Construct an I2S object of the given id:
+
+        ESP32 only: None disconnects an unused clock or data pin.
+
+        - ``id`` identifies a particular I2S bus.
+
+        ``id`` is board and port specific:
+
+          - PYBv1.0/v1.1: has one I2S bus with id=2.
+          - PYBD-SFxW: has two I2S buses with id=1 and id=2.
+          - ESP32: has two I2S buses with id=0 and id=1.
+
+        Keyword-only parameters that are supported on all ports:
+
+          - ``sck`` is a pin object for the serial clock line
+          - ``ws`` is a pin object for the word select line
+          - ``sd`` is a pin object for the serial data line
+          - ``mode`` specifies receive or transmit
+          - ``bits`` specifies sample size (bits), 16 or 32
+          - ``format`` specifies channel format, STEREO or MONO
+          - ``rate`` specifies audio sampling rate (samples/s)
+          - ``ibuf`` specifies internal buffer length (bytes)
+
+        For all ports, DMA runs continuously in the background and allows user applications to perform other operations while
+        sample data is transfered between the internal buffer and the I2S peripheral unit.
+        Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
+        before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
+        """
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: ID_T,
+        /,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        Construct an I2S object of the given id:
+
+        ESP32 only: None disconnects an unused clock or data pin.
+
+        - ``id`` identifies a particular I2S bus.
+
+        ``id`` is board and port specific:
+
+          - PYBv1.0/v1.1: has one I2S bus with id=2.
+          - PYBD-SFxW: has two I2S buses with id=1 and id=2.
+          - ESP32: has two I2S buses with id=0 and id=1.
+
+        Keyword-only parameters that are supported on all ports:
+
+          - ``sck`` is a pin object for the serial clock line
+          - ``ws`` is a pin object for the word select line
+          - ``sd`` is a pin object for the serial data line
+          - ``mode`` specifies receive or transmit
+          - ``bits`` specifies sample size (bits), 16 or 32
+          - ``format`` specifies channel format, STEREO or MONO
+          - ``rate`` specifies audio sampling rate (samples/s)
+          - ``ibuf`` specifies internal buffer length (bytes)
+
+        For all ports, DMA runs continuously in the background and allows user applications to perform other operations while
+        sample data is transfered between the internal buffer and the I2S peripheral unit.
+        Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
+        before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
+        """
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: ID_T,
+        /,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        Construct an I2S object of the given id:
+
+        ESP32 only: None disconnects an unused clock or data pin.
+
+        - ``id`` identifies a particular I2S bus.
+
+        ``id`` is board and port specific:
+
+          - PYBv1.0/v1.1: has one I2S bus with id=2.
+          - PYBD-SFxW: has two I2S buses with id=1 and id=2.
+          - ESP32: has two I2S buses with id=0 and id=1.
+
+        Keyword-only parameters that are supported on all ports:
+
+          - ``sck`` is a pin object for the serial clock line
+          - ``ws`` is a pin object for the word select line
+          - ``sd`` is a pin object for the serial data line
+          - ``mode`` specifies receive or transmit
+          - ``bits`` specifies sample size (bits), 16 or 32
+          - ``format`` specifies channel format, STEREO or MONO
+          - ``rate`` specifies audio sampling rate (samples/s)
+          - ``ibuf`` specifies internal buffer length (bytes)
+
+        For all ports, DMA runs continuously in the background and allows user applications to perform other operations while
+        sample data is transfered between the internal buffer and the I2S peripheral unit.
+        Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
+        before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
+        """
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: ID_T,
+        /,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        Construct an I2S object of the given id:
+
+        ESP32 only: None disconnects an unused clock or data pin.
 
         - ``id`` identifies a particular I2S bus.
 
@@ -1815,7 +2048,7 @@ class CAN:
         TEC and REC or not.
         """
         ...
-    def set_filters(self, filters: Iterable[__CANFilter] | None) -> None:
+    def set_filters(self, filters: Iterable[__CANFilter] | None, /) -> None:
         """
         Set receive filters in the CAN controller. *filters* can be:
 
@@ -1883,7 +2116,7 @@ class CAN:
         :func:`CAN.restart()`.
         """
         ...
-    def cancel_send(self, index: int) -> bool:
+    def cancel_send(self, index: int, /) -> bool:
         """
         Request the CAN controller to cancel sending a message onto the bus.
 
@@ -2191,6 +2424,14 @@ class I2C:
         ...
 
     @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self, id: str | tuple[str, int], *, scl: PinCtrl | None = None, sda: PinCtrl | None = None, freq: int = ..., timeout: int = ...
+    ) -> None:
+        """Zephyr-only pin overrides; requires CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
+
+    @overload
     def __init__(self, id: ID_T, /, *, freq: int = 400_000, timeout: int = 50_000):
         """
         Construct and return a new I2C object using the following parameters:
@@ -2237,6 +2478,30 @@ class I2C:
          requested frequency. This is dependent on the platform hardware. The actual
          rate may be determined by printing the I2C object.
         """
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self, id: str | tuple[str, int], *, scl: PinCtrl | None = None, sda: PinCtrl | None = None, freq: int = ..., timeout: int = ...
+    ) -> None:
+        """Zephyr-only pin overrides; requires CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self, id: str | tuple[str, int], *, scl: PinCtrl | None = None, sda: PinCtrl | None = None, freq: int = ..., timeout: int = ...
+    ) -> None:
+        """Zephyr-only pin overrides; requires CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self, id: str | tuple[str, int], *, scl: PinCtrl | None = None, sda: PinCtrl | None = None, freq: int = ..., timeout: int = ...
+    ) -> None:
+        """Zephyr-only pin overrides; requires CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
 
 class WDT:
     """
@@ -2582,6 +2847,79 @@ class UART:
         ...
 
     @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def init(
+        self,
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """
+        Initialise the UART bus with the given parameters:
+
+          - *baudrate* is the clock rate.
+          - *bits* is the number of bits per character, 7, 8 or 9.
+          - *parity* is the parity, ``None``, 0 (even) or 1 (odd).
+          - *stop* is the number of stop bits, 1 or 2.
+
+        Additional keyword-only parameters that may be supported by a port are:
+
+          - *tx* specifies the TX pin to use.
+          - *rx* specifies the RX pin to use.
+          - *rts* specifies the RTS (output) pin to use for hardware receive flow control.
+          - *cts* specifies the CTS (input) pin to use for hardware transmit flow control.
+          - *txbuf* specifies the length in characters of the TX buffer.
+          - *rxbuf* specifies the length in characters of the RX buffer.
+          - *timeout* specifies the time to wait for the first character (in ms).
+          - *timeout_char* specifies the time to wait between characters (in ms).
+          - *invert* specifies which lines to invert.
+
+              - ``0`` will not invert lines (idle state of both lines is logic high).
+              - ``UART.INV_TX`` will invert TX line (idle state of TX line now logic low).
+              - ``UART.INV_RX`` will invert RX line (idle state of RX line now logic low).
+              - ``UART.INV_TX | UART.INV_RX`` will invert both lines (idle state at logic low).
+
+          - *flow* specifies which hardware flow control signals to use. The value
+            is a bitmask.
+
+              - ``0`` will ignore hardware flow control signals.
+              - ``UART.RTS`` will enable receive flow control by using the RTS output pin to
+                signal if the receive FIFO has sufficient space to accept more data.
+              - ``UART.CTS`` will enable transmit flow control by pausing transmission when the
+                CTS input pin signals that the receiver is running low on buffer space.
+              - ``UART.RTS | UART.CTS`` will enable both, for full hardware flow control.
+
+        On the WiPy only the following keyword-only parameter is supported:
+
+          - *pins* is a 4 or 2 item list indicating the TX, RX, RTS and CTS pins (in that order).
+            Any of the pins can be None if one wants the UART to operate with limited functionality.
+            If the RTS pin is given the RX pin must be given as well. The same applies to CTS.
+            When no pins are given, then the default set of TX and RX pins is taken, and hardware
+            flow control will be disabled. If *pins* is ``None``, no pin assignment will be made.
+
+        .. note::
+          It is possible to call ``init()`` multiple times on the same object in
+          order to reconfigure  UART on the fly. That allows using single UART
+          peripheral to serve different devices attached to different GPIO pins.
+          Only one device can be served at a time in that case.
+          Also do not call ``deinit()`` as it will prevent calling ``init()``
+          again.
+        """
+        ...
+
+    @overload
     def init(
         self,
         /,
@@ -2778,6 +3116,225 @@ class UART:
           Also do not call ``deinit()`` as it will prevent calling ``init()``
           again.
         """
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def init(
+        self,
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """
+        Initialise the UART bus with the given parameters:
+
+          - *baudrate* is the clock rate.
+          - *bits* is the number of bits per character, 7, 8 or 9.
+          - *parity* is the parity, ``None``, 0 (even) or 1 (odd).
+          - *stop* is the number of stop bits, 1 or 2.
+
+        Additional keyword-only parameters that may be supported by a port are:
+
+          - *tx* specifies the TX pin to use.
+          - *rx* specifies the RX pin to use.
+          - *rts* specifies the RTS (output) pin to use for hardware receive flow control.
+          - *cts* specifies the CTS (input) pin to use for hardware transmit flow control.
+          - *txbuf* specifies the length in characters of the TX buffer.
+          - *rxbuf* specifies the length in characters of the RX buffer.
+          - *timeout* specifies the time to wait for the first character (in ms).
+          - *timeout_char* specifies the time to wait between characters (in ms).
+          - *invert* specifies which lines to invert.
+
+              - ``0`` will not invert lines (idle state of both lines is logic high).
+              - ``UART.INV_TX`` will invert TX line (idle state of TX line now logic low).
+              - ``UART.INV_RX`` will invert RX line (idle state of RX line now logic low).
+              - ``UART.INV_TX | UART.INV_RX`` will invert both lines (idle state at logic low).
+
+          - *flow* specifies which hardware flow control signals to use. The value
+            is a bitmask.
+
+              - ``0`` will ignore hardware flow control signals.
+              - ``UART.RTS`` will enable receive flow control by using the RTS output pin to
+                signal if the receive FIFO has sufficient space to accept more data.
+              - ``UART.CTS`` will enable transmit flow control by pausing transmission when the
+                CTS input pin signals that the receiver is running low on buffer space.
+              - ``UART.RTS | UART.CTS`` will enable both, for full hardware flow control.
+
+        On the WiPy only the following keyword-only parameter is supported:
+
+          - *pins* is a 4 or 2 item list indicating the TX, RX, RTS and CTS pins (in that order).
+            Any of the pins can be None if one wants the UART to operate with limited functionality.
+            If the RTS pin is given the RX pin must be given as well. The same applies to CTS.
+            When no pins are given, then the default set of TX and RX pins is taken, and hardware
+            flow control will be disabled. If *pins* is ``None``, no pin assignment will be made.
+
+        .. note::
+          It is possible to call ``init()`` multiple times on the same object in
+          order to reconfigure  UART on the fly. That allows using single UART
+          peripheral to serve different devices attached to different GPIO pins.
+          Only one device can be served at a time in that case.
+          Also do not call ``deinit()`` as it will prevent calling ``init()``
+          again.
+        """
+        ...
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def init(
+        self,
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """
+        Initialise the UART bus with the given parameters:
+
+          - *baudrate* is the clock rate.
+          - *bits* is the number of bits per character, 7, 8 or 9.
+          - *parity* is the parity, ``None``, 0 (even) or 1 (odd).
+          - *stop* is the number of stop bits, 1 or 2.
+
+        Additional keyword-only parameters that may be supported by a port are:
+
+          - *tx* specifies the TX pin to use.
+          - *rx* specifies the RX pin to use.
+          - *rts* specifies the RTS (output) pin to use for hardware receive flow control.
+          - *cts* specifies the CTS (input) pin to use for hardware transmit flow control.
+          - *txbuf* specifies the length in characters of the TX buffer.
+          - *rxbuf* specifies the length in characters of the RX buffer.
+          - *timeout* specifies the time to wait for the first character (in ms).
+          - *timeout_char* specifies the time to wait between characters (in ms).
+          - *invert* specifies which lines to invert.
+
+              - ``0`` will not invert lines (idle state of both lines is logic high).
+              - ``UART.INV_TX`` will invert TX line (idle state of TX line now logic low).
+              - ``UART.INV_RX`` will invert RX line (idle state of RX line now logic low).
+              - ``UART.INV_TX | UART.INV_RX`` will invert both lines (idle state at logic low).
+
+          - *flow* specifies which hardware flow control signals to use. The value
+            is a bitmask.
+
+              - ``0`` will ignore hardware flow control signals.
+              - ``UART.RTS`` will enable receive flow control by using the RTS output pin to
+                signal if the receive FIFO has sufficient space to accept more data.
+              - ``UART.CTS`` will enable transmit flow control by pausing transmission when the
+                CTS input pin signals that the receiver is running low on buffer space.
+              - ``UART.RTS | UART.CTS`` will enable both, for full hardware flow control.
+
+        On the WiPy only the following keyword-only parameter is supported:
+
+          - *pins* is a 4 or 2 item list indicating the TX, RX, RTS and CTS pins (in that order).
+            Any of the pins can be None if one wants the UART to operate with limited functionality.
+            If the RTS pin is given the RX pin must be given as well. The same applies to CTS.
+            When no pins are given, then the default set of TX and RX pins is taken, and hardware
+            flow control will be disabled. If *pins* is ``None``, no pin assignment will be made.
+
+        .. note::
+          It is possible to call ``init()`` multiple times on the same object in
+          order to reconfigure  UART on the fly. That allows using single UART
+          peripheral to serve different devices attached to different GPIO pins.
+          Only one device can be served at a time in that case.
+          Also do not call ``deinit()`` as it will prevent calling ``init()``
+          again.
+        """
+        ...
+
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def init(
+        self,
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """
+        Initialise the UART bus with the given parameters:
+
+          - *baudrate* is the clock rate.
+          - *bits* is the number of bits per character, 7, 8 or 9.
+          - *parity* is the parity, ``None``, 0 (even) or 1 (odd).
+          - *stop* is the number of stop bits, 1 or 2.
+
+        Additional keyword-only parameters that may be supported by a port are:
+
+          - *tx* specifies the TX pin to use.
+          - *rx* specifies the RX pin to use.
+          - *rts* specifies the RTS (output) pin to use for hardware receive flow control.
+          - *cts* specifies the CTS (input) pin to use for hardware transmit flow control.
+          - *txbuf* specifies the length in characters of the TX buffer.
+          - *rxbuf* specifies the length in characters of the RX buffer.
+          - *timeout* specifies the time to wait for the first character (in ms).
+          - *timeout_char* specifies the time to wait between characters (in ms).
+          - *invert* specifies which lines to invert.
+
+              - ``0`` will not invert lines (idle state of both lines is logic high).
+              - ``UART.INV_TX`` will invert TX line (idle state of TX line now logic low).
+              - ``UART.INV_RX`` will invert RX line (idle state of RX line now logic low).
+              - ``UART.INV_TX | UART.INV_RX`` will invert both lines (idle state at logic low).
+
+          - *flow* specifies which hardware flow control signals to use. The value
+            is a bitmask.
+
+              - ``0`` will ignore hardware flow control signals.
+              - ``UART.RTS`` will enable receive flow control by using the RTS output pin to
+                signal if the receive FIFO has sufficient space to accept more data.
+              - ``UART.CTS`` will enable transmit flow control by pausing transmission when the
+                CTS input pin signals that the receiver is running low on buffer space.
+              - ``UART.RTS | UART.CTS`` will enable both, for full hardware flow control.
+
+        On the WiPy only the following keyword-only parameter is supported:
+
+          - *pins* is a 4 or 2 item list indicating the TX, RX, RTS and CTS pins (in that order).
+            Any of the pins can be None if one wants the UART to operate with limited functionality.
+            If the RTS pin is given the RX pin must be given as well. The same applies to CTS.
+            When no pins are given, then the default set of TX and RX pins is taken, and hardware
+            flow control will be disabled. If *pins* is ``None``, no pin assignment will be made.
+
+        .. note::
+          It is possible to call ``init()`` multiple times on the same object in
+          order to reconfigure  UART on the fly. That allows using single UART
+          peripheral to serve different devices attached to different GPIO pins.
+          Only one device can be served at a time in that case.
+          Also do not call ``deinit()`` as it will prevent calling ``init()``
+          again.
+        """
+        ...
     def readchar(self, *args, **kwargs) -> Incomplete: ...
     def irq(
         self,
@@ -2897,6 +3454,30 @@ class UART:
         """
         ...
     @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl; available with CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
+
+    @overload
     def __init__(
         self,
         id: ID_T,
@@ -2977,6 +3558,75 @@ class UART:
         """
         Construct a UART object of the given id from a tuple of four pins.
         """
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl; available with CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl; available with CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        /,
+        baudrate: int = 115200,
+        bits: int = 8,
+        parity: int | None = None,
+        stop: int = 1,
+        *,
+        tx: PinCtrl | None = None,
+        rx: PinCtrl | None = None,
+        txbuf: int = 128,
+        rxbuf: int = 128,
+        timeout: int = 0,
+        timeout_char: int = 0,
+        flow: int = 0,
+        rts: PinCtrl | None = None,
+        cts: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl; available with CONFIG_MICROPY_DYNAMIC_PINCTRL."""
+        ...
 
 mem16: Incomplete  ## <class 'mem'> = <16-bit memory>
 """Read/write 16 bits of memory."""
@@ -3275,7 +3925,7 @@ class RTC:
         accept arguments.
         """
     def wakeup(self, *args, **kwargs) -> Incomplete: ...
-    def datetime(self, datetimetuple: Any | None = None) -> Tuple:
+    def datetime(self, datetimetuple: Any | None = None, /) -> Tuple:
         """
         Get or set the date and time of the RTC.
 
@@ -3402,28 +4052,7 @@ class RTC:
         """
 
     @overload
-    def memory(self) -> bytes:
-        """
-        ``RTC.memory(data)`` will write *data* to the RTC memory, where *data* is any
-        object which supports the buffer protocol (including `bytes`, `bytearray`,
-        `memoryview` and `array.array`). ``RTC.memory()`` reads RTC memory and returns
-        a `bytes` object.
-
-        Data written to RTC user memory is persistent across restarts, including
-        :ref:`soft_reset` and `machine.deepsleep()`.
-
-        The maximum length of RTC user memory is 2048 bytes by default on esp32,
-        and 492 bytes on esp8266.
-
-        Availability: esp32, esp8266 ports.
-
-        .. note::
-
-           For cross-port persistent storage, see :func:`machine.mem_backup`
-           which is available on more ports and provides direct memoryview access.
-        """
-        ...
-
+    def memory(self) -> bytes: ...
     @overload
     def memory(self, data: AnyReadableBuf, /) -> None:
         """
@@ -3803,6 +4432,25 @@ class SPI:
         """
         ...
     @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        baudrate: int = 50_000,
+        *,
+        polarity: int = 0,
+        phase: int = 0,
+        bits: int = 8,
+        firstbit: int = MSB,
+        sck: PinCtrl | None = None,
+        mosi: PinCtrl | None = None,
+        miso: PinCtrl | None = None,
+        cs: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl, including the optional chip-select pin."""
+        ...
+
+    @overload
     def __init__(self, id: int | str, /):
         """
         Construct an SPI object on the given bus, *id*. Values of *id* depend
@@ -3864,6 +4512,60 @@ class SPI:
         the bus, if any).  If extra arguments are given, the bus is initialised.
         See ``init`` for parameters of initialisation.
         """
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        baudrate: int = 50_000,
+        *,
+        polarity: int = 0,
+        phase: int = 0,
+        bits: int = 8,
+        firstbit: int = MSB,
+        sck: PinCtrl | None = None,
+        mosi: PinCtrl | None = None,
+        miso: PinCtrl | None = None,
+        cs: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl, including the optional chip-select pin."""
+        ...
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        baudrate: int = 50_000,
+        *,
+        polarity: int = 0,
+        phase: int = 0,
+        bits: int = 8,
+        firstbit: int = MSB,
+        sck: PinCtrl | None = None,
+        mosi: PinCtrl | None = None,
+        miso: PinCtrl | None = None,
+        cs: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl, including the optional chip-select pin."""
+        ...
+    @overload
+    @mp_available(port="zephyr", macro="CONFIG_MICROPY_DYNAMIC_PINCTRL")
+    def __init__(
+        self,
+        id: str | tuple[str, int],
+        baudrate: int = 50_000,
+        *,
+        polarity: int = 0,
+        phase: int = 0,
+        bits: int = 8,
+        firstbit: int = MSB,
+        sck: PinCtrl | None = None,
+        mosi: PinCtrl | None = None,
+        miso: PinCtrl | None = None,
+        cs: PinCtrl | None = None,
+    ) -> None:
+        """Zephyr dynamic pinctrl, including the optional chip-select pin."""
+        ...
 
 class ADCBlock:
     @overload

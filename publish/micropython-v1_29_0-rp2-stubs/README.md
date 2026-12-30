@@ -36,3 +36,6 @@ Included stubs:
 
 origin | Family | Port | Board | Version
 -------|--------|------|-------|--------
+Firmware | micropython | rp2 | RPI_PICO_W | v1.29.0
+Documentation | micropython | - | - | v1.29.0
+Frozen | micropython | rp2 | RPI_PICO_W | v1.29.0

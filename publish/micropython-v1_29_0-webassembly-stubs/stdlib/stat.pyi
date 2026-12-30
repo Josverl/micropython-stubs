@@ -1,6 +1,8 @@
 # Micropython v1.29.0 frozen stubs
 from _typeshed import Incomplete
 
+from typing import Final
+
 ST_MODE: int
 ST_INO: int
 ST_DEV: int
@@ -53,7 +55,7 @@ def S_ISSOCK(mode):
 
 S_ISUID: int
 S_ISGID: int
-S_ENFMT = S_ISGID
+S_ENFMT: Final[int] = S_ISGID
 S_ISVTX: int
 S_IREAD: int
 S_IWRITE: int
@@ -82,7 +84,7 @@ SF_IMMUTABLE: int
 SF_APPEND: int
 SF_NOUNLINK: int
 SF_SNAPSHOT: int
-_filemode_table: Incomplete
+_filemode_table: tuple = ()
 
 def filemode(mode):
     """Convert a file's mode to a string of the form '-rwxrwxrwx'."""
