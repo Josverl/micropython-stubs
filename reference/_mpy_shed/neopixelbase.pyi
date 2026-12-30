@@ -7,6 +7,13 @@ class _NeoPixelBase:
     a class to add a few missing methods to the NeoPixel class
     """
 
+    ORDER: tuple = ()
+    pin: Pin
+    n: int
+    bpp: int
+    buf: bytearray
+    timing: int | tuple[int, int, int, int]
+
     def __len__(self) -> int:
         """
         Returns the number of LEDs in the strip.
