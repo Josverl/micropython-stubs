@@ -72,7 +72,7 @@ class PPP:
         See `AbstractNIC.ipconfig`.
         """
         ...
-    def ifconfig(self, configtuple: Any | None = None) -> Incomplete:
+    def ifconfig(self, configtuple: Any | None = None, /) -> Incomplete:
         """
         See `AbstractNIC.ifconfig`.
         """
