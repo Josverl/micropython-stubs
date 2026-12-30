@@ -36,6 +36,9 @@ There is a custom pytest configuration in `conftest.py` that will automatically 
 
 The tests themselves live in `test_snippets.py`, with `test_mypy.py`, `test_ruff.py` and `test_pyrefly.py` covering their dedicated feature folders. All snippet tests are marked with the `snippets` marker.
 
+The hardware-only `asyncio_uart` feature includes a test-only stub for the
+demo's `primitives.delay_ms` dependency. It is not part of the firmware stub packages.
+
 Pyrefly uses `typeshed-path = "typings"` to select the MicroPython stdlib rather
 than its bundled CPython declarations. Its shared-matrix, dedicated snippet,
 and live-checker integration tests are temporarily skipped while custom-typeshed resolution/bootstrap

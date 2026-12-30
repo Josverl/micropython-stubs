@@ -22,6 +22,7 @@ CORE = [
     "micropython",
     "stdlib",
     "asyncio:skip port in ['esp8266', 'webassembly']",
+    "asyncio_uart:skip port not in ['esp32', 'rp2', 'samd', 'stm32']",
     "machine:skip port in ['windows', 'unix', 'webassembly']",
 ]
 RP2_CORE = CORE + ["asm_pio:skip version < 1.24.0"]
