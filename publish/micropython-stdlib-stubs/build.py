@@ -785,6 +785,83 @@ def patch_micropython_runtime_interfaces(dist_stdlib_path: Path, version: str) -
         log.info("Marked MicroPython sys standard streams as read-only")
 
 
+def patch_micropython_oserror_subclasses(dist_stdlib_path: Path, version: str) -> None:
+    """Remove CPython-only OSError subclasses and repair dependent re-exports."""
+    if Version(Version(clean_version(version, drop_v=True)).base_version) < Version("1.29.0"):
+        return
+
+    stdlib = dist_stdlib_path / "stdlib"
+    builtins_stub = stdlib / "builtins.pyi"
+    source = builtins_stub.read_text(encoding="utf-8")
+    module = cst.parse_module(source)
+    unsupported = {
+        "BlockingIOError",
+        "BrokenPipeError",
+        "ChildProcessError",
+        "ConnectionAbortedError",
+        "ConnectionError",
+        "ConnectionRefusedError",
+        "ConnectionResetError",
+        "FileExistsError",
+        "FileNotFoundError",
+        "InterruptedError",
+        "IsADirectoryError",
+        "NotADirectoryError",
+        "PermissionError",
+        "ProcessLookupError",
+        "TimeoutError",
+    }
+    patched = module.with_changes(
+        body=[node for node in module.body if not isinstance(node, cst.ClassDef) or node.name.value not in unsupported]
+    ).code
+    if patched != source:
+        builtins_stub.write_text(patched, encoding="utf-8")
+        log.info("Removed CPython-only OSError subclasses from stdlib/builtins.pyi")
+
+    class RemoveBlockingIOErrorExport(cst.CSTTransformer):
+        def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:
+            value = updated_node.value
+            if isinstance(value, (cst.List, cst.Tuple)) and any(
+                isinstance(target.target, cst.Name) and target.target.value == "__all__" for target in updated_node.targets
+            ):
+                elements = [
+                    element
+                    for element in value.elements
+                    if not (
+                        isinstance(element, cst.Element)
+                        and isinstance(element.value, cst.SimpleString)
+                        and element.value.evaluated_value == "BlockingIOError"
+                    )
+                ]
+                return updated_node.with_changes(value=value.with_changes(elements=elements))
+            return updated_node
+
+    io_stub = stdlib / "io.pyi"
+    source = io_stub.read_text(encoding="utf-8")
+    module = cst.parse_module(source).visit(RemoveBlockingIOErrorExport())
+    context = CodemodContext()
+    RemoveImportsVisitor.remove_unused_import(context, "_io", "BlockingIOError", asname="BlockingIOError")
+    patched = RemoveImportsVisitor(context).transform_module(module).code
+    if patched != source:
+        io_stub.write_text(patched, encoding="utf-8")
+        log.info("Removed the CPython-only io.BlockingIOError re-export")
+
+    asyncio_exceptions = stdlib / "asyncio" / "exceptions.pyi"
+    source = asyncio_exceptions.read_text(encoding="utf-8")
+    cpython_timeout = (
+        "if sys.version_info >= (3, 11):\n"
+        "    from builtins import TimeoutError as TimeoutError\n"
+        "else:\n"
+        "    class TimeoutError(Exception): ...\n"
+    )
+    micropython_timeout = "from .core import TimeoutError as TimeoutError\n"
+    if cpython_timeout in source:
+        asyncio_exceptions.write_text(source.replace(cpython_timeout, micropython_timeout, 1), encoding="utf-8")
+        log.info("Re-exported MicroPython's asyncio.core.TimeoutError")
+    elif micropython_timeout not in source:
+        raise RuntimeError("Cannot patch asyncio.TimeoutError: expected the typeshed declaration or MicroPython re-export")
+
+
 def patch_micropython_io(dist_stdlib_path: Path):
     """Restore stream inheritance lost when docstub-only classes are merged."""
     io_stub = dist_stdlib_path / "stdlib/io.pyi"
@@ -926,6 +1003,7 @@ def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path, vers
     remove_unsupported_builtin_methods(dist_stdlib_path, version)
     patch_micropython_sequence_operations(dist_stdlib_path, version)
     patch_micropython_runtime_interfaces(dist_stdlib_path, version)
+    patch_micropython_oserror_subclasses(dist_stdlib_path, version)
     patch_micropython_io(dist_stdlib_path)
     patch_micropython_ssl_context(dist_stdlib_path)
     patch_sys_implementation(dist_stdlib_path)

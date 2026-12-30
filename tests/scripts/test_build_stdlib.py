@@ -126,6 +126,7 @@ def test_codec_patch_does_not_change_older_versions(tmp_path: Path):
     mod.remove_unsupported_builtin_methods(tmp_path, "v1.28.0")
     mod.patch_micropython_sequence_operations(tmp_path, "v1.28.0")
     mod.patch_micropython_runtime_interfaces(tmp_path, "v1.28.0")
+    mod.patch_micropython_oserror_subclasses(tmp_path, "v1.28.0")
     assert target.read_text(encoding="utf-8") == "unchanged"
 
 
@@ -187,10 +188,11 @@ def test_builtin_patches_run_after_docstub_enrichment(tmp_path: Path, version: s
     target = tmp_path / "stdlib" / "builtins.pyi"
     target.parent.mkdir()
     source = root / "publish" / "micropython-stdlib-stubs" / "stdlib"
-    for module in ("builtins.pyi", "array.pyi", "typing.pyi", "_collections_abc.pyi", "types.pyi", "sys/__init__.pyi"):
+    for module in ("builtins.pyi", "array.pyi", "typing.pyi", "_collections_abc.pyi", "types.pyi", "io.pyi", "sys/__init__.pyi"):
         dest = target.parent / module
         dest.parent.mkdir(exist_ok=True)
         shutil.copyfile(source / module, dest)
+    mod.update_asyncio_manual(root / "reference", tmp_path)
     flat_version = mod.clean_version(version, flat=True)
 
     mod.merge_docstubs_into_stdlib(
@@ -203,6 +205,7 @@ def test_builtin_patches_run_after_docstub_enrichment(tmp_path: Path, version: s
     patched = {path: path.read_bytes() for path in target.parent.rglob("*.pyi")}
     mod.patch_micropython_sequence_operations(tmp_path, version)
     mod.patch_micropython_runtime_interfaces(tmp_path, version)
+    mod.patch_micropython_oserror_subclasses(tmp_path, version)
     assert all(path.read_bytes() == data for path, data in patched.items())
 
     module = ast.parse(target.read_text(encoding="utf-8"))
@@ -217,11 +220,24 @@ def test_builtin_patches_run_after_docstub_enrichment(tmp_path: Path, version: s
     for name, absent in (("str", {"ljust", "rjust"}), ("int", {"bit_length"})):
         cls = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == name)
         assert not absent.intersection(node.name for node in cls.body if isinstance(node, ast.FunctionDef))
+    assert not {"BlockingIOError", "ConnectionError", "ConnectionResetError", "FileNotFoundError", "TimeoutError"}.intersection(
+        cls.name for cls in module.body if isinstance(cls, ast.ClassDef)
+    )
+    io_module = ast.parse((target.parent / "io.pyi").read_text(encoding="utf-8"))
+    assert not any(alias.name == "BlockingIOError" for node in io_module.body if isinstance(node, ast.ImportFrom) for alias in node.names)
+    io_exports = next(
+        node.value
+        for node in io_module.body
+        if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets)
+    )
+    assert "BlockingIOError" not in ast.literal_eval(io_exports)
 
 
 BUILTINS_CONSUMER = """\
+import asyncio
 import sys
 from array import array
+from asyncio.core import TimeoutError as AsyncioTimeoutError
 from types import ModuleType
 from typing import Literal, Mapping, MutableSequence, Sequence
 from typing_extensions import assert_type
@@ -332,6 +348,14 @@ def check_exceptions(exc: BaseException, err: OSError, stop: StopIteration) -> N
     print(exc.__cause__)  # error
     print(exc.__context__)  # error
     print(exc.__suppress_context__)  # error
+
+def check_oserror_subclasses(code: int) -> None:
+    assert_type(OSError(code), OSError)
+    assert_type(asyncio.TimeoutError(), AsyncioTimeoutError)
+    FileNotFoundError()  # error
+    ConnectionResetError()  # error
+    TimeoutError()  # error
+    from io import BlockingIOError  # error
 """
 
 
@@ -348,6 +372,7 @@ def test_builtin_differences_in_generated_stdlib(tmp_path: Path, checker: str):
     mod.remove_unsupported_builtin_methods(typings, "v1.29.0")
     mod.patch_micropython_sequence_operations(typings, "v1.29.0")
     mod.patch_micropython_runtime_interfaces(typings, "v1.29.0")
+    mod.patch_micropython_oserror_subclasses(typings, "v1.29.0")
     (tmp_path / "consumer.py").write_text(BUILTINS_CONSUMER, encoding="utf-8")
     shutil.copyfile(root / "tests" / "quality_tests" / "feat_stdlib" / "check_bytes.py", tmp_path / "snippet.py")
 

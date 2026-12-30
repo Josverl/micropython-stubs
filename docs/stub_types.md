@@ -89,6 +89,10 @@ The below stub types are referenced in the documentation and can be considered h
     cannot be rebound. Exceptions don't expose CPython's chaining
     attributes. Read-only `value` and `errno` are aliases for an exception's
     first argument or `None`; check the type before using the value.
+    As described in the [MicroPython documentation](https://docs.micropython.org/en/v1.29.0/genrst/builtin_types.html#cpydiff-types-oserror-errnomap),
+    catch `OSError` and inspect `errno` rather than catching CPython-specific
+    subclasses such as `FileNotFoundError`. MicroPython's `asyncio.TimeoutError`
+    is a separate exception, not an `OSError` subclass.
 
     `str.rsplit` takes positional arguments. If the separator is `None`,
     omit the split limit or use a negative limit; non-negative limits raise
