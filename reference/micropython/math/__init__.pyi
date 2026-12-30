@@ -198,9 +198,7 @@ def log(x: SupportsFloat, /) -> float:
     ...
 
 @overload
-def log(x: SupportsFloat, base: SupportsFloat, /) -> float:
-    ...
-
+def log(x: SupportsFloat, base: SupportsFloat, /) -> float: ...
 def log10(x: SupportsFloat, /) -> float:
     """
     Return the base-10 logarithm of ``x``.

@@ -38,7 +38,6 @@ class StateMachine:
         pull_thresh: int | None = None,
         **kwargs,
     ) -> None: ...
-
     def init(
         self,
         program: _PIO_ASM_Program,

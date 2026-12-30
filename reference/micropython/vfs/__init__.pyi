@@ -55,9 +55,7 @@ class VfsLfs1(AbstractBlockDev):
     See :ref:`filesystem` for more information.
     """
 
-    def __init__(
-        self, block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32
-    ) -> None: ...
+    def __init__(self, block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32) -> None: ...
     @staticmethod
     def mkfs(block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32) -> None:
         """
@@ -86,9 +84,7 @@ class VfsLfs2(AbstractBlockDev):
     See :ref:`filesystem` for more information.
     """
 
-    def __init__(
-        self, block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32, mtime=True
-    ) -> None: ...
+    def __init__(self, block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32, mtime=True) -> None: ...
     @staticmethod
     def mkfs(block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32) -> None:
         """
@@ -109,15 +105,12 @@ class VfsPosix(AbstractBlockDev):
 
     def __init__(self, root: str | None = None) -> None: ...
 
-
 class VfsRom(AbstractBlockDev):
     """
     Create a filesystem object that accesses a ROMFS image from a readable buffer.
     """
 
     def __init__(self, memory: AnyReadableBuf) -> None: ...
-
-
 
 class AbstractBlockDev(ABC, _BlockDeviceProtocol):  # type: ignore - Workaround for Abstract Device not present in board-stubs
     """
@@ -244,7 +237,6 @@ def mount() -> List[tuple[Incomplete, str]]:
     The returned list has the form [(fsobj, mount_point), …].
     """
     ...
-    
 
 def umount(mount_point: Incomplete, /) -> None:
     """
@@ -256,18 +248,11 @@ def umount(mount_point: Incomplete, /) -> None:
     """
     ...
 
-
 @overload
 def rom_ioctl(op: int, /) -> Incomplete: ...
-
-
 @overload
 def rom_ioctl(op: int, arg: int, /) -> Incomplete: ...
-
-
 @overload
 def rom_ioctl(op: int, arg: int, length: int, /) -> Incomplete: ...
-
-
 @overload
 def rom_ioctl(op: int, arg: int, offset: int, buf: AnyReadableBuf, /) -> Incomplete: ...

@@ -1,8 +1,6 @@
 from typing import Tuple
 from typing_extensions import TypeAlias
 
-
-
 MP_StatResult: TypeAlias = Tuple[int, int, int, int, int, int, int, int, int, int]
 """A 10-tuple containing the result of an os.stat() call.
 The tuple contains the following values:
@@ -38,7 +36,6 @@ https://docs.micropython.org/en/latest/library/os.html#os.statvfs
 https://docs.python.org/3/library/os.html#os.statvfs
 """
 
-
 def stat(path: str) -> MP_StatResult:
     """
     Get the status of a file or directory.
@@ -48,7 +45,6 @@ def stat(path: str) -> MP_StatResult:
     """
     ...
 
-
 def statvfs(path: str) -> MP_StatVfsResult:
     """
     Get the status of a filesystem.
@@ -57,7 +53,6 @@ def statvfs(path: str) -> MP_StatVfsResult:
     block counts, inode counts, mount flags, and maximum filename length.
     """
     ...
-
 
 # # defined in extmod/vfs_posix.c
 
@@ -83,12 +78,10 @@ def statvfs(path: str) -> MP_StatVfsResult:
 #     return MP_OBJ_FROM_PTR(t);
 # }
 
-
 # #  function vfs_posix_statvfs
 # #define F_FAVAIL sb.f_favail
 # #define F_NAMEMAX sb.f_namemax
 # #define F_FLAG sb.f_flag
-
 
 # static mp_obj_t vfs_posix_statvfs(mp_obj_t self_in, mp_obj_t path_in) {
 #     mp_obj_vfs_posix_t *self = MP_OBJ_TO_PTR(self_in);
@@ -110,9 +103,7 @@ def statvfs(path: str) -> MP_StatVfsResult:
 #     return MP_OBJ_FROM_PTR(t);
 # }
 
-
 # def foo() -> stat_result:
 #     return (0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-
 
 # x = foo

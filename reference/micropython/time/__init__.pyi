@@ -267,8 +267,7 @@ def ticks_diff(ticks1: _Ticks, ticks2: _Ticks, /) -> int:
 
 @overload
 # 2nd overload to satisfy mypy when using literal 0 as argument
-def ticks_diff(ticks1: _Ticks | Literal[0]|int, ticks2: _Ticks | Literal[0]|int, /) -> int: ...
-
+def ticks_diff(ticks1: _Ticks | Literal[0] | int, ticks2: _Ticks | Literal[0] | int, /) -> int: ...
 def time() -> int:
     """
     Returns the number of seconds, as an integer, since the Epoch, assuming that

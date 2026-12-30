@@ -408,6 +408,7 @@ def standby() -> None:
     See :meth:`rtc.wakeup` to configure a real-time-clock wakeup event.
     """
     ...
+
 @deprecated("Use `pyb.USB_VCP().isconnected()` instead.")
 def have_cdc() -> bool:
     """

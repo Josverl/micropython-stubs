@@ -163,6 +163,5 @@ class Sensor:
 
     @overload
     def attr_set(self, sensor_channel: int, channel_attribute: int, val1: float, /) -> None: ...
-
     @overload
     def attr_set(self, sensor_channel: int, channel_attribute: int, val1: int, val2: int, /) -> None: ...

@@ -108,7 +108,7 @@ class Signal(Pin):
         drive: int | None = None,
         alt: int | None = None,
         invert: bool = False,
-      ) -> None:
+    ) -> None:
         """
         Create a Signal object. There're two ways to create it:
 

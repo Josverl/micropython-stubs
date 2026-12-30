@@ -49,11 +49,11 @@ class TimerWiPy:
 
     def channel(
         self,
-      channel: int,
+        channel: int,
         *,
-      freq: int | None = None,
-      period: int | None = None,
-      polarity: int = POSITIVE,
+        freq: int | None = None,
+        period: int | None = None,
+        polarity: int = POSITIVE,
         duty_cycle: int = 0,
     ) -> timerchannel | None:
         """

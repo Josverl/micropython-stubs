@@ -63,7 +63,7 @@ def asm_pio(
     pull_thresh=32,
     fifo_join=PIO.JOIN_NONE,
     origin: int = -1,
-  ) -> Callable[[Callable[[], object]], _PIO_ASM_Program]:
+) -> Callable[[Callable[[], object]], _PIO_ASM_Program]:
     """
     Assemble a PIO program.
 

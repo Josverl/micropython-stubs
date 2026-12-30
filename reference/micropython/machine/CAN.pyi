@@ -142,14 +142,14 @@ class CAN:
     """Additional IRQ event flags for `CAN.IRQ_TX`. See `machine_can_irq_flags`."""
     def __init__(self, id: int, *args: int, **kwargs: Any) -> None: ...
     def init(
-      self,
-      bitrate: int,
-      mode: int = MODE_NORMAL,
-      sample_point: int = 75,
-      sjw: int = 1,
-      tseg1: int | None = None,
-      tseg2: int | None = None,
-      **kwargs: Any,
+        self,
+        bitrate: int,
+        mode: int = MODE_NORMAL,
+        sample_point: int = 75,
+        sjw: int = 1,
+        tseg1: int | None = None,
+        tseg2: int | None = None,
+        **kwargs: Any,
     ) -> None:
         """
         Initialise the CAN bus with the given parameters:

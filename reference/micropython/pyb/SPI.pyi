@@ -63,14 +63,14 @@ class SPI:
         self,
         bus: int,
         /,
-      mode: int,
+        mode: int,
         baudrate: int = 328125,
         *,
         polarity: int = 1,
         phase: int = 0,
-      dir: int = 0,
+        dir: int = 0,
         bits: int = 8,
-      nss: int = 0,
+        nss: int = 0,
         firstbit: int = MSB,
         ti: bool = False,
         crc: int | None = None,
@@ -96,14 +96,14 @@ class SPI:
         self,
         bus: int,
         /,
-      mode: int,
+        mode: int,
         *,
         prescaler: int = 256,
         polarity: int = 1,
         phase: int = 0,
-      dir: int = 0,
+        dir: int = 0,
         bits: int = 8,
-      nss: int = 0,
+        nss: int = 0,
         firstbit: int = MSB,
         ti: bool = False,
         crc: int | None = None,
@@ -133,14 +133,14 @@ class SPI:
     @overload
     def init(
         self,
-      mode: int,
+        mode: int,
         baudrate: int = 328125,
         *,
         polarity: int = 1,
         phase: int = 0,
-      dir: int = 0,
+        dir: int = 0,
         bits: int = 8,
-      nss: int = 0,
+        nss: int = 0,
         firstbit: int = MSB,
         ti: bool = False,
         crc: int | None = None,
@@ -174,14 +174,14 @@ class SPI:
     @overload
     def init(
         self,
-      mode: int,
+        mode: int,
         *,
         prescaler: int = 256,
         polarity: int = 1,
         phase: int = 0,
-      dir: int = 0,
+        dir: int = 0,
         bits: int = 8,
-      nss: int = 0,
+        nss: int = 0,
         firstbit: int = MSB,
         ti: bool = False,
         crc: int | None = None,
@@ -213,13 +213,9 @@ class SPI:
         """
 
     @overload
-    def recv(self, recv: int, /, *, timeout: int = 5000) -> bytes:
-      ...
-
+    def recv(self, recv: int, /, *, timeout: int = 5000) -> bytes: ...
     @overload
-    def recv(self, recv: _WB, /, *, timeout: int = 5000) -> _WB:
-      ...
-
+    def recv(self, recv: _WB, /, *, timeout: int = 5000) -> _WB: ...
     def recv(self, recv: int | AnyWritableBuf, /, *, timeout: int = 5000) -> bytes | AnyWritableBuf:
         """
         Receive data on the bus:
@@ -246,29 +242,25 @@ class SPI:
 
     @overload
     def send_recv(
-      self,
-      send: int | AnyReadableBuf,
-      recv: None = None,
-      /,
-      *,
-      timeout: int = 5000,
-    ) -> bytes:
-      ...
-
+        self,
+        send: int | AnyReadableBuf,
+        recv: None = None,
+        /,
+        *,
+        timeout: int = 5000,
+    ) -> bytes: ...
     @overload
     def send_recv(
-      self,
-      send: int | AnyReadableBuf,
-      recv: _WB,
-      /,
-      *,
-      timeout: int = 5000,
-    ) -> _WB:
-      ...
-
+        self,
+        send: int | AnyReadableBuf,
+        recv: _WB,
+        /,
+        *,
+        timeout: int = 5000,
+    ) -> _WB: ...
     def send_recv(
         self,
-      send: int | AnyReadableBuf,
+        send: int | AnyReadableBuf,
         recv: AnyWritableBuf | None = None,
         /,
         *,

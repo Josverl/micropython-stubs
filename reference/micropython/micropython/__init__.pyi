@@ -366,7 +366,7 @@ def asm_thumb(_func: Callable[_Param, _Ret], /) -> Callable[_Param, _Ret]:
     """
     ...
 
-@mp_available(port="esp8266")   # force merge
+@mp_available(port="esp8266")  # force merge
 def asm_xtensa(_func: Callable[_Param, _Ret], /) -> Callable[_Param, _Ret]:
     """
     This decorator is used to mark a function as containing inline assembler code for the esp8266.
