@@ -62,6 +62,7 @@ from ..runner import (
     UnknownPortPolicy,
     WorkspaceRetention,
 )
+from .test_micropython_lib import _fixture_archive
 
 
 def _record(
@@ -797,9 +798,15 @@ def _catalog_responses() -> dict[str, bytes]:
 
 
 def test_catalog_loader_combines_sources_deduplicates_and_forwards_refresh():
-    fetcher = FixtureCatalogFetcher(_catalog_responses())
+    resolved_revision = "c" * 40
+    responses = {
+        **_catalog_responses(),
+        "https://api.github.com/repos/micropython/micropython-lib/commits/HEAD": json.dumps({"sha": resolved_revision}).encode(),
+        f"https://github.com/micropython/micropython-lib/archive/{resolved_revision}.zip": _fixture_archive(resolved_revision),
+    }
+    fetcher = FixtureCatalogFetcher(responses)
 
-    inventory = NetworkCatalogLoader(fetcher, max_workers=2).load(CatalogLoadOptions(CatalogSelection.BOTH, CacheMode.REFRESH))
+    inventory = NetworkCatalogLoader(fetcher, max_workers=2).load(CatalogLoadOptions(CatalogSelection.ALL, CacheMode.REFRESH))
 
     identities = [record.candidate.identity.key for record in inventory.records]
     assert len(identities) == len(set(identities))
@@ -808,6 +815,7 @@ def test_catalog_loader_combines_sources_deduplicates_and_forwards_refresh():
         CatalogSource.AWESOME_MICROPYTHON,
         CatalogSource.MIM,
     }
+    assert any(record.candidate.display_name == "fixture-demo" for record in inventory.records)
     assert all(mode is CacheMode.REFRESH for _, mode in fetcher.calls)
 
 
