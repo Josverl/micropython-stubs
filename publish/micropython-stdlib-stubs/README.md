@@ -21,6 +21,12 @@ this package is built using `uv build` and published using `uv publish`.
  1. Rebuild in order to update from the reference-stubs or ducument-stubs. This will use the same typeshed stubs, and infuse or enrich them with new information from MicroPython.
  2. Rebuild in order to update to a newer version of theof the typeshedrepo.for this you will need to manually advance the typeset repo to a newer version. Perhaps the newest versionand then rerun the update script it might be that due to the changes in the base 5 stubs that you'll need to make updates to the updatescript in order to accommodate for that.
 
+For MicroPython 1.29 and later, the build uses positional-only `str`, `bytes`,
+and `bytearray` codec constructors. `str` and `bytes` advertise the portable
+codec names `utf-8`, `utf8`, and `ascii`; the `bytearray` constructor does not
+validate the encoding name. The generated builtins also omit `int.bit_length()`,
+`str.ljust()`, and `str.rjust()`, which MicroPython does not implement.
+
 *Steps*
  - clone the typeshed repository
     ```bash	

@@ -69,9 +69,16 @@ def test_patch_micropython_codec_signatures_preserves_bodies(tmp_path: Path, ver
     target.parent.mkdir()
     target.write_text(
         "from typing_extensions import Literal\n"
-        'class str:\n    def encode(self, encoding="utf-8") -> bytes:\n        """Encode text."""\n        ...\n'
-        'class bytes:\n    def decode(self, encoding="utf-8", errors="strict") -> str:\n        """Decode bytes."""\n        ...\n'
-        'class bytearray:\n    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...\n',
+        "class str:\n"
+        "    @overload\n    def __new__(cls, object: object = ...) -> Self: ...\n"
+        "    @overload\n    def __new__(cls, object: ReadableBuffer, encoding: str = ..., errors: str = ...) -> Self: ...\n"
+        '    def encode(self, encoding="utf-8") -> bytes:\n        """Encode text."""\n        ...\n'
+        "class bytes:\n"
+        "    @overload\n    def __new__(cls, string: str, /, encoding: str, errors: str = ...) -> Self: ...\n"
+        '    def decode(self, encoding="utf-8", errors="strict") -> str:\n        """Decode bytes."""\n        ...\n'
+        "class bytearray:\n"
+        "    @overload\n    def __init__(self, string: str, /, encoding: str, errors: str = ...) -> None: ...\n"
+        '    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...\n',
         encoding="utf-8",
     )
     original = ast.parse(target.read_text(encoding="utf-8"))
@@ -100,8 +107,10 @@ def test_patch_micropython_codec_signatures_rejects_missing_method(tmp_path: Pat
     target = tmp_path / "stdlib" / "builtins.pyi"
     target.parent.mkdir()
     target.write_text(
-        "from typing_extensions import Literal\nclass str:\n    def encode(self): ...\n"
-        "class bytes:\n    def decode(self): ...\nclass bytearray:\n    ...\n",
+        "from typing_extensions import Literal\n"
+        "class str:\n    def encode(self): ...\n    def __new__(cls, object, encoding): ...\n"
+        "class bytes:\n    def decode(self): ...\n    def __new__(cls, string, encoding): ...\n"
+        "class bytearray:\n    ...\n",
         encoding="utf-8",
     )
     with pytest.raises(RuntimeError, match=r"bytearray\.decode"):
@@ -114,6 +123,7 @@ def test_codec_patch_does_not_change_older_versions(tmp_path: Path):
     target.parent.mkdir()
     target.write_text("unchanged", encoding="utf-8")
     mod.patch_micropython_codec_signatures(tmp_path, "v1.28.0")
+    mod.remove_unsupported_builtin_methods(tmp_path, "v1.28.0")
     assert target.read_text(encoding="utf-8") == "unchanged"
 
 
@@ -193,6 +203,9 @@ def test_codec_patch_runs_after_docstub_enrichment(tmp_path: Path, version: str)
     bytes_class = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == "bytes")
     decode = next(node for node in bytes_class.body if isinstance(node, ast.FunctionDef) and node.name == "decode")
     assert "Decode the bytes object" in (ast.get_docstring(decode) or "")
+    for name, absent in (("str", {"ljust", "rjust"}), ("int", {"bit_length"})):
+        cls = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == name)
+        assert not absent.intersection(node.name for node in cls.body if isinstance(node, ast.FunctionDef))
 
 
 CODEC_CONSUMER = """\
@@ -204,6 +217,13 @@ def check(codec: Literal["utf-8", "utf8", "ascii"], dynamic: str) -> None:
     assert_type("text".encode(codec, "strict"), bytes)
     assert_type(b"text".decode("utf8"), str)
     assert_type(bytearray(b"text").decode("ascii", "ignore"), str)
+    assert_type(str(), str)
+    assert_type(str(42), str)
+    assert_type(str(b"text", codec, "strict"), str)
+    assert_type(bytes("text", codec), bytes)
+    assert_type(bytearray("text", dynamic), bytearray)
+    assert_type(int(1).to_bytes(1, "little"), bytes)
+    assert_type(dynamic.center(8), str)
     "text".encode("latin-1")  # error
     b"text".decode("UTF-8")  # error
     bytearray(b"text").decode("latin-1")  # error
@@ -213,6 +233,15 @@ def check(codec: Literal["utf-8", "utf8", "ascii"], dynamic: str) -> None:
     "text".encode(dynamic)  # error
     "text".encode("utf-8", "strict", "extra")  # error
     b"text".decode(123)  # error
+    str(object=42)  # error
+    str(b"text", errors="strict")  # error
+    str(b"text", "latin-1")  # error
+    bytes("text", "UTF-8")  # error
+    bytes("text", encoding="utf-8")  # error
+    bytearray("text", encoding="utf-8")  # error
+    (42).bit_length()  # error
+    "text".ljust(8)  # error
+    "text".rjust(8)  # error
 """
 
 
@@ -226,6 +255,7 @@ def test_codec_signatures_in_generated_stdlib(tmp_path: Path, checker: str):
         shutil.copytree(source / folder, typings / folder)
     shutil.copytree(root / "reference" / "_mpy_shed", typings / "_mpy_shed")
     mod.patch_micropython_codec_signatures(typings, "v1.29.0")
+    mod.remove_unsupported_builtin_methods(typings, "v1.29.0")
     (tmp_path / "consumer.py").write_text(CODEC_CONSUMER, encoding="utf-8")
     shutil.copyfile(root / "tests" / "quality_tests" / "feat_stdlib" / "check_bytes.py", tmp_path / "snippet.py")
 
