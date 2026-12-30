@@ -21,9 +21,9 @@ docstubs v="stable":
 stdlib:
     python publish/micropython-stdlib-stubs/build.py
 
-# Build the experimental micropython-lib wheel using the existing project environment.
-build-lib:
-    uv run --no-sync python experiment/build_lib_stubs.py
+# Build each manifest as a separate wheel; optionally pass --manifest or --output.
+build-lib *PARAMS:
+    uv run --no-sync python experiment/build_lib_stubs.py {{PARAMS}}
 
 # Upload the existing wheel to TestPyPI. Set UV_PUBLISH_TOKEN before running.
 publish-lib-test:
