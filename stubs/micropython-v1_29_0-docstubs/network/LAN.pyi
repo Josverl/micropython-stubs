@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Tuple, overload
 
+from _mpy_shed import mp_available
 from _typeshed import Incomplete
+from machine import SPI, Pin
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
 class LAN:
@@ -29,7 +31,73 @@ class LAN:
 
       nic = LAN(0, phy_type=LAN.PHY_LAN8720, phy_addr=1, ref_clk_mode=Pin.IN)
     """
+
+    @overload
     def __init__(self, id, *, phy_type=0, phy_addr=0, ref_clk_mode=0) -> None: ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
+        """
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
+        """
+        ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: int | None = None,
+        *,
+        phy_type: int = ...,
+        phy_addr: int = ...,
+        ref_clk_mode: int = ...,
+        mdc: Pin | int | None = None,
+        mdio: Pin | int | None = None,
+        reset: Pin | int | None = None,
+        power: Pin | int | None = None,
+        spi: SPI | None = None,
+        cs: Pin | int | None = None,
+        int: Pin | int | None = None,
+        ref_clk: Pin | int | None = None,
+        crs_dv: Pin | int | None = None,
+        rxd0: Pin | int | None = None,
+        rxd1: Pin | int | None = None,
+        tx_en: Pin | int | None = None,
+        txd0: Pin | int | None = None,
+        txd1: Pin | int | None = None,
+        clk_in: Pin | int | None = None,
+        clk_out: Pin | int | None = None,
+    ) -> None:
+        """
+        ESP32: omitted pins use board defaults. phy_type and phy_addr must be
+        supplied on boards without MICROPY_HW_ETH_PHY_TYPE/PHY_ADDR defaults.
+        crs_dv through clk_out are ESP32-P4-specific.
+        """
+        ...
     @overload
     def active(self, /) -> bool:
         """
@@ -56,7 +124,7 @@ class LAN:
         Returns the LAN status.
         """
         ...
-    def ifconfig(self, configtuple: Any | None = None) -> Tuple:
+    def ifconfig(self, configtuple: Any | None = None, /) -> Tuple:
         """
         Get/set IP address, subnet mask, gateway and DNS.
 

@@ -33,6 +33,7 @@ from pyb.Timer import Timer
 from pyb.UART import UART
 from pyb.USB_HID import USB_HID
 from pyb.USB_VCP import USB_VCP
+from array import array
 from collections.abc import Sequence
 from vfs import AbstractBlockDev
 
@@ -131,7 +132,7 @@ def bootloader() -> NoReturn:
     """
     ...
 
-def fault_debug(value: bool = False) -> None:
+def fault_debug(value: bool = False, /) -> None:
     """
     Enable or disable hard-fault debugging.  A hard-fault is when there is a fatal
     error in the underlying system, like an invalid memory access.

@@ -5,29 +5,12 @@ MicroPython module: https://docs.micropython.org/en/v1.29.0/library/aioespnow.ht
 """
 
 # source version: v1.29.0
-# origin module:: /home/jos/mypython/micropython-stubs/repos/micropython/docs/library/espnow.rst
+# origin module:: repos/micropython/docs/library/espnow.rst
 # source version: v1.29.0
-# origin module:: /home/jos/mypython/micropython-stubs/repos/micropython/docs/library/espnow.rst
+# origin module:: repos/micropython/docs/library/espnow.rst
 from __future__ import annotations
 from _typeshed import TypeAlias, Incomplete
-from typing import (
-    Final,
-    Literal,
-    overload,
-    IO,
-    Any,
-    Callable,
-    Coroutine,
-    Dict,
-    Generator,
-    Iterator,
-    List,
-    NoReturn,
-    Optional,
-    Tuple,
-    Union,
-    NamedTuple,
-)
+from typing import Callable, Literal, overload, Any, Dict, Iterator, List, Optional, Tuple, Union
 from typing_extensions import Buffer, TypeVar, TypeAlias, Awaitable
 from _espnow import ESPNowBase  # type: ignore
 from _mpy_shed import mp_available

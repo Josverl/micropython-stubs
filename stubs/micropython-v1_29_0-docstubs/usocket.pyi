@@ -6,6 +6,7 @@ from socket import IPPROTO_TCP as IPPROTO_TCP
 from socket import IPPROTO_UDP as IPPROTO_UDP
 from socket import SOCK_DGRAM as SOCK_DGRAM
 from socket import SOCK_STREAM as SOCK_STREAM
+from socket import Socket as Socket
 from socket import error as error
 from socket import getaddrinfo as getaddrinfo
 from socket import inet_ntop as inet_ntop
