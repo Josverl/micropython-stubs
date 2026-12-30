@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any, Callable, overload
 
-from _mpy_shed import AnyReadableBuf, AnyWritableBuf
+from _mpy_shed import AnyReadableBuf, AnyWritableBuf, mp_available
 from _typeshed import Incomplete
 from machine.Pin import _PinLike
 from typing_extensions import Awaitable, TypeAlias, TypeVar
@@ -92,6 +92,7 @@ class I2S:
     """for initialising the I2S bus ``format`` to stereo"""
     MONO: Incomplete
     """for initialising the I2S bus ``format`` to mono"""
+    @overload
     def __init__(
         self,
         id: ID_T,
@@ -106,9 +107,28 @@ class I2S:
         format: int,
         rate: int,
         ibuf: int,
+    ) -> None: ...
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: ID_T,
+        /,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
     ) -> None:
         """
         Construct an I2S object of the given id:
+
+        ESP32 only: None disconnects an unused clock or data pin.
 
         - ``id`` identifies a particular I2S bus.
 
@@ -134,12 +154,101 @@ class I2S:
         Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
         before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
         """
+
+    @overload
+    @mp_available(port="esp32")
+    def __init__(
+        self,
+        id: ID_T,
+        /,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        Construct an I2S object of the given id:
+
+        ESP32 only: None disconnects an unused clock or data pin.
+
+        - ``id`` identifies a particular I2S bus.
+
+        ``id`` is board and port specific:
+
+          - PYBv1.0/v1.1: has one I2S bus with id=2.
+          - PYBD-SFxW: has two I2S buses with id=1 and id=2.
+          - ESP32: has two I2S buses with id=0 and id=1.
+
+        Keyword-only parameters that are supported on all ports:
+
+          - ``sck`` is a pin object for the serial clock line
+          - ``ws`` is a pin object for the word select line
+          - ``sd`` is a pin object for the serial data line
+          - ``mode`` specifies receive or transmit
+          - ``bits`` specifies sample size (bits), 16 or 32
+          - ``format`` specifies channel format, STEREO or MONO
+          - ``rate`` specifies audio sampling rate (samples/s)
+          - ``ibuf`` specifies internal buffer length (bytes)
+
+        For all ports, DMA runs continuously in the background and allows user applications to perform other operations while
+        sample data is transfered between the internal buffer and the I2S peripheral unit.
+        Increasing the size of the internal buffer has the potential to increase the time that user applications can perform non-I2S operations
+        before underflow (e.g. ``write`` method) or overflow (e.g. ``readinto`` method).
+        """
+
+    @overload
     def init(
         self,
         *,
         sck: _PinLike,
         ws: _PinLike,
         sd: _PinLike,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        see Constructor for argument descriptions
+        """
+        ...
+
+    @overload
+    @mp_available(port="esp32")
+    def init(
+        self,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
+        mck: _PinLike | None = None,
+        mode: int,
+        bits: int,
+        format: int,
+        rate: int,
+        ibuf: int,
+    ) -> None:
+        """
+        see Constructor for argument descriptions
+        """
+        ...
+
+    @overload
+    @mp_available(port="esp32")
+    def init(
+        self,
+        *,
+        sck: _PinLike | None,
+        ws: _PinLike | None,
+        sd: _PinLike | None,
         mck: _PinLike | None = None,
         mode: int,
         bits: int,

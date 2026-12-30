@@ -8,11 +8,11 @@
         "firmware": "micropython-v1_30_0_preview",
         "nodename": "micropython",
         "version": "v1.30.0-preview",
-        "release": "v1.30.0-preview-528-g74ff59f57",
+        "release": "v1.30.0-preview-536-g8901e0087",
         "sysname": "micropython"
     },
     "stubber": {
-        "version": "1.29.3",
+        "version": "1.30.0",
         "stubtype": "documentation"
     },
     "modules": [

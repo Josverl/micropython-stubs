@@ -93,7 +93,7 @@ class StateMachine:
     @overload
     def active(self) -> bool: ...
     @overload
-    def active(self, value: Union[bool, int]) -> bool:
+    def active(self, value: Union[bool, int], /) -> bool:
         """
         Gets or sets whether the state machine is currently running.
 
@@ -117,7 +117,7 @@ class StateMachine:
          - a stalled instruction run using `StateMachine.exec()`
         """
         ...
-    def exec(self, instr: Union[int, str]) -> None:
+    def exec(self, instr: Union[int, str], /) -> None:
         """
         Execute a single PIO instruction.
 
@@ -134,10 +134,10 @@ class StateMachine:
         ...
 
     @overload
-    def get(self, buf: None = None, shift: int = 0) -> int: ...
+    def get(self, buf: None = None, shift: int = 0, /) -> int: ...
     @overload
-    def get(self, buf: WriteableBuffer, shift: int = 0) -> WriteableBuffer: ...
-    def put(self, value: int | ReadableBuffer, shift: int = 0) -> None:
+    def get(self, buf: WriteableBuffer, shift: int = 0, /) -> WriteableBuffer: ...
+    def put(self, value: int | ReadableBuffer, shift: int = 0, /) -> None:
         """
         Push words onto the state machine's TX FIFO.
 

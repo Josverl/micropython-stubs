@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Tuple
+from typing import Literal, Sequence, overload
 
-from _typeshed import Incomplete
+from _typeshed import Incomplete, ReadableBuffer, WriteableBuffer
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
 class HaLow:
@@ -159,18 +159,21 @@ class HaLow:
     pass
     nic.config(pm=network.HaLow.PM_POWERSAVE)
     """
-    def __init__(self, interface_id=IF_STA, phy=MORSE_MICRO) -> None: ...
-    def active(self, is_active: Optional[Any] = None) -> Incomplete:
-        """
-        Query or set whether the interface is active.  Bringing the station
-        interface up powers on the transceiver, which takes a moment: the firmware
-        image is loaded over the bus before the interface is usable.
-
-        Raises ``ValueError`` if no country has been set; see
-        :func:`network.country`.
-        """
+    def __init__(self, interface: int = ..., phy: int = ...) -> None:
+        """phy may be omitted only when exactly one PHY is compiled in."""
         ...
-    def connect(self, ssid, key=None, *, security=None, bssid=None) -> None:
+    @overload
+    def active(self, /) -> bool: ...
+    @overload
+    def active(self, is_active: bool | int, /) -> None: ...
+    def connect(
+        self,
+        ssid: str | ReadableBuffer,
+        key: str | ReadableBuffer | None = None,
+        *,
+        security: int | None = None,
+        bssid: ReadableBuffer | None = None,
+    ) -> None:
         """
         Connect to a network.  ``security`` is one of the ``HaLow.SEC_*`` constants;
         when it is not given, an open network is assumed if no key is supplied and
@@ -178,17 +181,17 @@ class HaLow:
         means SAE (WPA3).
         """
         ...
-    def disconnect(self) -> None:
+    def disconnect(self, /) -> None:
         """
         Disconnect from the currently connected network.
         """
         ...
-    def deinit(self) -> None:
+    def deinit(self, /) -> None:
         """
         Deactivate the interface and release the memory the driver allocated.
         """
         ...
-    def scan(self) -> List[Tuple]:
+    def scan(self, /) -> list[tuple[bytes, bytes, int, int, int, int]]:
         """
         Scan for available networks.  Only usable on ``IF_STA``.
 
@@ -216,113 +219,97 @@ class HaLow:
         once associated to read the operating channel itself.
         """
         ...
-    def status(self, param: Optional[Any] = None) -> Incomplete:
-        """
-        With no argument, return the link status, one of the ``STAT_*`` constants.
-        With
-        ``'rssi'``, return the signal strength of the connected AP in dBm; with
-        ``'bssid'``, its BSSID; with ``'duty_cycle'``, the regulatory duty cycle as
-        ``(duty_cycle, mode, burst_remaining_us, burst_window_us)`` where
-        ``duty_cycle`` is in hundredths of a percent; with ``'rates'``, the rate
-        control table as a list of ``(mcs, bandwidth_mhz, gi, sent, success)``,
-        covering only the entries that have been used.
-        """
-        ...
-    def isconnected(self) -> bool:
+    @overload
+    def status(self, /) -> int: ...
+    @overload
+    def status(self, param: Literal["rssi"], /) -> int: ...
+    @overload
+    def status(self, param: Literal["bssid"], /) -> bytes: ...
+    @overload
+    def status(self, param: Literal["duty_cycle"], /) -> tuple[int, int, int, int]: ...
+    @overload
+    def status(self, param: Literal["rates"], /) -> list[tuple[int, int, int, int, int]]: ...
+    def isconnected(self, /) -> bool:
         """
         Returns ``True`` when connected to an AP *and* an IP address has been
         obtained.
         """
         ...
-    def ifconfig(self, configtuple: Optional[Any] = None) -> Incomplete:
-        """
-        See :meth:`network.WLAN.ifconfig`.
-        """
-        ...
-    def ipconfig(self, param) -> Incomplete:
-        """
-        See :meth:`network.AbstractNIC.ipconfig`.
-        """
-        ...
-    def config(self, param) -> Incomplete:
-        """
-        Get or set general network interface parameters:
-
-        ==================  ========================================================
-        Parameter           Description
-        ==================  ========================================================
-        mac                 MAC address (bytes), read only
-        version             ``(morselib, firmware, chip)`` version strings, read
-                            only; fails with ``ENODEV`` before the interface is
-                            active
-        ssid                network name of the connected network (string), read
-                            only
-        channel             S1G channel number the interface is operating on, read
-                            only
-        bandwidth           width of the primary channel in MHz, read only
-        hostname            the hostname used by DHCP (deprecated, use
-                            :func:`network.hostname`)
-        pm                  power management mode, one of the ``PM_*`` constants
-        ps_timeout          time in ms the transceiver stays awake after activity
-                            before dozing again; only has an effect when *pm* is
-                            ``PM_POWERSAVE``
-        txpower             maximum transmit power in dBm
-        ampdu               whether frame aggregation is enabled (default ``True``)
-        sgi                 whether the short guard interval is enabled (default
-                            ``True``)
-        subbands            whether subband operation is enabled (default ``True``)
-        rts_threshold       RTS threshold in octets, ``0`` to disable
-        fragment_threshold  fragmentation threshold in octets, ``0`` to disable
-        listen_interval     beacons the station may sleep for between wakes, which
-                            the access point uses to size how long it buffers
-                            frames; ``0`` disables
-        duty_cycle          how permitted air time is spread, ``DUTY_CYCLE_SPREAD``
-                            or ``DUTY_CYCLE_BURST``.  How much of the allowance is
-                            left is reported by ``status('duty_cycle')``
-        twt                 ``(interval_us, duration_us[, setup])``, write only.
-                            Asks the access point for a Target Wake Time agreement:
-                            awake for *duration_us* every *interval_us* rather than
-                            at every DTIM. *setup* is ``TWT_REQUEST``,
-                            ``TWT_SUGGEST`` or ``TWT_DEMAND``. Carried in the
-                            association request, so it fails with ``EPERM`` once
-                            associated
-        wnm_sleep           write only. Enter or leave WNM sleep, in which the
-                            transceiver sleeps across many DTIM periods and the
-                            access point buffers traffic for it. Requires
-                            ``PM_POWERSAVE`` and an established connection. Do not
-                            transmit while asleep
-        wnm_powerdown       whether entering WNM sleep also powers the transceiver
-                            down, which uses the least power but takes longer to
-                            wake
-        health_check        ``(min_ms, max_ms)``, write only. How often the driver
-                            checks the transceiver is responding; each check wakes
-                            it
-        fixed_rate          ``(mcs, bandwidth, gi)``, write only. Pins the transmit
-                            rate so emissions can be measured at a known modulation.
-                            *mcs* is 0 to 9, *bandwidth* is 1, 2, 4 or 8 MHz, *gi*
-                            is 0 for short or 1 for long.  ``(-1, -1, -1)``
-                            restores automatic selection
-        trace               diagnostic trace bitmask, write only.  Bits: ``1`` async
-                            events (association state, link up/down, fatal errors),
-                            ``2`` transmitted frames, ``4`` received frames, ``8``
-                            full frame contents, ``16`` MAC operations.  ``0`` (the
-                            default) is off.  Output goes to the REPL, so enable
-                            ``1`` before ``connect()`` to see why an association does
-                            not complete
-        ==================  ========================================================
-
-        ``ampdu``, ``sgi``, ``subbands`` and ``listen_interval`` are only accepted
-        by the transceiver while it is not associated -- the last is carried in the
-        association request -- so setting them on a connected interface takes effect
-        the next time it associates.
-
-        .. note::
-
-           Only station mode is currently supported.  Access-point operation --
-           and with it setting ``ssid`` and ``channel`` -- is not available.
-        """
-        ...
-    def ioctl(self, cmd, buf) -> Incomplete:
+    @overload
+    def ifconfig(self, /) -> tuple[str, str, str, str]: ...
+    @overload
+    def ifconfig(self, config: Sequence[str] | Literal["dhcp"], /) -> None: ...
+    @overload
+    def ipconfig(self, param: Literal["dhcp4", "has_dhcp4", "dhcp6", "autoconf6"], /) -> bool: ...
+    @overload
+    def ipconfig(self, param: Literal["has_autoconf6"], /) -> bool | None: ...
+    @overload
+    def ipconfig(self, param: Literal["addr4"], /) -> tuple[str, str]: ...
+    @overload
+    def ipconfig(self, param: Literal["addr6"], /) -> list[tuple[str, int, int, int]]: ...
+    @overload
+    def ipconfig(self, param: Literal["gw4"], /) -> str: ...
+    @overload
+    def ipconfig(
+        self,
+        *,
+        dhcp4: bool = ...,
+        dhcp6: bool = ...,
+        autoconf6: bool = ...,
+        addr4: str | Sequence[str] | None = ...,
+        addr6: str | None = ...,
+        gw4: str = ...,
+    ) -> None: ...
+    @overload
+    def config(self, param: Literal["mac"], /) -> bytes: ...
+    @overload
+    def config(self, param: Literal["ssid", "essid", "hostname"], /) -> str: ...
+    @overload
+    def config(self, param: Literal["version"], /) -> tuple[str, str, str]: ...
+    @overload
+    def config(self, param: Literal["ampdu", "sgi", "subbands", "wnm_powerdown"], /) -> bool: ...
+    @overload
+    def config(
+        self,
+        param: Literal[
+            "channel",
+            "bandwidth",
+            "rts_threshold",
+            "fragment_threshold",
+            "listen_interval",
+            "txpower",
+            "duty_cycle",
+            "pm",
+            "ps_timeout",
+        ],
+        /,
+    ) -> int: ...
+    @overload
+    def config(
+        self,
+        *,
+        hostname: str = ...,
+        pm: int = ...,
+        ps_timeout: int = ...,
+        txpower: int = ...,
+        ampdu: bool = ...,
+        sgi: bool = ...,
+        subbands: bool = ...,
+        rts_threshold: int = ...,
+        fragment_threshold: int = ...,
+        listen_interval: int = ...,
+        duty_cycle: int = ...,
+        twt: Sequence[int] = ...,
+        wnm_sleep: bool = ...,
+        wnm_powerdown: bool = ...,
+        health_check: Sequence[int] = ...,
+        fixed_rate: Sequence[int] = ...,
+        trace: int = ...,
+    ) -> None: ...
+    @overload
+    def ioctl(self, buf: WriteableBuffer, /) -> int: ...
+    @overload
+    def ioctl(self, cmd: object, buf: WriteableBuffer, /) -> int:
         """
         Execute a vendor command.  ``buf`` holds the command on entry and receives
         the response, so it must be a writable buffer large enough for both; the
