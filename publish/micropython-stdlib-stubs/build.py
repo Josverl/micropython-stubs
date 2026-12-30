@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Union
 
+import libcst as cst
 import rich_click as click
 from loguru import logger as log
 from mpflash.versions import clean_version, get_stable_mp_version
@@ -466,6 +467,66 @@ def patch_micropython_builtins(reference_path: Path, dist_stdlib_path: Path):
         log.info("Patched stdlib/builtins.pyi for MicroPython-specific builtins")
 
 
+def patch_micropython_codec_signatures(dist_stdlib_path: Path, version: str) -> None:
+    """Update built-in codec signatures for MicroPython 1.29 and later.
+
+    Patch str.encode, bytes.decode, and bytearray.decode in the distribution's
+    stdlib/builtins.pyi, preserving their bodies. Older versions are unchanged.
+    Raise RuntimeError if the expected Literal import, classes, or methods are missing.
+    """
+    parsed_version = Version(clean_version(version, drop_v=True))
+    if Version(parsed_version.base_version) < Version("1.29.0"):
+        return
+
+    builtins_stub = dist_stdlib_path / "stdlib" / "builtins.pyi"
+    source = builtins_stub.read_text(encoding="utf-8")
+    module = cst.parse_module(source)
+    has_literal = any(
+        isinstance(statement, cst.SimpleStatementLine)
+        and any(
+            isinstance(item, cst.ImportFrom)
+            and isinstance(item.module, cst.Name)
+            and item.module.value == "typing_extensions"
+            and isinstance(item.names, (tuple, list))
+            and any(
+                isinstance(alias.name, cst.Name)
+                and alias.name.value == "Literal"
+                and (alias.asname is None or (isinstance(alias.asname.name, cst.Name) and alias.asname.name.value == "Literal"))
+                for alias in item.names
+            )
+            for item in statement.body
+        )
+        for statement in module.body
+    )
+    if not has_literal:
+        raise RuntimeError("Cannot patch builtins codec signatures: typing_extensions.Literal is not imported")
+
+    targets = {"str": ("encode", "bytes"), "bytes": ("decode", "str"), "bytearray": ("decode", "str")}
+    body = list(module.body)
+    for class_name, (method_name, return_type) in targets.items():
+        classes = [node for node in body if isinstance(node, cst.ClassDef) and node.name.value == class_name]
+        if len(classes) != 1 or not isinstance(classes[0].body, cst.IndentedBlock):
+            raise RuntimeError(f"Cannot patch {class_name}.{method_name}: expected one class with an indented body")
+        target_class = classes[0]
+        methods = [node for node in target_class.body.body if isinstance(node, cst.FunctionDef) and node.name.value == method_name]
+        if len(methods) != 1 or methods[0].decorators:
+            raise RuntimeError(f"Cannot patch {class_name}.{method_name}: expected one undecorated method")
+        signature = cst.parse_statement(
+            f'def {method_name}(self, encoding: Literal["utf-8", "utf8", "ascii"] = "utf-8", '
+            f'errors: str = "strict", /) -> {return_type}: ...\n'
+        )
+        assert isinstance(signature, cst.FunctionDef)
+        method = methods[0]
+        patched_method = method.with_changes(params=signature.params, returns=signature.returns)
+        class_body = [patched_method if node is method else node for node in target_class.body.body]
+        body[body.index(target_class)] = target_class.with_changes(body=target_class.body.with_changes(body=class_body))
+
+    patched = module.with_changes(body=body).code
+    if patched != source:
+        builtins_stub.write_text(patched, encoding="utf-8")
+        log.info("Patched stdlib/builtins.pyi codec signatures")
+
+
 def patch_micropython_io(dist_stdlib_path: Path):
     """Restore stream inheritance lost when docstub-only classes are merged."""
     io_stub = dist_stdlib_path / "stdlib/io.pyi"
@@ -542,9 +603,10 @@ def patch_asyncio_support(reference_path: Path, dist_stdlib_path: Path):
         log.info("Patched stdlib/asyncio/__init__.pyi to re-export Task")
 
 
-def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path):
+def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path, version: str):
     """Apply deterministic MicroPython-specific patches after stdlib generation."""
     patch_micropython_builtins(reference_path, dist_stdlib_path)
+    patch_micropython_codec_signatures(dist_stdlib_path, version)
     patch_micropython_io(dist_stdlib_path)
     patch_sys_implementation(dist_stdlib_path)
     patch_asyncio_support(reference_path, dist_stdlib_path)
@@ -1012,7 +1074,7 @@ def update(
 
     # Apply MicroPython-specific runtime compatibility patches that are not
     # represented by upstream typeshed or docstub merges.
-    apply_micropython_patches(reference_path, dist_stdlib_path)
+    apply_micropython_patches(reference_path, dist_stdlib_path, version)
 
     # update the last changed date-time so uv can detect the update
     Path(dist_stdlib_path / "pyproject.toml").touch()

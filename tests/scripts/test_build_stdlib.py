@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import ast
 import importlib.util
+import json
+import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -55,6 +60,168 @@ def test_patch_micropython_builtins_adds_bytes_format(tmp_path: Path, bytes_decl
 
     bytes_format = "    def format(self, *args: object, **kwargs: object) -> bytes: ...\n"
     assert builtins_stub.read_text(encoding="utf-8") == original.replace(f"{bytes_declaration}\n", f"{bytes_declaration}\n{bytes_format}")
+
+
+@pytest.mark.parametrize("version", ["v1.29.0", "v1.30.0-preview"])
+def test_patch_micropython_codec_signatures_preserves_bodies(tmp_path: Path, version: str):
+    mod = _load_build_module()
+    target = tmp_path / "stdlib" / "builtins.pyi"
+    target.parent.mkdir()
+    target.write_text(
+        "from typing_extensions import Literal\n"
+        'class str:\n    def encode(self, encoding="utf-8") -> bytes:\n        """Encode text."""\n        ...\n'
+        'class bytes:\n    def decode(self, encoding="utf-8", errors="strict") -> str:\n        """Decode bytes."""\n        ...\n'
+        'class bytearray:\n    def decode(self, encoding: str = "utf-8", errors: str = "strict") -> str: ...\n',
+        encoding="utf-8",
+    )
+    original = ast.parse(target.read_text(encoding="utf-8"))
+
+    mod.patch_micropython_codec_signatures(tmp_path, version)
+    once = target.read_text(encoding="utf-8")
+    mod.patch_micropython_codec_signatures(tmp_path, version)
+    assert target.read_text(encoding="utf-8") == once
+    patched = ast.parse(once)
+
+    for class_name, method_name, result in (("str", "encode", "bytes"), ("bytes", "decode", "str"), ("bytearray", "decode", "str")):
+        old_class = next(node for node in original.body if isinstance(node, ast.ClassDef) and node.name == class_name)
+        new_class = next(node for node in patched.body if isinstance(node, ast.ClassDef) and node.name == class_name)
+        old_method = next(node for node in old_class.body if isinstance(node, ast.FunctionDef) and node.name == method_name)
+        new_method = next(node for node in new_class.body if isinstance(node, ast.FunctionDef) and node.name == method_name)
+        assert ast.dump(ast.Module(body=old_method.body, type_ignores=[])) == ast.dump(ast.Module(body=new_method.body, type_ignores=[]))
+        assert [arg.arg for arg in new_method.args.posonlyargs] == ["self", "encoding", "errors"]
+        assert not new_method.args.args and not new_method.args.kwonlyargs
+        assert ast.unparse(new_method.args.posonlyargs[1].annotation) == "Literal['utf-8', 'utf8', 'ascii']"
+        assert ast.unparse(new_method.args.posonlyargs[2].annotation) == "str"
+        assert ast.unparse(new_method.returns) == result
+
+
+def test_patch_micropython_codec_signatures_rejects_missing_method(tmp_path: Path):
+    mod = _load_build_module()
+    target = tmp_path / "stdlib" / "builtins.pyi"
+    target.parent.mkdir()
+    target.write_text(
+        "from typing_extensions import Literal\nclass str:\n    def encode(self): ...\n"
+        "class bytes:\n    def decode(self): ...\nclass bytearray:\n    ...\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(RuntimeError, match=r"bytearray\.decode"):
+        mod.patch_micropython_codec_signatures(tmp_path, "v1.29.0")
+
+
+def test_codec_patch_does_not_change_older_versions(tmp_path: Path):
+    mod = _load_build_module()
+    target = tmp_path / "stdlib" / "builtins.pyi"
+    target.parent.mkdir()
+    target.write_text("unchanged", encoding="utf-8")
+    mod.patch_micropython_codec_signatures(tmp_path, "v1.28.0")
+    assert target.read_text(encoding="utf-8") == "unchanged"
+
+
+@pytest.mark.parametrize("version", ["v1.29.0", "v1.30.0-preview"])
+def test_codec_patch_runs_after_docstub_enrichment(tmp_path: Path, version: str):
+    mod = _load_build_module()
+    root = Path(__file__).resolve().parents[2]
+    target = tmp_path / "stdlib" / "builtins.pyi"
+    target.parent.mkdir()
+    shutil.copyfile(root / "publish" / "micropython-stdlib-stubs" / "stdlib" / "builtins.pyi", target)
+    flat_version = mod.clean_version(version, flat=True)
+
+    mod.merge_docstubs_into_stdlib(
+        dist_stdlib_path=tmp_path,
+        docstubs_path=root / "stubs" / f"micropython-{flat_version}-docstubs",
+        boardstub_path=tmp_path / "no-firmware-builtins",
+    )
+    mod.apply_micropython_patches(root / "reference", tmp_path, version)
+
+    module = ast.parse(target.read_text(encoding="utf-8"))
+    for class_name, method_name in (("str", "encode"), ("bytes", "decode"), ("bytearray", "decode")):
+        cls = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == class_name)
+        method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == method_name)
+        assert [arg.arg for arg in method.args.posonlyargs] == ["self", "encoding", "errors"]
+        assert ast.unparse(method.args.posonlyargs[1].annotation) == "Literal['utf-8', 'utf8', 'ascii']"
+    bytes_class = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == "bytes")
+    decode = next(node for node in bytes_class.body if isinstance(node, ast.FunctionDef) and node.name == "decode")
+    assert "Decode the bytes object" in (ast.get_docstring(decode) or "")
+
+
+CODEC_CONSUMER = """\
+from typing import Literal
+from typing_extensions import assert_type
+
+def check(codec: Literal["utf-8", "utf8", "ascii"], dynamic: str) -> None:
+    assert_type("text".encode(), bytes)
+    assert_type("text".encode(codec, "strict"), bytes)
+    assert_type(b"text".decode("utf8"), str)
+    assert_type(bytearray(b"text").decode("ascii", "ignore"), str)
+    "text".encode("latin-1")  # error
+    b"text".decode("UTF-8")  # error
+    bytearray(b"text").decode("latin-1")  # error
+    "text".encode(encoding="utf-8")  # error
+    b"text".decode(errors="ignore")  # error
+    bytearray(b"text").decode(encoding="ascii")  # error
+    "text".encode(dynamic)  # error
+    "text".encode("utf-8", "strict", "extra")  # error
+    b"text".decode(123)  # error
+"""
+
+
+@pytest.mark.parametrize("checker", ["pyright", "mypy"])
+def test_codec_signatures_in_generated_stdlib(tmp_path: Path, checker: str):
+    mod = _load_build_module()
+    root = Path(__file__).resolve().parents[2]
+    source = root / "publish" / "micropython-stdlib-stubs"
+    typings = tmp_path / "typings"
+    for folder in ("stdlib", "stubs"):
+        shutil.copytree(source / folder, typings / folder)
+    shutil.copytree(root / "reference" / "_mpy_shed", typings / "_mpy_shed")
+    mod.patch_micropython_codec_signatures(typings, "v1.29.0")
+    (tmp_path / "consumer.py").write_text(CODEC_CONSUMER, encoding="utf-8")
+    shutil.copyfile(root / "tests" / "quality_tests" / "feat_stdlib" / "check_bytes.py", tmp_path / "snippet.py")
+
+    if checker == "pyright":
+        config = tmp_path / "pyrightconfig.json"
+        config.write_text(
+            json.dumps(
+                {
+                    "include": ["consumer.py", "snippet.py"],
+                    "typeshedPath": "typings",
+                    "stubPath": "typings",
+                    "pythonVersion": "3.10",
+                    "reportMissingModuleSource": "none",
+                    "reportUnnecessaryTypeIgnoreComment": "error",
+                }
+            ),
+            encoding="utf-8",
+        )
+        args = ["--project", str(config), "--outputjson"]
+    else:
+        config = tmp_path / "mypy.ini"
+        config.write_text(
+            "[mypy]\ncustom_typeshed_dir = typings\nmypy_path = typings\nno_site_packages = True\npython_version = 3.10\n",
+            encoding="utf-8",
+        )
+        args = [
+            "--config-file",
+            str(config),
+            "--no-incremental",
+            "--warn-unused-ignores",
+            "--cache-dir",
+            str(tmp_path / ".mypy_cache"),
+            "consumer.py",
+            "snippet.py",
+        ]
+    result = subprocess.run([sys.executable, "-m", checker, *args], cwd=tmp_path, capture_output=True, text=True, timeout=120)
+    assert result.returncode == 1, result.stdout + result.stderr
+    if checker == "pyright":
+        diagnostics = json.loads(result.stdout)["generalDiagnostics"]
+        assert all(Path(d["file"]).name == "consumer.py" for d in diagnostics), result.stdout
+        error_lines = {d["range"]["start"]["line"] + 1 for d in diagnostics if d["severity"] == "error"}
+    else:
+        assert not result.stderr, result.stderr
+        assert not re.search(r"^snippet\.py:\d+: error:", result.stdout, re.MULTILINE), result.stdout
+        error_lines = {int(line) for line in re.findall(r"^consumer\.py:(\d+): error:", result.stdout, re.MULTILINE)}
+    expected = {i for i, line in enumerate(CODEC_CONSUMER.splitlines(), 1) if line.endswith("# error")}
+    assert error_lines == expected, result.stdout
 
 
 def test_patch_micropython_io_restores_stream_inheritance(tmp_path: Path):
