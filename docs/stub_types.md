@@ -75,3 +75,10 @@ The below stub types are referenced in the documentation and can be considered h
     to `str.encode` is ignored by MicroPython; `ignore` and `replace` decoding
     handlers depend on the firmware build. These methods themselves may be
     unavailable on builds without CPython compatibility.
+
+    List slice assignment accepts a list or tuple. Convert other iterables
+    before assigning them. Bytearray slice assignment requires a compatible
+    bytes-like source and depends on firmware configuration. `array.array`
+    and `bytearray` allow indexed assignment but not deletion, so the stubs
+    type them as `Sequence`, not `MutableSequence`. Numeric membership tests
+    raise `NotImplementedError`; use a loop to search their elements.

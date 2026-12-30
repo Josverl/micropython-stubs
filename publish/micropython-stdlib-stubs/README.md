@@ -27,6 +27,15 @@ codec names `utf-8`, `utf8`, and `ascii`; the `bytearray` constructor does not
 validate the encoding name. The generated builtins also omit `int.bit_length()`,
 `str.ljust()`, and `str.rjust()`, which MicroPython does not implement.
 
+List slice assignment accepts a list or tuple, not an arbitrary iterable.
+On builds that support bytearray slice assignment, its source must be
+`bytes`, `bytearray`, an array, or a memoryview with compatible element size.
+The generated `array` and `bytearray` types remain `Sequence`s but are no
+longer `MutableSequence`s: indexed assignment works, but `del a[i]` and
+`del a[i:j]` do not. Numeric `in` checks on these types raise
+`NotImplementedError`; use a loop to search elements instead. Bytearray
+still supports searching for a byte substring, such as `b"ab" in data`.
+
 *Steps*
  - clone the typeshed repository
     ```bash	
