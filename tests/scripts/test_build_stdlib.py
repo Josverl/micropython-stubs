@@ -125,6 +125,7 @@ def test_codec_patch_does_not_change_older_versions(tmp_path: Path):
     mod.patch_micropython_codec_signatures(tmp_path, "v1.28.0")
     mod.remove_unsupported_builtin_methods(tmp_path, "v1.28.0")
     mod.patch_micropython_sequence_operations(tmp_path, "v1.28.0")
+    mod.patch_micropython_runtime_interfaces(tmp_path, "v1.28.0")
     assert target.read_text(encoding="utf-8") == "unchanged"
 
 
@@ -186,8 +187,10 @@ def test_builtin_patches_run_after_docstub_enrichment(tmp_path: Path, version: s
     target = tmp_path / "stdlib" / "builtins.pyi"
     target.parent.mkdir()
     source = root / "publish" / "micropython-stdlib-stubs" / "stdlib"
-    for module in ("builtins.pyi", "array.pyi", "typing.pyi"):
-        shutil.copyfile(source / module, target.parent / module)
+    for module in ("builtins.pyi", "array.pyi", "typing.pyi", "_collections_abc.pyi", "types.pyi", "sys/__init__.pyi"):
+        dest = target.parent / module
+        dest.parent.mkdir(exist_ok=True)
+        shutil.copyfile(source / module, dest)
     flat_version = mod.clean_version(version, flat=True)
 
     mod.merge_docstubs_into_stdlib(
@@ -197,8 +200,9 @@ def test_builtin_patches_run_after_docstub_enrichment(tmp_path: Path, version: s
     )
     mod.apply_micropython_patches(root / "reference", tmp_path, version)
     mod.update_typing_pyi(root, tmp_path)
-    patched = {path: path.read_bytes() for path in target.parent.glob("*.pyi")}
+    patched = {path: path.read_bytes() for path in target.parent.rglob("*.pyi")}
     mod.patch_micropython_sequence_operations(tmp_path, version)
+    mod.patch_micropython_runtime_interfaces(tmp_path, version)
     assert all(path.read_bytes() == data for path, data in patched.items())
 
     module = ast.parse(target.read_text(encoding="utf-8"))
@@ -216,8 +220,10 @@ def test_builtin_patches_run_after_docstub_enrichment(tmp_path: Path, version: s
 
 
 BUILTINS_CONSUMER = """\
+import sys
 from array import array
-from typing import Literal, MutableSequence, Sequence
+from types import ModuleType
+from typing import Literal, Mapping, MutableSequence, Sequence
 from typing_extensions import assert_type
 
 def check(codec: Literal["utf-8", "utf8", "ascii"], dynamic: str) -> None:
@@ -280,6 +286,52 @@ def check_sequences(xs: list[int], data: bytearray, values: array[int]) -> None:
     write_slice(values)  # error
     del data[0]  # error
     del values[:]  # error
+
+def check_mapping(mapping: Mapping[int, str]) -> None:
+    values = {1: "a", 2: "b"}
+    assert_type(list(values.keys()), list[int])
+    assert_type(list(values.items()), list[tuple[int, str]])
+    assert_type(1 in values.keys(), bool)
+    assert_type(len(values.keys()), int)
+    assert_type(set(values.keys()) & {1}, set[int])
+    values.keys() & {1}  # error
+    {1} & values.keys()  # error
+    values.keys().isdisjoint({1})  # error
+    values.items() & {(1, "a")}  # error
+    assert_type(list(mapping.keys()), list[int])
+    mapping.keys() | {1}  # error
+
+def check_split(text: str) -> None:
+    assert_type(text.rsplit(), list[str])
+    assert_type(text.rsplit(None), list[str])
+    assert_type(text.rsplit(None, -2), list[str])
+    assert_type(text.rsplit(" ", 1), list[str])
+    text.rsplit(sep=" ")  # error
+    text.rsplit(" ", maxsplit=1)  # error
+
+def check_module_and_streams(package: ModuleType) -> None:
+    assert_type(package.__path__, str)
+    assert_type(package.__path__.split("/"), list[str])
+    package.__path__.append("other")  # error
+    sys.print_exception(ValueError(), sys.stdout)
+    sys.print_exception(ValueError(), sys.stderr)
+    sys.stdout.write("text")
+    sys.stdin = sys.stdin  # mypy error
+    sys.stdout = sys.stdout  # mypy error
+    sys.stderr = sys.stderr  # mypy error
+
+def check_exceptions(exc: BaseException, err: OSError, stop: StopIteration) -> None:
+    assert_type(exc.value, object)
+    assert_type(exc.errno, object)
+    assert_type(err.errno, object)
+    assert_type(stop.value, object)
+    if isinstance(err.errno, int):
+        assert_type(err.errno + 1, int)
+    exc.value = None  # error
+    err.errno = 1  # error
+    print(exc.__cause__)  # error
+    print(exc.__context__)  # error
+    print(exc.__suppress_context__)  # error
 """
 
 
@@ -295,6 +347,7 @@ def test_builtin_differences_in_generated_stdlib(tmp_path: Path, checker: str):
     mod.patch_micropython_codec_signatures(typings, "v1.29.0")
     mod.remove_unsupported_builtin_methods(typings, "v1.29.0")
     mod.patch_micropython_sequence_operations(typings, "v1.29.0")
+    mod.patch_micropython_runtime_interfaces(typings, "v1.29.0")
     (tmp_path / "consumer.py").write_text(BUILTINS_CONSUMER, encoding="utf-8")
     shutil.copyfile(root / "tests" / "quality_tests" / "feat_stdlib" / "check_bytes.py", tmp_path / "snippet.py")
 
@@ -340,7 +393,7 @@ def test_builtin_differences_in_generated_stdlib(tmp_path: Path, checker: str):
         assert not result.stderr, result.stderr
         assert not re.search(r"^snippet\.py:\d+: error:", result.stdout, re.MULTILINE), result.stdout
         error_lines = {int(line) for line in re.findall(r"^consumer\.py:(\d+): error:", result.stdout, re.MULTILINE)}
-    expected = {i for i, line in enumerate(BUILTINS_CONSUMER.splitlines(), 1) if line.endswith("# error")}
+    expected = {i for i, line in enumerate(BUILTINS_CONSUMER.splitlines(), 1) if line.endswith(("# error", f"# {checker} error"))}
     assert error_lines == expected, result.stdout
 
 

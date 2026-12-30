@@ -82,3 +82,16 @@ The below stub types are referenced in the documentation and can be considered h
     and `bytearray` allow indexed assignment but not deletion, so the stubs
     type them as `Sequence`, not `MutableSequence`. Numeric membership tests
     raise `NotImplementedError`; use a loop to search their elements.
+
+    Dictionary keys and items views support iteration but not set operations.
+    Convert them with `set()` before using set operators. A package's
+    `__path__` is a string, and `sys.stdin`, `sys.stdout`, and `sys.stderr`
+    cannot be rebound. Exceptions don't expose CPython's chaining
+    attributes. Read-only `value` and `errno` are aliases for an exception's
+    first argument or `None`; check the type before using the value.
+
+    `str.rsplit` takes positional arguments. If the separator is `None`,
+    omit the split limit or use a negative limit; non-negative limits raise
+    `NotImplementedError`. Ordinary integer annotations can't express this.
+    MicroPython user functions also lack `__module__`, even when a type
+    checker accepts the attribute.

@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import time
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional, Union
@@ -657,6 +658,133 @@ def patch_micropython_sequence_operations(dist_stdlib_path: Path, version: str) 
             log.info(f"Patched stdlib/{module_name}.pyi for MicroPython sequence operations")
 
 
+def patch_micropython_runtime_interfaces(dist_stdlib_path: Path, version: str) -> None:
+    """Align dict views, rsplit, module attributes, and exceptions with MicroPython."""
+    if Version(Version(clean_version(version, drop_v=True)).base_version) < Version("1.29.0"):
+        return
+
+    def drop_members(body: cst.IndentedBlock, names: set[str]) -> list[cst.BaseStatement]:
+        members = []
+        for node in body.body:
+            if isinstance(node, cst.FunctionDef) and node.name.value in names:
+                continue
+            if isinstance(node, cst.If) and node.orelse is None and isinstance(node.body, cst.IndentedBlock):
+                remaining = drop_members(node.body, names)
+                if not remaining:
+                    continue
+                node = node.with_changes(body=node.body.with_changes(body=remaining))
+            if isinstance(node, cst.SimpleStatementLine) and len(node.body) == 1:
+                member = node.body[0]
+                if isinstance(member, cst.AnnAssign) and isinstance(member.target, cst.Name) and member.target.value in names:
+                    continue
+            members.append(node)
+        return members
+
+    def patch_view(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        operators = {"__and__", "__or__", "__sub__", "__xor__", "__rand__", "__ror__", "__rsub__", "__rxor__", "__reversed__"}
+        return cls.with_changes(
+            bases=[
+                base.with_changes(value=value.with_changes(value=cst.Name("Collection")))
+                if isinstance(value := base.value, cst.Subscript)
+                and isinstance(value.value, cst.Name)
+                and value.value.value == "AbstractSet"
+                else base
+                for base in cls.bases
+            ],
+            body=body.with_changes(body=drop_members(body, operators)),
+        )
+
+    def patch_dict_view(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        return cls.with_changes(body=body.with_changes(body=drop_members(body, {"isdisjoint", "mapping"})))
+
+    def patch_split(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        methods = [node for node in body.body if isinstance(node, cst.FunctionDef) and node.name.value == "rsplit"]
+        if not methods:
+            raise RuntimeError("Cannot patch str.rsplit: no overloads found")
+        replacements: dict[cst.BaseStatement, cst.BaseStatement] = {
+            node: node.with_changes(
+                params=node.params.with_changes(posonly_params=(*node.params.posonly_params, *node.params.params), params=())
+            )
+            for node in methods
+        }
+        return cls.with_changes(body=body.with_changes(body=[replacements.get(node, node) for node in body.body]))
+
+    def patch_exception(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        members = drop_members(body, {"__cause__", "__context__", "__suppress_context__", "value", "errno"})
+        if cls.name.value == "BaseException":
+            members[:0] = [cst.parse_statement(f"@property\ndef {name}(self) -> object: ...\n") for name in ("value", "errno")]
+        if not members:
+            return cls.with_changes(body=cst.SimpleStatementSuite(body=[cst.Expr(cst.Ellipsis())]))
+        return cls.with_changes(body=body.with_changes(body=members))
+
+    def patch_module_type(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        members = []
+        count = 0
+        for node in body.body:
+            if isinstance(node, cst.SimpleStatementLine) and len(node.body) == 1:
+                member = node.body[0]
+                if isinstance(member, cst.AnnAssign) and isinstance(member.target, cst.Name) and member.target.value == "__path__":
+                    node = node.with_changes(
+                        body=[member.with_changes(annotation=member.annotation.with_changes(annotation=cst.Name("str")))]
+                    )
+                    count += 1
+            members.append(node)
+        if count != 1:
+            raise RuntimeError("Cannot patch ModuleType.__path__: expected one declaration")
+        return cls.with_changes(body=body.with_changes(body=members))
+
+    transforms: dict[str, dict[str, Callable[[cst.ClassDef, cst.IndentedBlock], cst.ClassDef]]] = {
+        "typing.pyi": {"KeysView": patch_view, "ItemsView": patch_view},
+        "_collections_abc.pyi": {"dict_keys": patch_dict_view, "dict_items": patch_dict_view},
+        "types.pyi": {"ModuleType": patch_module_type},
+        "builtins.pyi": {
+            "str": patch_split,
+            "BaseException": patch_exception,
+            "StopIteration": patch_exception,
+            "StopAsyncIteration": patch_exception,
+            "OSError": patch_exception,
+        },
+    }
+    for filename, classes in transforms.items():
+        stub = dist_stdlib_path / "stdlib" / filename
+        source = stub.read_text(encoding="utf-8")
+        module = cst.parse_module(source)
+        members = list(module.body)
+        for name, transform in classes.items():
+            matches = [node for node in module.body if isinstance(node, cst.ClassDef) and node.name.value == name]
+            if len(matches) != 1:
+                raise RuntimeError(f"Cannot patch {filename}: expected one {name} class")
+            cls = matches[0]
+            if isinstance(cls.body, cst.IndentedBlock):
+                members[members.index(cls)] = transform(cls, cls.body)
+            elif name not in {"StopIteration", "StopAsyncIteration"}:
+                raise RuntimeError(f"Cannot patch {filename}:{name}: expected an indented body")
+        patched = module.with_changes(body=members)
+        if filename == "types.pyi":
+            context = CodemodContext()
+            RemoveImportsVisitor.remove_unused_import(context, "collections.abc", "MutableSequence")
+            patched = RemoveImportsVisitor(context).transform_module(patched)
+        result = patched.code
+        if result != source:
+            stub.write_text(result, encoding="utf-8")
+            log.info(f"Patched stdlib/{filename} for MicroPython runtime interfaces")
+
+    sys_stub = dist_stdlib_path / "stdlib" / "sys" / "__init__.pyi"
+    source = sys_stub.read_text(encoding="utf-8")
+    patched, count = re.subn(r"^(std(?:in|out|err)): (?!Final\[)([^#\n]+)$", r"\1: Final[\2]", source, flags=re.MULTILINE)
+    if len(re.findall(r"^std(?:in|out|err): Final\[", patched, flags=re.MULTILINE)) != 3:
+        raise RuntimeError("Cannot make sys standard streams read-only: expected stdin, stdout, and stderr declarations")
+    if count:
+        patched = re.sub(
+            r"^# TextIO is used instead of more specific types for the standard streams,\n(?:#[^\n]*\n)+",
+            "",
+            patched,
+            flags=re.MULTILINE,
+        )
+        sys_stub.write_text(patched, encoding="utf-8")
+        log.info("Marked MicroPython sys standard streams as read-only")
+
+
 def patch_micropython_io(dist_stdlib_path: Path):
     """Restore stream inheritance lost when docstub-only classes are merged."""
     io_stub = dist_stdlib_path / "stdlib/io.pyi"
@@ -797,6 +925,7 @@ def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path, vers
     patch_micropython_codec_signatures(dist_stdlib_path, version)
     remove_unsupported_builtin_methods(dist_stdlib_path, version)
     patch_micropython_sequence_operations(dist_stdlib_path, version)
+    patch_micropython_runtime_interfaces(dist_stdlib_path, version)
     patch_micropython_io(dist_stdlib_path)
     patch_micropython_ssl_context(dist_stdlib_path)
     patch_sys_implementation(dist_stdlib_path)
