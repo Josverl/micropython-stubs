@@ -68,4 +68,10 @@ The below stub types are referenced in the documentation and can be considered h
     
     in order to allow such tools to locate these, a copy of these 'MicroPython stdlib' modules is included in the stub packages in the 'stdlib' module/folder.
 
-    
+    For MicroPython 1.29 and later, `str.encode`, `bytes.decode`, and
+    `bytearray.decode` accept positional arguments and type-check the supported
+    encoding names: `utf-8`, `utf8`, and `ascii`. A variable containing an
+    encoding must be typed as a `Literal` of those names. The `errors` argument
+    to `str.encode` is ignored by MicroPython; `ignore` and `replace` decoding
+    handlers depend on the firmware build. These methods themselves may be
+    unavailable on builds without CPython compatibility.
