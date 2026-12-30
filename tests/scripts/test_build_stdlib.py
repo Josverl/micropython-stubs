@@ -124,6 +124,7 @@ def test_codec_patch_does_not_change_older_versions(tmp_path: Path):
     target.write_text("unchanged", encoding="utf-8")
     mod.patch_micropython_codec_signatures(tmp_path, "v1.28.0")
     mod.remove_unsupported_builtin_methods(tmp_path, "v1.28.0")
+    mod.patch_micropython_sequence_operations(tmp_path, "v1.28.0")
     assert target.read_text(encoding="utf-8") == "unchanged"
 
 
@@ -179,12 +180,14 @@ def test_ssl_context_patch_rejects_missing_constructor(tmp_path: Path):
 
 
 @pytest.mark.parametrize("version", ["v1.29.0", "v1.30.0-preview"])
-def test_codec_patch_runs_after_docstub_enrichment(tmp_path: Path, version: str):
+def test_builtin_patches_run_after_docstub_enrichment(tmp_path: Path, version: str):
     mod = _load_build_module()
     root = Path(__file__).resolve().parents[2]
     target = tmp_path / "stdlib" / "builtins.pyi"
     target.parent.mkdir()
-    shutil.copyfile(root / "publish" / "micropython-stdlib-stubs" / "stdlib" / "builtins.pyi", target)
+    source = root / "publish" / "micropython-stdlib-stubs" / "stdlib"
+    for module in ("builtins.pyi", "array.pyi", "typing.pyi"):
+        shutil.copyfile(source / module, target.parent / module)
     flat_version = mod.clean_version(version, flat=True)
 
     mod.merge_docstubs_into_stdlib(
@@ -193,6 +196,10 @@ def test_codec_patch_runs_after_docstub_enrichment(tmp_path: Path, version: str)
         boardstub_path=tmp_path / "no-firmware-builtins",
     )
     mod.apply_micropython_patches(root / "reference", tmp_path, version)
+    mod.update_typing_pyi(root, tmp_path)
+    patched = {path: path.read_bytes() for path in target.parent.glob("*.pyi")}
+    mod.patch_micropython_sequence_operations(tmp_path, version)
+    assert all(path.read_bytes() == data for path, data in patched.items())
 
     module = ast.parse(target.read_text(encoding="utf-8"))
     for class_name, method_name in (("str", "encode"), ("bytes", "decode"), ("bytearray", "decode")):
@@ -208,8 +215,9 @@ def test_codec_patch_runs_after_docstub_enrichment(tmp_path: Path, version: str)
         assert not absent.intersection(node.name for node in cls.body if isinstance(node, ast.FunctionDef))
 
 
-CODEC_CONSUMER = """\
-from typing import Literal
+BUILTINS_CONSUMER = """\
+from array import array
+from typing import Literal, MutableSequence, Sequence
 from typing_extensions import assert_type
 
 def check(codec: Literal["utf-8", "utf8", "ascii"], dynamic: str) -> None:
@@ -242,11 +250,41 @@ def check(codec: Literal["utf-8", "utf8", "ascii"], dynamic: str) -> None:
     (42).bit_length()  # error
     "text".ljust(8)  # error
     "text".rjust(8)  # error
+
+def write_slice(seq: MutableSequence[int]) -> None:
+    seq[:] = (1, 2)
+    seq[:] = range(2)  # error
+
+def read_first(seq: Sequence[int]) -> int:
+    return seq[0]
+
+def check_sequences(xs: list[int], data: bytearray, values: array[int]) -> None:
+    write_slice(xs)
+    xs[:] = [1, 2]
+    xs[:] = (1, 2)
+    xs[:] = range(2)  # error
+    xs[:] = ["wrong element type"]  # error
+    xs[0] = 1
+    del xs[0]
+    values[0] = 1
+    data[0] = 1
+    data[:] = b"text"
+    data[:] = bytearray(b"text")
+    data[:] = array("B", [1, 2])
+    data[:] = memoryview(b"text")
+    data[:] = [1, 2]  # error
+    assert_type(b"a" in data, bool)
+    assert_type(read_first(data), int)
+    assert_type(read_first(values), int)
+    write_slice(data)  # error
+    write_slice(values)  # error
+    del data[0]  # error
+    del values[:]  # error
 """
 
 
 @pytest.mark.parametrize("checker", ["pyright", "mypy"])
-def test_codec_signatures_in_generated_stdlib(tmp_path: Path, checker: str):
+def test_builtin_differences_in_generated_stdlib(tmp_path: Path, checker: str):
     mod = _load_build_module()
     root = Path(__file__).resolve().parents[2]
     source = root / "publish" / "micropython-stdlib-stubs"
@@ -256,7 +294,8 @@ def test_codec_signatures_in_generated_stdlib(tmp_path: Path, checker: str):
     shutil.copytree(root / "reference" / "_mpy_shed", typings / "_mpy_shed")
     mod.patch_micropython_codec_signatures(typings, "v1.29.0")
     mod.remove_unsupported_builtin_methods(typings, "v1.29.0")
-    (tmp_path / "consumer.py").write_text(CODEC_CONSUMER, encoding="utf-8")
+    mod.patch_micropython_sequence_operations(typings, "v1.29.0")
+    (tmp_path / "consumer.py").write_text(BUILTINS_CONSUMER, encoding="utf-8")
     shutil.copyfile(root / "tests" / "quality_tests" / "feat_stdlib" / "check_bytes.py", tmp_path / "snippet.py")
 
     if checker == "pyright":
@@ -301,7 +340,7 @@ def test_codec_signatures_in_generated_stdlib(tmp_path: Path, checker: str):
         assert not result.stderr, result.stderr
         assert not re.search(r"^snippet\.py:\d+: error:", result.stdout, re.MULTILINE), result.stdout
         error_lines = {int(line) for line in re.findall(r"^consumer\.py:(\d+): error:", result.stdout, re.MULTILINE)}
-    expected = {i for i, line in enumerate(CODEC_CONSUMER.splitlines(), 1) if line.endswith("# error")}
+    expected = {i for i, line in enumerate(BUILTINS_CONSUMER.splitlines(), 1) if line.endswith("# error")}
     assert error_lines == expected, result.stdout
 
 

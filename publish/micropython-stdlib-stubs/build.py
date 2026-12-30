@@ -17,6 +17,8 @@ from typing import List, Optional, Union
 
 import libcst as cst
 import rich_click as click
+from libcst.codemod import CodemodContext
+from libcst.codemod.visitors import AddImportsVisitor, RemoveImportsVisitor
 from loguru import logger as log
 from mpflash.versions import clean_version, get_stable_mp_version
 from packaging.version import Version
@@ -576,6 +578,85 @@ def remove_unsupported_builtin_methods(dist_stdlib_path: Path, version: str) -> 
         log.info("Removed unsupported MicroPython builtin methods")
 
 
+def patch_micropython_sequence_operations(dist_stdlib_path: Path, version: str) -> None:
+    """Model the supported slice assignments and array deletion in MicroPython 1.29+."""
+    if Version(Version(clean_version(version, drop_v=True)).base_version) < Version("1.29.0"):
+        return
+
+    list_slice_rhs = "list[_T] | tuple[_T, ...]"
+    targets = {
+        "builtins": {"list": list_slice_rhs, "bytearray": "bytes | bytearray | memoryview[int] | _array[int]"},
+        "typing": {"MutableSequence": list_slice_rhs},
+        "array": {"array": None},
+    }
+    for module_name, classes in targets.items():
+        stub = dist_stdlib_path / "stdlib" / f"{module_name}.pyi"
+        source = stub.read_text(encoding="utf-8")
+        module = cst.parse_module(source)
+        body = list(module.body)
+        for class_name, slice_rhs in classes.items():
+            matches = [node for node in body if isinstance(node, cst.ClassDef) and node.name.value == class_name]
+            if len(matches) != 1 or not isinstance(matches[0].body, cst.IndentedBlock):
+                raise RuntimeError(f"Cannot patch {module_name}.{class_name}: expected one class with an indented body")
+            cls = matches[0]
+            class_body = list(cls.body.body)
+            if slice_rhs is not None:
+                overloads = []
+                for node in class_body:
+                    if not isinstance(node, cst.FunctionDef) or node.name.value != "__setitem__":
+                        continue
+                    params = (*node.params.posonly_params, *node.params.params)
+                    if (
+                        len(params) == 3
+                        and params[1].annotation is not None
+                        and isinstance(params[1].annotation.annotation, cst.Name)
+                        and params[1].annotation.annotation.value == "slice"
+                    ):
+                        overloads.append(node)
+                if len(overloads) != 1:
+                    raise RuntimeError(f"Cannot patch {class_name}.__setitem__: expected one slice overload")
+                method = overloads[0]
+                params = method.params
+                rhs = cst.Annotation(cst.parse_expression(slice_rhs))
+                if params.params:
+                    params = params.with_changes(params=[*params.params[:-1], params.params[-1].with_changes(annotation=rhs)])
+                else:
+                    params = params.with_changes(
+                        posonly_params=[*params.posonly_params[:-1], params.posonly_params[-1].with_changes(annotation=rhs)]
+                    )
+                class_body[class_body.index(method)] = method.with_changes(params=params)
+
+            bases = list(cls.bases)
+            if class_name in {"array", "bytearray"}:
+                # Sequence retains the read API without inheriting MutableSequence.__delitem__.
+                for i, base in enumerate(bases):
+                    value = base.value
+                    if isinstance(value, cst.Subscript) and isinstance(value.value, cst.Name):
+                        if value.value.value in {"MutableSequence", "Sequence"}:
+                            bases[i] = base.with_changes(value=value.with_changes(value=cst.Name("Sequence")))
+                            break
+                else:
+                    raise RuntimeError(f"Cannot patch {class_name} deletion: expected a sequence base")
+                class_body = [node for node in class_body if not isinstance(node, cst.FunctionDef) or node.name.value != "__delitem__"]
+            body[body.index(cls)] = cls.with_changes(body=cls.body.with_changes(body=class_body), bases=bases)
+
+        patched = module.with_changes(body=body)
+        context = CodemodContext()
+        if module_name == "builtins":
+            AddImportsVisitor.add_needed_import(context, "array", "array", asname="_array")
+            patched = AddImportsVisitor(context).transform_module(patched)
+        elif module_name == "array":
+            AddImportsVisitor.add_needed_import(context, "collections.abc", "Sequence")
+            RemoveImportsVisitor.remove_unused_import(context, "typing", "MutableSequence")
+            RemoveImportsVisitor.remove_unused_import(context, "collections.abc", "MutableSequence")
+            patched = AddImportsVisitor(context).transform_module(patched)
+            patched = RemoveImportsVisitor(context).transform_module(patched)
+        result = patched.code
+        if result != source:
+            stub.write_text(result, encoding="utf-8")
+            log.info(f"Patched stdlib/{module_name}.pyi for MicroPython sequence operations")
+
+
 def patch_micropython_io(dist_stdlib_path: Path):
     """Restore stream inheritance lost when docstub-only classes are merged."""
     io_stub = dist_stdlib_path / "stdlib/io.pyi"
@@ -715,6 +796,7 @@ def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path, vers
     patch_micropython_builtins(reference_path, dist_stdlib_path)
     patch_micropython_codec_signatures(dist_stdlib_path, version)
     remove_unsupported_builtin_methods(dist_stdlib_path, version)
+    patch_micropython_sequence_operations(dist_stdlib_path, version)
     patch_micropython_io(dist_stdlib_path)
     patch_micropython_ssl_context(dist_stdlib_path)
     patch_sys_implementation(dist_stdlib_path)
