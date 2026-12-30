@@ -117,6 +117,57 @@ def test_codec_patch_does_not_change_older_versions(tmp_path: Path):
     assert target.read_text(encoding="utf-8") == "unchanged"
 
 
+def test_ssl_context_patch_preserves_api_and_is_idempotent(tmp_path: Path):
+    mod = _load_build_module()
+    target = tmp_path / "stdlib" / "ssl.pyi"
+    target.parent.mkdir()
+    target.write_text(
+        "class Other:\n"
+        "    def __new__(cls, optional=None): ...\n"
+        "class SSLContext(Base):\n"
+        "    if sys.version_info >= (3, 10):\n"
+        "        # Using the default (None) for the `protocol` parameter is deprecated,\n"
+        "        # but there isn't a good way of marking that in the stub unless/until PEP 702 is accepted\n"
+        "        # Preserve unrelated comments.\n"
+        "        def __new__(cls, protocol: int | None = None, *args, **kwargs) -> Self: ...\n"
+        "    else:\n"
+        "        def __new__(cls, protocol: int = ..., *args, **kwargs) -> Self: ...\n"
+        "    class Nested:\n"
+        "        def __new__(cls, optional=None): ...\n"
+        "    def wrap_socket(self, sock): ...\n",
+        encoding="utf-8",
+    )
+
+    mod.patch_micropython_ssl_context(tmp_path)
+    once = target.read_text(encoding="utf-8")
+    mod.patch_micropython_ssl_context(tmp_path)
+    assert target.read_text(encoding="utf-8") == once
+    assert once.count("def __new__(cls, optional=None): ...") == 2
+    assert "# Preserve unrelated comments." in once
+    assert "default (None)" not in once and "PEP 702" not in once
+    assert "def wrap_socket(self, sock): ..." in once
+    tree = ast.parse(once)
+    cls = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "SSLContext")
+    conditional = next(node for node in cls.body if isinstance(node, ast.If))
+    constructors = [node for node in ast.walk(conditional) if isinstance(node, ast.FunctionDef) and node.name == "__new__"]
+    assert len(constructors) == 2
+    for constructor in constructors:
+        assert [arg.arg for arg in constructor.args.posonlyargs] == ["cls", "protocol"]
+        assert ast.unparse(constructor.args.posonlyargs[1].annotation) == "int"
+        assert not constructor.args.args and not constructor.args.kwonlyargs
+        assert not constructor.args.defaults and not constructor.args.vararg and not constructor.args.kwarg
+        assert ast.unparse(constructor.returns) == "Self"
+
+
+def test_ssl_context_patch_rejects_missing_constructor(tmp_path: Path):
+    mod = _load_build_module()
+    target = tmp_path / "stdlib" / "ssl.pyi"
+    target.parent.mkdir()
+    target.write_text("class SSLContext:\n    pass\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="SSLContext.__new__"):
+        mod.patch_micropython_ssl_context(tmp_path)
+
+
 @pytest.mark.parametrize("version", ["v1.29.0", "v1.30.0-preview"])
 def test_codec_patch_runs_after_docstub_enrichment(tmp_path: Path, version: str):
     mod = _load_build_module()

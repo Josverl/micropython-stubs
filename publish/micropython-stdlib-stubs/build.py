@@ -577,6 +577,64 @@ def patch_micropython_io(dist_stdlib_path: Path):
         log.info("Patched stdlib/io.pyi to restore MicroPython stream inheritance")
 
 
+def patch_micropython_ssl_context(dist_stdlib_path: Path) -> None:
+    """Align the typeshed SSLContext constructor with MicroPython."""
+    ssl_stub = dist_stdlib_path / "stdlib" / "ssl.pyi"
+    if not ssl_stub.exists():
+        log.warning(f"Could not patch SSLContext, file not found: {ssl_stub}")
+        return
+
+    source = ssl_stub.read_text(encoding="utf-8")
+    module = cst.parse_module(source)
+    classes = [node for node in module.body if isinstance(node, cst.ClassDef) and node.name.value == "SSLContext"]
+    if len(classes) != 1 or not isinstance(classes[0].body, cst.IndentedBlock):
+        raise RuntimeError("Cannot patch SSLContext.__new__: expected one SSLContext class with an indented body")
+
+    signature = cst.parse_statement("def __new__(cls, protocol: int, /) -> Self: ...\n")
+    assert isinstance(signature, cst.FunctionDef)
+
+    class PatchConstructor(cst.CSTTransformer):
+        def __init__(self) -> None:
+            self.depth = 0
+            self.count = 0
+
+        def visit_ClassDef(self, node: cst.ClassDef) -> bool:
+            self.depth += 1
+            return self.depth == 1
+
+        def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:
+            self.depth -= 1
+            return updated_node
+
+        def visit_FunctionDef(self, node: cst.FunctionDef) -> bool:
+            return False
+
+        def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef) -> cst.FunctionDef:
+            if self.depth == 1 and original_node.name.value == "__new__":
+                self.count += 1
+                obsolete_comments = {
+                    "# Using the default (None) for the `protocol` parameter is deprecated,",
+                    "# but there isn't a good way of marking that in the stub unless/until PEP 702 is accepted",
+                }
+                leading_lines = [
+                    line for line in updated_node.leading_lines if line.comment is None or line.comment.value not in obsolete_comments
+                ]
+                difference = "# Unlike CPython, MicroPython requires a positional protocol argument."
+                if self.count == 1 and not any(line.comment and line.comment.value == difference for line in leading_lines):
+                    leading_lines.append(cst.EmptyLine(comment=cst.Comment(difference)))
+                return updated_node.with_changes(params=signature.params, leading_lines=leading_lines)
+            return updated_node
+
+    patcher = PatchConstructor()
+    patched_class = classes[0].visit(patcher)
+    if not patcher.count:
+        raise RuntimeError("Cannot patch SSLContext.__new__: no constructor found")
+    patched = module.with_changes(body=[patched_class if node is classes[0] else node for node in module.body]).code
+    if patched != source:
+        ssl_stub.write_text(patched, encoding="utf-8")
+        log.info("Patched stdlib/ssl.pyi SSLContext constructor")
+
+
 def patch_asyncio_support(reference_path: Path, dist_stdlib_path: Path):
     """Ensure asyncio resolves Task/Future from MicroPython's private _asyncio module."""
     stdlib_path = dist_stdlib_path / "stdlib"
@@ -608,6 +666,7 @@ def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path, vers
     patch_micropython_builtins(reference_path, dist_stdlib_path)
     patch_micropython_codec_signatures(dist_stdlib_path, version)
     patch_micropython_io(dist_stdlib_path)
+    patch_micropython_ssl_context(dist_stdlib_path)
     patch_sys_implementation(dist_stdlib_path)
     patch_asyncio_support(reference_path, dist_stdlib_path)
 
