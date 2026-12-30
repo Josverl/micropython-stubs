@@ -12,16 +12,18 @@
 # In this test a physical device is emulated by the Device class
 # To test link X1-X4 and X2-X3
 
+# mypy: check-untyped-defs, enable-error-code="import-not-found"
+
 import asyncio as asyncio
 from machine import UART
-from primitives.delay_ms import Delay_ms  # stubs-ignore
+from primitives.delay_ms import Delay_ms
 
 
 # Dummy device waits for any incoming line and responds with 4 lines at 1 second
 # intervals.
 class Device:
-    def __init__(self, uart_no=4):
-        self.uart = UART(uart_no, 9600)  # stubs-ignore: port in ['windows', 'unix', 'webassembly']
+    def __init__(self, uart_no: int = 4) -> None:
+        self.uart = UART(uart_no, 9600)
         self.swriter = asyncio.StreamWriter(self.uart, {})
         self.sreader = asyncio.StreamReader(self.uart)
         asyncio.create_task(self._run())
@@ -29,7 +31,7 @@ class Device:
     async def _run(self):
         responses = ["Line 1", "Line 2", "Line 3", "Goodbye"]
         while True:
-            res = await self.sreader.readline()
+            await self.sreader.readline()
             for response in responses:
                 await self.swriter.awrite("{}\r\n".format(response))
                 # Demo the fact that the master tolerates slow response.
@@ -43,8 +45,8 @@ class Device:
 # None is passed, no commend is sent. The master waits for a response which never
 # arrives and returns an empty list.
 class Master:
-    def __init__(self, uart_no=2, timeout=4000):
-        self.uart = UART(uart_no, 9600)  # stubs-ignore: port in ['windows', 'unix', 'webassembly']
+    def __init__(self, uart_no: int = 2, timeout: int = 4000) -> None:
+        self.uart = UART(uart_no, 9600)
         self.timeout = timeout
         self.swriter = asyncio.StreamWriter(self.uart, {})
         self.sreader = asyncio.StreamReader(self.uart)
@@ -74,7 +76,7 @@ class Master:
 async def main():
     print("This test takes 10s to complete.")
     master = Master()
-    device = Device()
+    _device = Device()
     for cmd in ["Run", None]:
         print()
         res = await master.send_command(cmd)
