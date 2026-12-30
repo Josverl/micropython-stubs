@@ -2,7 +2,6 @@
 from io import SEEK_CUR as SEEK_CUR
 from io import SEEK_END as SEEK_END
 from io import SEEK_SET as SEEK_SET
-from io import BlockingIOError as BlockingIOError
 from io import BufferedIOBase as BufferedIOBase
 from io import BufferedRandom as BufferedRandom
 from io import BufferedReader as BufferedReader
