@@ -1,0 +1,365 @@
+{
+  "manifest": "# Type stubs for all packages in micropython-lib/unix-ffi, excluding bundles.\n# Prefer Unix implementations when dependencies share names with stdlib packages.\nadd_library(\"unix-ffi\", \"$(MPY_LIB_DIR)/unix-ffi\", prepend=True)\n\nrequire(\"_libc\")\nrequire(\"_markupbase\")\nrequire(\"cgi\")\nrequire(\"email.charset\")\nrequire(\"email.encoders\")\nrequire(\"email.errors\")\nrequire(\"email.feedparser\")\nrequire(\"email.header\")\nrequire(\"email.internal\")\nrequire(\"email.message\")\nrequire(\"email.parser\")\nrequire(\"email.utils\")\nrequire(\"fcntl\")\nrequire(\"ffilib\")\nrequire(\"getopt\")\nrequire(\"gettext\")\nrequire(\"glob\")\nrequire(\"html.entities\")\nrequire(\"html.parser\")\nrequire(\"http.client\")\nrequire(\"json\")\nrequire(\"machine\")\nrequire(\"multiprocessing\")\nrequire(\"os\")\nrequire(\"pwd\")\nrequire(\"pyusb\")\nrequire(\"re\")\nrequire(\"select\")\nrequire(\"signal\")\nrequire(\"socket\")\nrequire(\"sqlite3\")\nrequire(\"test.support\")\nrequire(\"time\")\nrequire(\"timeit\")\nrequire(\"tty\")\nrequire(\"ucurses\")\nrequire(\"urllib.parse\")\n",
+  "micropython": "a39e77f08d1daf13658ccae99b763003a8218bdf",
+  "micropython-lib": "90028be0829c6e988b5e239b28f39fb91b6b20e2",
+  "stubber": "1.28.6",
+  "files": [
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/_libc/_libc.py",
+      "target": "_libc.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/_markupbase/_markupbase.py",
+      "target": "_markupbase.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/abc/abc.py",
+      "target": "abc.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/base64/base64.py",
+      "target": "base64.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/binascii/binascii.py",
+      "target": "binascii.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/cgi/cgi.py",
+      "target": "cgi.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/collections/collections/__init__.py",
+      "target": "collections/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/collections-defaultdict/collections/defaultdict.py",
+      "target": "collections/defaultdict.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/datetime/datetime.py",
+      "target": "datetime.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.internal/email/_encoded_words.py",
+      "target": "email/_encoded_words.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.internal/email/_parseaddr.py",
+      "target": "email/_parseaddr.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.internal/email/_policybase.py",
+      "target": "email/_policybase.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.encoders/email/base64mime.py",
+      "target": "email/base64mime.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.charset/email/charset.py",
+      "target": "email/charset.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.encoders/email/encoders.py",
+      "target": "email/encoders.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.errors/email/errors.py",
+      "target": "email/errors.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.feedparser/email/feedparser.py",
+      "target": "email/feedparser.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.header/email/header.py",
+      "target": "email/header.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.message/email/iterators.py",
+      "target": "email/iterators.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.message/email/message.py",
+      "target": "email/message.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.parser/email/parser.py",
+      "target": "email/parser.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.encoders/email/quoprimime.py",
+      "target": "email/quoprimime.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/email.utils/email/utils.py",
+      "target": "email/utils.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/errno/errno.py",
+      "target": "errno.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/fcntl/fcntl.py",
+      "target": "fcntl.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/ffilib/ffilib.py",
+      "target": "ffilib.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/fnmatch/fnmatch.py",
+      "target": "fnmatch.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/functools/functools.py",
+      "target": "functools.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/getopt/getopt.py",
+      "target": "getopt.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/gettext/gettext.py",
+      "target": "gettext.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/glob/glob.py",
+      "target": "glob.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/html.entities/html/entities.py",
+      "target": "html/entities.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/html.parser/html/parser.py",
+      "target": "html/parser.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/http.client/http/client.py",
+      "target": "http/client.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/itertools/itertools.py",
+      "target": "itertools.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/json/json/__init__.py",
+      "target": "json/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/json/json/decoder.py",
+      "target": "json/decoder.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/json/json/encoder.py",
+      "target": "json/encoder.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/json/json/scanner.py",
+      "target": "json/scanner.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/json/json/tool.py",
+      "target": "json/tool.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/machine/machine/__init__.py",
+      "target": "machine/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/machine/machine/pin.py",
+      "target": "machine/pin.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/machine/machine/timer.py",
+      "target": "machine/timer.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/multiprocessing/multiprocessing.py",
+      "target": "multiprocessing.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/os/os/__init__.py",
+      "target": "os/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/os-path/os/path.py",
+      "target": "os/path.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/pickle/pickle.py",
+      "target": "pickle.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/pwd/pwd.py",
+      "target": "pwd.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/quopri/quopri.py",
+      "target": "quopri.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/random/random.py",
+      "target": "random.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/re/re.py",
+      "target": "re.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/select/select.py",
+      "target": "select.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/signal/signal.py",
+      "target": "signal.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/socket/socket.py",
+      "target": "socket.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/sqlite3/sqlite3.py",
+      "target": "sqlite3.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/stat/stat.py",
+      "target": "stat.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/string/string/__init__.py",
+      "target": "string/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/string/string/templatelib.py",
+      "target": "string/templatelib.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/test.support/test/support.py",
+      "target": "test/support.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/time/time.py",
+      "target": "time.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/timeit/timeit.py",
+      "target": "timeit.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/traceback/traceback.py",
+      "target": "traceback.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/tty/tty.py",
+      "target": "tty.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/ucurses/ucurses/__init__.py",
+      "target": "ucurses/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/urllib.parse/urllib/parse.py",
+      "target": "urllib/parse.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/pyusb/usb/__init__.py",
+      "target": "usb/__init__.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/pyusb/usb/control.py",
+      "target": "usb/control.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/pyusb/usb/core.py",
+      "target": "usb/core.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/unix-ffi/pyusb/usb/util.py",
+      "target": "usb/util.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/uu/uu.py",
+      "target": "uu.py"
+    },
+    {
+      "source": "/home/jos/mypython/micropython-stubs/repos/micropython-lib/python-stdlib/warnings/warnings.py",
+      "target": "warnings.py"
+    }
+  ],
+  "enrichment": [
+    {
+      "source": "/home/jos/mypython/micropython-stubs/reference/micropython",
+      "matches": 28,
+      "enriched": 12,
+      "unmatched": [
+        "_libc.pyi",
+        "_markupbase.pyi",
+        "abc.pyi",
+        "base64.pyi",
+        "cgi.pyi",
+        "collections/defaultdict.pyi",
+        "datetime.pyi",
+        "email/__init__.pyi",
+        "email/_encoded_words.pyi",
+        "email/_parseaddr.pyi",
+        "email/_policybase.pyi",
+        "email/base64mime.pyi",
+        "email/charset.pyi",
+        "email/encoders.pyi",
+        "email/errors.pyi",
+        "email/feedparser.pyi",
+        "email/header.pyi",
+        "email/iterators.pyi",
+        "email/message.pyi",
+        "email/parser.pyi",
+        "email/quoprimime.pyi",
+        "email/utils.pyi",
+        "fcntl.pyi",
+        "ffilib.pyi",
+        "fnmatch.pyi",
+        "functools.pyi",
+        "getopt.pyi",
+        "gettext.pyi",
+        "glob.pyi",
+        "html/__init__.pyi",
+        "html/entities.pyi",
+        "html/parser.pyi",
+        "http/__init__.pyi",
+        "http/client.pyi",
+        "itertools.pyi",
+        "json/decoder.pyi",
+        "json/encoder.pyi",
+        "json/scanner.pyi",
+        "json/tool.pyi",
+        "multiprocessing.pyi",
+        "os/path.pyi",
+        "pickle.pyi",
+        "pwd.pyi",
+        "quopri.pyi",
+        "re.pyi",
+        "signal.pyi",
+        "sqlite3.pyi",
+        "stat.pyi",
+        "string/__init__.pyi",
+        "string/templatelib.pyi",
+        "test/__init__.pyi",
+        "test/support.pyi",
+        "timeit.pyi",
+        "traceback.pyi",
+        "tty.pyi",
+        "ucurses/__init__.pyi",
+        "urllib/__init__.pyi",
+        "urllib/parse.pyi",
+        "usb/__init__.pyi",
+        "usb/control.pyi",
+        "usb/core.pyi",
+        "usb/util.pyi",
+        "uu.pyi",
+        "warnings.pyi"
+      ]
+    }
+  ]
+}

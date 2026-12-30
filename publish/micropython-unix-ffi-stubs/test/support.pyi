@@ -1,0 +1,26 @@
+"""
+Module: 'test.support' from micropython-lib
+
+location: unix-ffi/test.support/test/support.py
+"""
+
+import contextlib
+from collections.abc import Generator
+
+from _typeshed import Incomplete
+
+TESTFN: str
+
+def run_unittest(*classes) -> None: ...
+def can_symlink(): ...
+def skip_unless_symlink(test):
+    """Skip decorator for tests that require functional symlink"""
+
+def create_empty_file(name) -> None: ...
+@contextlib.contextmanager
+def disable_gc() -> Generator[None]: ...
+def gc_collect() -> None: ...
+@contextlib.contextmanager
+def captured_output(stream_name) -> Generator[Incomplete]: ...
+def captured_stderr(): ...
+def requires_IEEE_754(f): ...

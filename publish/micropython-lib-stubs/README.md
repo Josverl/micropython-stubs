@@ -9,7 +9,13 @@ Edits to the output pyproject.toml are preserved on rebuild.
 
 ## Use
 
-Build with `just build-lib`, then upload the existing wheel with `just publish-lib-test`.
+Build all manifests with `just build-lib`, or select this package with
+`just build-lib --manifest path/to/micropython-lib-stubs.py`.
+Use `--manifest FILE_OR_FOLDER` to select a manifest or recursively discover a different tree.
+Each manifest builds a separate package named after its filename without `.py`.
+`--output FOLDER` sets the parent folder for all packages (default: `publish`).
+For `micropython-lib-stubs`, upload the existing wheel with `just publish-lib-test`.
+Other packages require an explicit upload command targeting their own wheel.
 Set `UV_PUBLISH_TOKEN` to a TestPyPI token in your shell before publishing.
 Credential setup is external to this experiment; the recipe delegates authentication to uv.
 The publish recipe always targets `https://test.pypi.org/legacy/`, not production PyPI.
@@ -23,7 +29,7 @@ board stubs in the same target first, then this collection. Overlapping modules
 (notably logging and possibly board-frozen libraries) are replaced by this collection.
 No Python runtime implementations are included.
 
-Source-backed imports in this build: `aiorepl`, `logging`, `usb.device`, `usb.device.cdc`, `usb.device.core`.
+Source-backed imports in this build: `aioble`, `aioble.central`, `aioble.client`, `aioble.core`, `aioble.device`, `aioble.l2cap`, `aioble.peripheral`, `aioble.security`, `aioble.server`, `aioespnow`, `aiorepl`, `argparse`, `bmi270`, `bmm150`, `cbor2`, `cbor2._decoder`, `cbor2._encoder`, `dht`, `ds18x20`, `espflash`, `hs3003`, `hts221`, `lcd160cr`, `lora`, `lora.async_modem`, `lora.modem`, `lora.stm32wl5`, `lora.sx126x`, `lora.sx127x`, `lora.sync_modem`, `lps22h`, `lsm6dsox`, `lsm9ds1`, `mhz19`, `mip`, `mip.__main__`, `neopixel`, `nrf24l01`, `ntptime`, `onewire`, `requests`, `sdcard`, `senml`, `senml.senml_base`, `senml.senml_pack`, `senml.senml_record`, `senml.senml_unit`, `ssd1306`, `ssl`, `uaiohttpclient`, `ucontextlib`, `udnspkt`, `umqtt.robust`, `umqtt.simple`, `upysh`, `urequests`, `urllib.urequest`, `usb.device`, `usb.device.cdc`, `usb.device.core`, `usb.device.hid`, `usb.device.keyboard`, `usb.device.midi`, `usb.device.mouse`, `utop`, `webrepl`, `webrepl_setup`, `wm8960`, `xmltok`.
 The manifest resolver includes dependencies; edit the manifest to expand the set.
 The exact manifest, file inventory, commits, stubber version and enrichment coverage
 are recorded in provenance.json. Source commits are not a firmware compatibility claim.
