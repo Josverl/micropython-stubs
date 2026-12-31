@@ -292,7 +292,6 @@ class Pin:
         and get the value of the pin.  It is equivalent to Pin.value([x]).
         See :meth:`Pin.value` for more details.
         """
-
     @overload
     def irq(self) -> None: ...
     @overload
