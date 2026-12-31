@@ -432,6 +432,21 @@ def patch_sys_implementation(dist_stdlib_path: Path):
         log.info("Patched stdlib/sys/__init__.pyi for MicroPython sys.implementation")
 
 
+def patch_sys_print_exception(dist_stdlib_path: Path) -> None:
+    """Limit sys.print_exception destinations to MicroPython-compatible text streams."""
+    sys_stub = dist_stdlib_path / "stdlib/sys/__init__.pyi"
+    if not sys_stub.exists():
+        log.warning(f"Could not patch sys.print_exception, file not found: {sys_stub}")
+        return
+
+    content = sys_stub.read_text(encoding="utf-8")
+    patched = content.replace("IOBase_mp | SupportsWrite[str]", "IOBase_mp | TextIO")
+    patched = patched.replace("from _typeshed import Incomplete, SupportsWrite,", "from _typeshed import Incomplete,")
+    if patched != content:
+        sys_stub.write_text(patched, encoding="utf-8")
+        log.info("Patched stdlib/sys/__init__.pyi for MicroPython sys.print_exception")
+
+
 def patch_micropython_builtins(reference_path: Path, dist_stdlib_path: Path):
     """Expose MicroPython-specific names through the custom stdlib builtins module."""
     builtins_stub = dist_stdlib_path / "stdlib/builtins.pyi"
@@ -1007,6 +1022,7 @@ def apply_micropython_patches(reference_path: Path, dist_stdlib_path: Path, vers
     patch_micropython_io(dist_stdlib_path)
     patch_micropython_ssl_context(dist_stdlib_path)
     patch_sys_implementation(dist_stdlib_path)
+    patch_sys_print_exception(dist_stdlib_path)
     patch_asyncio_support(reference_path, dist_stdlib_path)
 
 

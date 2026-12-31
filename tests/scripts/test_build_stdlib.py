@@ -41,6 +41,25 @@ def test_update_module_vars_keeps_known_micropython_builtins(tmp_path: Path):
     ]
 
 
+def test_patch_sys_print_exception_restricts_text_streams(tmp_path: Path):
+    mod = _load_build_module()
+    sys_stub = tmp_path / "stdlib" / "sys" / "__init__.pyi"
+    sys_stub.parent.mkdir(parents=True)
+    original = (
+        "from _typeshed import Incomplete, SupportsWrite, MaybeNone\n"
+        "def print_exception(exc: Exception | BaseException, file: IOBase_mp | SupportsWrite[str] = stdout, /) -> None: ...\n"
+    )
+    sys_stub.write_text(original, encoding="utf-8")
+
+    mod.patch_sys_print_exception(tmp_path)
+    once = sys_stub.read_text(encoding="utf-8")
+    mod.patch_sys_print_exception(tmp_path)
+
+    assert sys_stub.read_text(encoding="utf-8") == once
+    assert "IOBase_mp | TextIO" in once
+    assert "SupportsWrite" not in once
+
+
 @pytest.mark.parametrize("bytes_declaration", ["class bytes(Sequence[int]):", "class bytes:"])
 def test_patch_micropython_builtins_adds_bytes_format(tmp_path: Path, bytes_declaration: str):
     mod = _load_build_module()
