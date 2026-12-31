@@ -18,8 +18,8 @@ alias docs := docstubs
 docstubs v="stable":
     stubber docstubs --version {{v}}
 
-stdlib:
-    python publish/micropython-stdlib-stubs/build.py
+stdlib v="stable":
+    python publish/micropython-stdlib-stubs/build.py --version {{v}}
 
 [script]
 publish_stdlib:
@@ -68,7 +68,7 @@ release-mpstubs:
 # do all steps to build stubs for all ports and boards for a specific version (default: stable)
 do-all v="stable":
     @just docstubs {{v}}
-    @just stdlib
+    @just stdlib {{v}}
     @just frozen {{v}}
     @just merge-all {{v}}
     @just build-all {{v}}
@@ -104,7 +104,7 @@ port p="rp2" v="stable" b="all":
 
 update-stubs v="stable":
     @just port all {{v}} all
-    @just stdlib
+    @just stdlib {{v}}
 
 # install all supported type-checkers and linters into the active venv (uv)
 install-linters:
