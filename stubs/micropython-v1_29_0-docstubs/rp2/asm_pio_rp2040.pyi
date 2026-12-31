@@ -119,6 +119,10 @@ if TYPE_CHECKING:
         """Relative IRQ number"""
         return x | 0x10
     ####################################################################################
+    # .origin <offset>
+    # There is no assembler function for this directive, use the
+    # `@rp2.asm_pio(origin=<offset>)` decorator argument instead.
+    ####################################################################################
     #  missing
     # .define ( PUBLIC ) <symbol> <value>
     # Define an integer symbol named <symbol> with the value <value> (see Section # 3.3.3).
@@ -128,11 +132,6 @@ if TYPE_CHECKING:
     # output for use by user code. For the SDK this takes the form of:
     # #define <program_name>_<symbol> value for program symbols or #define <symbol>
     # value for global symbols
-    # .origin <offset>
-    # Optional directive to specify the PIO instruction memory offset at which the
-    # program must load. Most commonly this is used for programs that must load
-    # at offset 0, because they use data based JMPs with the (absolute) jmp target
-    # being stored in only a few bits. This directive is invalid outside of a program
     ####################################################################################
     def delay(delay: int) -> _PIOInstr:
         """rp2.PIO delay modifier.

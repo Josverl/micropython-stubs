@@ -18,7 +18,6 @@ from _typeshed import Incomplete
 from typing import Tuple
 from typing_extensions import TypeVar, TypeAlias, Awaitable
 from _mpy_shed import _NeoPixelBase
-from binascii import Incomplete
 from machine import Pin
 
 _Color: TypeAlias = tuple[int, int, int] | tuple[int, int, int, int]
