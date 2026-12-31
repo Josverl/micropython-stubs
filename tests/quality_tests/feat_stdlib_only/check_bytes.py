@@ -15,4 +15,6 @@ bytes([1.5])  # type: ignore
 username = b"foo"
 password = b"secret"
 
-a_str = "{}:{}".format(username, password)
+assert_type(b"{}:{}".format(username, password), bytes)
+assert_type("{}:{}".format(username, password), str)
+assert_type("{}:{}".format("foo", "secret"), LiteralString)
