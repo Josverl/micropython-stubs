@@ -124,3 +124,10 @@ bt.gap_advertise(100_000, adv_data=b"x", resp_data=b"y")
 bt.gap_advertise(None)
 bt.gap_disconnect(1)
 bt.gattc_exchange_mtu(1)
+
+value_handle = 12
+bt.irq(lambda event, data: bt.gatts_notify(data[0], value_handle))
+bt.irq(None)
+bt.gap_connect(None)
+written: int = bt.gatts_write(value_handle, b"\x64")
+assert_type(written, int)

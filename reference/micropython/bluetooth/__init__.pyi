@@ -336,7 +336,7 @@ class BLE:
           false (i.e. allow "Legacy Pairing").
         """
 
-    def irq(self, handler: Callable[[int, tuple[memoryview, ...]], Any], /) -> _IRQ:
+    def irq(self, handler: Callable[[int, tuple[Any, ...]], Any] | None, /) -> _IRQ:
         """
             Registers a callback for events from the BLE stack. The *handler* takes two
             arguments, ``event`` (which will be one of the codes below) and ``data``
@@ -598,6 +598,10 @@ class BLE:
         """
         ...
 
+    @overload
+    def gap_connect(self, addr_type: None, /) -> None: ...
+
+    @overload
     def gap_connect(
         self,
         addr_type: int,
@@ -715,7 +719,7 @@ class BLE:
         """
         ...
 
-    def gatts_write(self, value_handle: int, data: AnyReadableBuf, send_update: bool = False, /) -> None:
+    def gatts_write(self, value_handle: int, data: AnyReadableBuf, send_update: bool = False, /) -> int:
         """
         Writes the local value for this handle, which can be read by a client.
 
