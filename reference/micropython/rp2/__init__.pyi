@@ -79,7 +79,10 @@ def asm_pio(
       can be at most 5.
     - *side_pindir* when set to ``True`` configures ``.side()`` modifiers to be
       used for pin directions, instead of pin values (the default, when ``False``).
-    - *origin* fixes the program's instruction-memory origin; -1 permits relocation.
+    - *origin* fixes the offset in the PIO instruction memory block at which the
+      program is loaded, as required by programs that use computed jumps such as
+      jump tables. The default of -1 allows loading at any free offset. Loading
+      the program raises ``OSError(ENOMEM)`` if there is no room at *origin*.
 
     The following parameters are used by default, but can be overridden in
     `StateMachine.init()`:
