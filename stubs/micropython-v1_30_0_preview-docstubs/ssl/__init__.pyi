@@ -58,7 +58,7 @@ class SSLContext:
     # mp_available
     verify_mode: int
     """Certificate verification mode: `CERT_NONE`, `CERT_OPTIONAL` or `CERT_REQUIRED`."""
-    def __init__(self, *args) -> None: ...
+    def __init__(self, protocol: int, /) -> None: ...
     @mp_available()  # force merge
     def load_cert_chain(self, certfile, keyfile) -> None:
         """
@@ -165,7 +165,6 @@ def wrap_socket(
 class SSLSocket:
     # TODO : SSLSocket is undocumented
     # ref: micropython\extmod\modtls_axtls.c ( read ... close)
-
     # repos\micropython\extmod\modtls_mbedtls.c
     @mp_available()  # force merge
     def read(self, *argv, **kwargs) -> Incomplete: ...

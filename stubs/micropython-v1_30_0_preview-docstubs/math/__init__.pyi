@@ -195,14 +195,7 @@ def log(x: SupportsFloat, /) -> float:
     ...
 
 @overload
-def log(x: SupportsFloat, base: SupportsFloat, /) -> float:
-    """
-    With one argument, return the natural logarithm of *x*.
-
-    With two arguments, return the logarithm of *x* to the given *base*.
-    """
-    ...
-
+def log(x: SupportsFloat, base: SupportsFloat, /) -> float: ...
 def log10(x: SupportsFloat, /) -> float:
     """
     Return the base-10 logarithm of ``x``.
