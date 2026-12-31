@@ -155,38 +155,9 @@ class WM8960:
         ...
 
     @overload
-    def volume(self, module, volume_l: None = None, volume_r: None = None) -> tuple[int, int]:
-        """
-        Sets or gets the volume of a certain module.
-
-        If no volume values are supplied, the actual volume tuple is returned.
-
-        If one or two values are supplied, it sets the volume of a certain module.
-        If two values are provided, the first one is used for the left channel,
-        the second for the right channel.  If only one value is supplied, it is used
-        for both channels.  The value range is normalized to 0.0-100.0 with a
-        logarithmic scale.
-
-        For a list of suitable modules and db/step, see the table below.
-        """
-        ...
-
+    def volume(self, module, volume_l: None = None, volume_r: None = None) -> tuple[int, int]: ...
     @overload
-    def volume(self, module, volume_l, volume_r=None) -> None:
-        """
-        Sets or gets the volume of a certain module.
-
-        If no volume values are supplied, the actual volume tuple is returned.
-
-        If one or two values are supplied, it sets the volume of a certain module.
-        If two values are provided, the first one is used for the left channel,
-        the second for the right channel.  If only one value is supplied, it is used
-        for both channels.  The value range is normalized to 0.0-100.0 with a
-        logarithmic scale.
-
-        For a list of suitable modules and db/step, see the table below.
-        """
-        ...
+    def volume(self, module, volume_l, volume_r=None) -> None: ...
     def mute(self, enable, soft=True, ramp=MUTE_FAST) -> None:
         """
         Mute or unmute the output. If *mute* is True, the output is muted, if ``False``
