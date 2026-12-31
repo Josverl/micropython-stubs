@@ -1,7 +1,7 @@
 """
 System specific functions.
 
-MicroPython module: https://docs.micropython.org/en/v1.29.0/library/sys.html
+MicroPython module: https://docs.micropython.org/en/v1.30.0/library/sys.html
 
 CPython module: :mod:`python:sys` https://docs.python.org/3/library/sys.html .
 """
@@ -281,9 +281,9 @@ The *_thread* entry was added in version 1.26.0 and if it exists then the
 target has the ``_thread`` module.  If the target enables the GIL (global
 interpreter lock) then this attribute is ``"GIL"``.  Otherwise the attribute
 is ``"unsafe"`` and the target has threading but does not enable the GIL,
-and mutable Python objects (such as `bytearray`, `list` and `dict`) that are
-shared amongst threads must be protected explicitly by locks such as
-``_thread.allocate_lock``.
+and mutable Python objects (such as `bytearray`, `list` and
+:class:`~builtins.dict`) that are shared amongst threads must be protected
+explicitly by locks such as ``_thread.allocate_lock``.
 
 Admonition:Difference to CPython
 :class: attention

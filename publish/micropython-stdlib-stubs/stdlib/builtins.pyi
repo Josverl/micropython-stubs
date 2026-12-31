@@ -1,11 +1,23 @@
 # ruff: noqa: PYI036 # This is the module declaring BaseException
+"""
+All builtin functions and exceptions are described here. They are also.
+
+MicroPython module: https://docs.micropython.org/en/v1.30.0/library/builtins.html
+available via ``builtins`` module.
+
+MicroPython builds are configurable, so some builtins and capabilities
+described below are not available on all builds. See the code or the `MicroPython
+configuration macros <https://github.com/micropython/micropython/wiki/macros_micropy#micropy_py_builtins>`_
+page on the Wiki for details.
+"""
+
 from __future__ import annotations
 
 import _ast
 import sys
 import types
 from _collections_abc import dict_items, dict_keys, dict_values
-from collections.abc import Awaitable, Callable, Iterable, Iterator, MutableSet, Reversible, Sized
+from collections.abc import Awaitable, Callable, Iterable, Iterator, MutableSet, Reversible
 from collections.abc import Set as AbstractSet
 from io import BufferedRandom, BufferedReader, BufferedWriter, FileIO, TextIOWrapper
 from types import CellType, CodeType, TracebackType
@@ -19,11 +31,13 @@ from typing import (  # noqa: Y022
     Callable,
     ClassVar,
     Generic,
+    Iterator,
     List,
     Mapping,
     MutableMapping,
     MutableSequence,
     NoReturn,
+    Optional,
     Protocol,
     Sequence,
     SupportsAbs,
@@ -31,6 +45,8 @@ from typing import (  # noqa: Y022
     SupportsComplex,
     SupportsFloat,
     SupportsIndex,
+    Tuple,
+    TypeIs,
     TypeVar,
     final,
     overload,
@@ -38,6 +54,7 @@ from typing import (  # noqa: Y022
 )
 
 import _typeshed
+from _mpy_shed import AnyReadableBuf, AnyWritableBuf
 from _typeshed import (
     AnyStr_co,
     ConvertibleToFloat,
@@ -176,6 +193,17 @@ def execfile(filename: str, globals: dict[str, Any] | None = None, locals: Mappi
     ...
 
 class object:
+    """
+    |see_cpython| `python:object`.
+
+    User-defined classes do not support the ``__del__`` special method.
+    When subclassing a native type, methods inherited from that native base
+    should not be used before ``super().__init__()`` has been called.
+
+    - :ref:`cpydiff_core_class_delnotimpl`
+    - :ref:`cpydiff_core_class_super_init`
+    """
+
     __doc__: str | None
     __dict__: dict[str, Any]
     __module__: str
@@ -244,6 +272,12 @@ class classmethod(Generic[_T, _P, _R_co]):
         def __wrapped__(self) -> Callable[Concatenate[type[_T], _P], _R_co]: ...
 
 class type:
+    """
+    |see_cpython| `python:type`.
+
+    Class creation follows the same simplified
+    method resolution order described under :func:`super`.
+    """
     # object.__base__ is None. Otherwise, it would be a type.
     @property
     def __base__(self) -> type | None: ...
@@ -293,6 +327,21 @@ class type:
         __type_params__: tuple[TypeVar | ParamSpec | TypeVarTuple, ...]
 
 class super:
+    """
+    |see_cpython| `python:super`.
+
+    Only the zero-argument form (which may only be used inside a method body)
+    and the two-argument form ``super(type, obj)`` are implemented; the
+    single-argument "unbound" form ``super(type)`` is not supported.
+    The method resolution order used to look up attributes through ``super()`` is
+    a simplified, depth-first search rather than CPython's C3 linearization.
+    Therefore results can differ in non-trivial multiple-inheritance hierarchies, and
+    calling ``super()`` from a class with multiple base classes only reaches
+    one of them rather than cooperatively chaining through all of them.
+
+    - :ref:`cpydiff_core_class_mro`
+    - :ref:`cpydiff_core_class_supermultiple`
+    """
     @overload
     def __init__(self, t: Any, obj: Any, /) -> None: ...
     @overload
@@ -305,6 +354,9 @@ _NegativeInteger: TypeAlias = Literal[-1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -
 _LiteralInteger = _PositiveInteger | _NegativeInteger | Literal[0]  # noqa: Y026  # TODO: Use TypeAlias once mypy bugs are fixed
 
 class int:
+    """
+    |see_cpython| `python:int`.
+    """
     @overload
     def __new__(cls, x: ConvertibleToInt = ..., /) -> Self: ...
     @overload
@@ -323,28 +375,40 @@ class int:
         def bit_count(self) -> int: ...
 
     if sys.version_info >= (3, 11):
-        def to_bytes(self, size, byteorder, /, *, signed=False) -> bytes:
+        def to_bytes(self, length=1, byteorder="big", *, signed=False) -> bytes:
             """
-            In MicroPython, `byteorder` parameter must be positional (this is
-            compatible with CPython).
+                Return an array of bytes representing an integer.
+
+            Unlike CPython, ``int`` does not implement the ``bit_length()`` method.
+            Arithmetic on ``int`` subclasses does not convert the result back to that
+            subclass.
+
+            - :ref:`cpydiff_types_int_bit_length`
+            - :ref:`cpydiff_types_int_subclassconv`
             """
             ...
         @classmethod
-        def from_bytes(cls, bytes, byteorder) -> Self:
+        def from_bytes(cls, bytes, byteorder, /) -> Self:
             """
             In MicroPython, `byteorder` parameter must be positional (this is
             compatible with CPython).
             """
             ...
     else:
-        def to_bytes(self, size, byteorder, /, *, signed=False) -> bytes:
+        def to_bytes(self, length=1, byteorder="big", *, signed=False) -> bytes:
             """
-            In MicroPython, `byteorder` parameter must be positional (this is
-            compatible with CPython).
+                Return an array of bytes representing an integer.
+
+            Unlike CPython, ``int`` does not implement the ``bit_length()`` method.
+            Arithmetic on ``int`` subclasses does not convert the result back to that
+            subclass.
+
+            - :ref:`cpydiff_types_int_bit_length`
+            - :ref:`cpydiff_types_int_subclassconv`
             """
             ...
         @classmethod
-        def from_bytes(cls, bytes, byteorder) -> Self:
+        def from_bytes(cls, bytes, byteorder, /) -> Self:
             """
             In MicroPython, `byteorder` parameter must be positional (this is
             compatible with CPython).
@@ -415,6 +479,15 @@ class int:
     def __index__(self) -> int: ...
 
 class float:
+    """
+    |see_cpython| `python:float`.
+
+    Unlike CPython, MicroPython implicitly converts an object that implements
+    ``__float__()`` when it appears alongside a ``float`` in a math operation,
+    instead of requiring an explicit ``float(obj)`` conversion.
+
+    - :ref:`cpydiff_types_float_implicit_conversion`
+    """
     def __new__(cls, x: ConvertibleToFloat = ..., /) -> Self: ...
     def as_integer_ratio(self) -> tuple[int, int]: ...
     def hex(self) -> str: ...
@@ -478,6 +551,14 @@ class float:
     def __bool__(self) -> bool: ...
 
 class complex:
+    """
+    |see_cpython| `python:complex`.
+
+    Unlike CPython, the string parser also accepts a space (instead of a
+    ``+``) between the real and imaginary parts, e.g. ``complex("1 1j")``.
+
+    - :ref:`cpydiff_types_complex_parser`
+    """
     # Python doesn't currently accept SupportsComplex for the second argument
     @overload
     def __new__(
@@ -519,6 +600,17 @@ class _TranslateTable(Protocol):
     def __getitem__(self, key: int, /) -> str | int | None: ...
 
 class str(Sequence[str]):
+    """
+    |see_cpython| `python:str`.
+
+    A number of `str` methods and behaviours available in CPython are not
+    implemented: ``str(bytes, encoding)`` does not accept ``encoding`` as a
+    keyword argument, ``ljust()``/``rjust()`` do not exist, ``rsplit(None,
+    n)`` is not supported, and subscripting with a step other than 1 is not
+    implemented. ``str.format()`` does not support attribute/index access in
+    replacement fields (e.g. ``"{a[0]}"``), and does not reject the ``,``
+    grouping option for non-decimal presentation types like CPython does
+    """
     @overload
     def __new__(cls, object: object = ..., /) -> Self: ...
     @overload
@@ -706,6 +798,15 @@ class bytes(Sequence[int]):
     def format(self, *args: object, **kwargs: object) -> bytes: ...
     """
     |see_cpython| `python:bytes`.
+
+    ``bytes(string, encoding)`` does not accept ``encoding`` as a keyword
+    argument -- pass it positionally. ``bytes`` objects also support
+    ``.format()`` (in addition to ``%``-formatting), and subscripting with a
+    step other than 1 is not implemented.
+
+    - :ref:`cpydiff_types_bytes_keywords`
+    - :ref:`cpydiff_types_bytes_format`
+    - :ref:`cpydiff_types_bytes_subscrstep`
     """
     @overload
     def __new__(cls, o: Iterable[SupportsIndex] | SupportsIndex | SupportsBytes | ReadableBuffer, /) -> Self: ...
@@ -728,12 +829,12 @@ class bytes(Sequence[int]):
         The *errors* parameter controls how decoding errors are handled:
 
         - ``'strict'`` - Raise a ``UnicodeError`` on invalid UTF-8 (default)
-        - ``'ignore'`` - Skip invalid bytes (requires ``MICROPY_PY_BUILTINS_BYTES_DECODE_ERRORS``)
-        - ``'replace'`` - Replace invalid bytes with U+FFFD '�' (requires ``MICROPY_PY_BUILTINS_BYTES_DECODE_ERRORS``)
+        - ``'ignore'`` - Skip invalid bytes
+        - ``'replace'`` - Replace invalid bytes with U+FFFD '�'
 
         .. note::
-            Error handler support depends on build configuration. On constrained
-            systems, only ``'strict'`` mode may be available.
+            The ``'ignore'`` and ``'replace'`` error handlers are not available
+            on all builds.
 
         Example::
 
@@ -828,6 +929,12 @@ class bytes(Sequence[int]):
 class bytearray(Sequence[int]):
     """
     |see_cpython| `python:bytearray`.
+
+    Slice deletion or assignment with a step other than 1 is not implemented,
+    and slice-assignment only accepts a value supporting the same operations
+    as a list (not an arbitrary iterable).
+
+    - :ref:`cpydiff_types_bytearray_sliceassign`
     """
     @overload
     def __init__(self) -> None: ...
@@ -937,6 +1044,13 @@ _IntegerFormats: TypeAlias = Literal[
 class memoryview(Sequence[_I]):
     """
     |see_cpython| `python:memoryview`.
+
+    Unlike CPython, MicroPython does not prevent a ``bytearray`` or
+    ``io.BytesIO`` object from being resized while a ``memoryview`` still
+    references it; doing so can leave the ``memoryview`` referencing invalid,
+    freed memory.
+
+    - :ref:`cpydiff_types_memoryview_invalid`
     """
     @property
     def format(self) -> str: ...
@@ -1005,6 +1119,11 @@ class memoryview(Sequence[_I]):
 
 @final
 class bool(int):
+    """
+    |see_cpython| `python:bool`.
+
+    A Boolean value, either True or False.
+    """
     def __new__(cls, o: object = ..., /) -> Self: ...
     # The following overloads could be represented more elegantly with a TypeVar("_B", bool, int),
     # however mypy has a bug regarding TypeVar constraints (https://github.com/python/mypy/issues/11880).
@@ -1039,7 +1158,9 @@ class bool(int):
 @final
 class slice(Generic[_StartT, _StopT, _StepT]):
     """
-    The *slice* builtin is the type that slice objects have.
+    |see_cpython| `python:slice`.
+
+    The *slice* builtin is the type that slice objects have, and cannot be instantiated directly.
     """
     @property
     def start(self) -> _StartT: ...
@@ -1072,6 +1193,13 @@ class slice(Generic[_StartT, _StopT, _StepT]):
     def indices(self, len: SupportsIndex, /) -> tuple[int, int, int]: ...
 
 class tuple(Sequence[_T_co]):
+    """
+    |see_cpython| `python:tuple`.
+
+    Subscripting with a step other than 1 is not implemented.
+
+    - :ref:`cpydiff_types_tuple_subscrstep`
+    """
     def __new__(cls, iterable: Iterable[_T_co] = ..., /) -> Self: ...
     def __len__(self) -> int: ...
     def __contains__(self, key: object, /) -> bool: ...
@@ -1126,6 +1254,17 @@ class function:
     def __get__(self, instance: object, owner: type | None = None, /) -> Any: ...  # type: ignore
 
 class list(MutableSequence[_T]):
+    """
+    |see_cpython| `python:list`.
+
+    Loading, storing or deleting a slice with a step other than 1 is not
+    implemented, and slice-assignment only accepts a ``tuple`` or ``list`` on
+    the right-hand side rather than an arbitrary iterable.
+
+    - :ref:`cpydiff_types_list_store_subscrstep`
+    - :ref:`cpydiff_types_list_delete_subscrstep`
+    - :ref:`cpydiff_types_list_store_noniter`
+    """
     @overload
     def __init__(self) -> None: ...
     @overload
@@ -1181,6 +1320,14 @@ class list(MutableSequence[_T]):
         def __class_getitem__(cls, item: Any, /) -> GenericAlias: ...
 
 class dict(MutableMapping[_KT, _VT]):
+    """
+    |see_cpython| `python:dict`.
+
+    The object returned by ``dict.keys()`` does not behave as a set view --
+    set operations such as ``&`` or ``|`` against it are not supported.
+
+    - :ref:`cpydiff_types_dict_keys_set`
+    """
     # __init__ should be kept roughly in line with `collections.UserDict.__init__`, which has similar semantics
     # Also multiprocessing.managers.SyncManager.dict()
     @overload
@@ -1264,6 +1411,11 @@ class dict(MutableMapping[_KT, _VT]):
         def __ior__(self, value: Iterable[tuple[_KT, _VT]], /) -> Self: ...
 
 class set(MutableSet[_T]):
+    """
+    |see_cpython| `python:set`.
+
+    Return a new set object, optionally with elements taken from ``iterable``.
+    """
     @overload
     def __init__(self) -> None: ...
     @overload
@@ -1304,6 +1456,11 @@ class set(MutableSet[_T]):
         def __class_getitem__(cls, item: Any, /) -> GenericAlias: ...
 
 class frozenset(AbstractSet[_T_co]):
+    """
+    |see_cpython| `python:frozenset`.
+
+    An immutable set.
+    """
     @overload
     def __new__(cls) -> Self: ...
     @overload
@@ -1333,6 +1490,11 @@ class frozenset(AbstractSet[_T_co]):
         def __class_getitem__(cls, item: Any, /) -> GenericAlias: ...
 
 class enumerate(Generic[_T]):
+    """
+    |see_cpython| `python:enumerate`.
+
+    Return an iterator yielding pairs of index and value.
+    """
     def __new__(cls, iterable: Iterable[_T], start: int = 0) -> Self: ...  # type: ignore
     def __iter__(self) -> Self: ...
     def __next__(self) -> tuple[int, _T]: ...
@@ -1341,6 +1503,15 @@ class enumerate(Generic[_T]):
 
 @final
 class range(Sequence[int]):
+    """
+    |see_cpython| `python:range`.
+
+    ``start``/``stop``/``step`` values large enough to overflow the
+    interpreter's native integer type may raise `OverflowError`, or produce an
+    incorrect ``len()``.
+
+    - :ref:`cpydiff_types_range_limits`
+    """
     @property
     def start(self) -> int: ...
     @property
@@ -1365,6 +1536,16 @@ class range(Sequence[int]):
     def __reversed__(self) -> Iterator[int]: ...
 
 class property:
+    """
+    |see_cpython| `python:property`.
+
+    In a subclass that overrides a property, accessing the property through
+    ``super()`` returns the ``property`` object itself rather than invoking
+    the getter and returning its value.
+
+    - :ref:`cpydiff_core_class_superproperty`
+    """
+
     fget: Callable[[Any], Any] | None
     fset: Callable[[Any, Any], None] | None
     fdel: Callable[[Any], None] | None
@@ -1372,13 +1553,7 @@ class property:
     if sys.version_info >= (3, 13):
         __name__: str
 
-    def __init__(
-        self,
-        fget: Callable[[Any], Any] | None = ...,
-        fset: Callable[[Any, Any], None] | None = ...,
-        fdel: Callable[[Any], None] | None = ...,
-        doc: str | None = ...,
-    ) -> None: ...
+    def __init__(self, fget=None, fset=None, fdel=None, /, doc=None) -> None: ...
     def getter(self, fget: Callable[[Any], Any], /) -> property: ...
     def setter(self, fset: Callable[[Any, Any], None], /) -> property: ...
     def deleter(self, fdel: Callable[[Any], None], /) -> property: ...
@@ -1394,14 +1569,57 @@ class _NotImplementedType(Any):
 
 NotImplemented: _NotImplementedType
 
-def abs(x: SupportsAbs[_T], /) -> _T: ...
-def all(iterable: Iterable[object], /) -> bool: ...
-def any(iterable: Iterable[object], /) -> bool: ...
+def abs(x, /) -> _T:
+    """
+    |see_cpython| `python:abs`.
+
+    Return the absolute value of a number.
+    """
+    ...
+
+def all(iterable, /) -> bool:
+    """
+    |see_cpython| `python:all`.
+
+    Return ``True`` if all elements of the iterable are true.
+    """
+    ...
+
+def any(iterable, /) -> bool:
+    """
+    |see_cpython| `python:any`.
+
+    Return ``True`` if any element of the iterable is true.
+    """
+    ...
+
 def ascii(obj: object, /) -> str: ...
-def bin(number: int | SupportsIndex, /) -> str: ...
+def bin(number, /) -> str:
+    """
+    |see_cpython| `python:bin`.
+
+    Convert an integer to a binary string prefixed with ``0b``.
+    """
+    ...
+
 def breakpoint(*args: Any, **kws: Any) -> None: ...
-def callable(obj: object, /) -> TypeIs[Callable[..., object]]: ...
-def chr(i: int, /) -> str: ...
+def callable(obj) -> TypeIs[Callable[..., object]]:
+    """
+    |see_cpython| `python:callable`.
+
+    Return whether the object appears to be callable.
+    """
+    ...
+
+def chr(i, /) -> str:
+    """
+    |see_cpython| `python:chr`.
+
+    Return the string of one character whose code point is the given integer.
+    On builds without full Unicode support, only code points 0-255 are
+    accepted.
+    """
+    ...
 
 # We define this here instead of using os.PathLike to avoid import cycle issues.
 # See https://github.com/python/typeshed/pull/991#issuecomment-288160993
@@ -1470,14 +1688,25 @@ def compile(
 ) -> Any: ...
 def copyright() -> None: ...
 def credits() -> None: ...
-def delattr(obj, name) -> None:
+def delattr(obj, name, /) -> None:
     """
+    |see_cpython| `python:delattr`.
+
     The argument *name* should be a string, and this function deletes the named
     attribute from the object given by *obj*.
     """
     ...
 
-def dir(o: object = ..., /) -> list[str]: ...
+def dir(object, /) -> list[str]:
+    """
+    |see_cpython| `python:dir`.
+
+    Without an argument, return the names in the current local scope; with an
+    argument, return the names available on that object. Unlike CPython, the
+    returned list is not sorted.
+    """
+    ...
+
 @overload
 def divmod(x: SupportsDivMod[_T_contra, _T_co], y: _T_contra, /) -> _T_co: ...
 @overload
@@ -1486,53 +1715,74 @@ def divmod(x: _T_contra, y: SupportsRDivMod[_T_contra, _T_co], /) -> _T_co: ...
 # The `globals` argument to `eval` has to be `dict[str, Any]` rather than `dict[str, object]` due to invariance.
 # (The `globals` argument has to be a "real dict", rather than any old mapping, unlike the `locals` argument.)
 if sys.version_info >= (3, 13):
-    def eval(
-        source: str | ReadableBuffer | CodeType,
-        /,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-    ) -> Incomplete: ...
+    def eval(expression, globals=None, locals=None, /) -> Incomplete:
+        """
+        |see_cpython| `python:eval`.
+
+        Evaluate the given expression and return its value. At module scope this
+        behaves as in CPython, but because MicroPython does not keep a symbolic
+        namespace for a function's local variables, code run by ``eval()`` inside
+        a function cannot see that function's locals: it effectively only has
+        access to the module's globals.
+
+        - :ref:`cpydiff_core_locals_eval`
+        """
+        ...
 
 else:
-    def eval(
-        source: str | ReadableBuffer | CodeType,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        /,
-    ) -> Incomplete: ...
+    def eval(expression, globals=None, locals=None, /) -> Incomplete:
+        """
+        |see_cpython| `python:eval`.
+
+        Evaluate the given expression and return its value. At module scope this
+        behaves as in CPython, but because MicroPython does not keep a symbolic
+        namespace for a function's local variables, code run by ``eval()`` inside
+        a function cannot see that function's locals: it effectively only has
+        access to the module's globals.
+
+        - :ref:`cpydiff_core_locals_eval`
+        """
+        ...
 
 # Comment above regarding `eval` applies to `exec` as well
 if sys.version_info >= (3, 13):
-    def exec(
-        source: str | ReadableBuffer | CodeType,
-        /,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        *,
-        closure: tuple[CellType, ...] | None = None,  # type: ignore
-    ) -> None: ...
+    def exec(source, globals=None, locals=None, /) -> None:
+        """
+        |see_cpython| `python:exec`.
+
+        Execute the given source.
+        Subject to the same local-scope limitation as :func:`eval`.
+        """
+        ...
 
 elif sys.version_info >= (3, 11):
-    def exec(
-        source: str | ReadableBuffer | CodeType,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        /,
-        *,
-        closure: tuple[CellType, ...] | None = None,  # type: ignore
-    ) -> None: ...
+    def exec(source, globals=None, locals=None, /) -> None:
+        """
+        |see_cpython| `python:exec`.
+
+        Execute the given source.
+        Subject to the same local-scope limitation as :func:`eval`.
+        """
+        ...
 
 else:
-    def exec(
-        source: str | ReadableBuffer | CodeType,
-        globals: dict[str, Any] | None = None,  # type: ignore
-        locals: Mapping[str, object] | None = None,  # type: ignore
-        /,
-    ) -> None: ...
+    def exec(source, globals=None, locals=None, /) -> None:
+        """
+        |see_cpython| `python:exec`.
+
+        Execute the given source.
+        Subject to the same local-scope limitation as :func:`eval`.
+        """
+        ...
 
 def exit(code: sys._ExitCode = None) -> NoReturn: ...
 
 class filter(Generic[_T]):
+    """
+    |see_cpython| `python:filter`.
+
+    Construct an iterator of the elements for which a function returns true.
+    """
     @overload
     def __new__(cls, function: None, iterable: Iterable[_T | None], /) -> Self: ...
     @overload
@@ -1561,13 +1811,57 @@ def getattr(o: object, name: str, default: list[Any], /) -> Any | list[Any]: ...
 def getattr(o: object, name: str, default: dict[Any, Any], /) -> Any | dict[Any, Any]: ...
 @overload
 def getattr(o: object, name: str, default: _T, /) -> Any | _T: ...
-def globals() -> dict[str, Any]: ...
-def hasattr(obj: object, name: str, /) -> bool: ...
-def hash(obj: object, /) -> int: ...
+def globals() -> dict[str, Any]:
+    """
+    |see_cpython| `python:globals`.
+
+    Return the dictionary representing the current module's global namespace.
+    """
+    ...
+
+def hasattr(object, name, /) -> bool:
+    """
+    |see_cpython| `python:hasattr`.
+
+    Return whether the object has the given attribute.
+    """
+    ...
+
+def hash(object, /) -> int:
+    """
+    |see_cpython| `python:hash`.
+
+    Return the hash value of an object. Unlike CPython, the result is always
+    truncated to a small, machine-word-sized integer, so hash values will
+    generally not match CPython's for the same object.
+    """
+    ...
+
 def help(request: object = ...) -> None: ...
-def hex(number: int | SupportsIndex, /) -> str: ...
-def id(obj: object, /) -> int: ...
-def input(prompt: object = "", /) -> str: ...
+def hex(number, /) -> str:
+    """
+    |see_cpython| `python:hex`.
+
+    Convert an integer to a hexadecimal string prefixed with ``0x``.
+    """
+    ...
+
+def id(object, /) -> int:
+    """
+    |see_cpython| `python:id`.
+
+    Return an integer that is guaranteed to be constant and unique for the
+    object during its lifetime.
+    """
+    ...
+
+def input(prompt="", /) -> str:
+    """
+    |see_cpython| `python:input`.
+
+    Read a line from input, optionally after printing a prompt.
+    """
+    ...
 
 class _GetItemIterable(Protocol[_T_co]):
     def __getitem__(self, i: int, /) -> _T_co: ...
@@ -1587,13 +1881,53 @@ if sys.version_info >= (3, 10):
 else:
     _ClassInfo: TypeAlias = type | tuple[_ClassInfo, ...]
 
-def isinstance(obj: object, class_or_tuple: _ClassInfo, /) -> bool: ...
-def issubclass(cls: type, class_or_tuple: _ClassInfo, /) -> bool: ...
-def len(obj: Sized, /) -> int: ...
+def isinstance(object, classinfo, /) -> bool:
+    """
+    |see_cpython| `python:isinstance`.
+
+    Return whether an object is an instance of a class (or one of a tuple of
+    classes).
+    """
+    ...
+
+def issubclass(class_, classinfo, /) -> bool:
+    """
+    |see_cpython| `python:issubclass`.
+
+    Return whether a class is a subclass of another class (or one of a tuple
+    of classes).
+    """
+    ...
+
+def len(s, /) -> int:
+    """
+    |see_cpython| `python:len`.
+
+    Return the length of a container.
+    """
+    ...
+
 def license() -> None: ...
-def locals() -> dict[str, Any]: ...
+def locals() -> dict[str, Any]:
+    """
+    |see_cpython| `python:locals`.
+
+    At module scope, behaves as in CPython. Inside a function, MicroPython
+    compiles local variables to array slots rather than a symbolic namespace,
+    so the dictionary returned by ``locals()`` does not include that
+    function's local variables.
+
+    - :ref:`cpydiff_core_locals`
+    """
+    ...
 
 class map(Generic[_S]):
+    """
+    |see_cpython| `python:map`.
+
+    Apply a function to every item of an iterable, returning an iterator of
+    the results.
+    """
     @overload
     def __new__(cls, func: Callable[[_T1], _S], iter1: Iterable[_T1], /) -> Self: ...
     @overload
@@ -1669,7 +2003,13 @@ def min(iterable: Iterable[_T1], /, *, key: Callable[[_T1], SupportsRichComparis
 def next(i: SupportsNext[_T], /) -> _T: ...
 @overload
 def next(i: SupportsNext[_T], default: _VT, /) -> _T | _VT: ...
-def oct(number: int | SupportsIndex, /) -> str: ...
+def oct(number, /) -> str:
+    """
+    |see_cpython| `python:oct`.
+
+    Convert an integer to an octal string prefixed with ``0o``.
+    """
+    ...
 
 _Opener: TypeAlias = Callable[[str, int], int]
 
@@ -1759,7 +2099,13 @@ def open(
     closefd: bool = True,  # type: ignore
     opener: _Opener | None = None,  # type: ignore
 ) -> IO[Any]: ...
-def ord(c: str | bytes | bytearray, /) -> int: ...
+def ord(c, /) -> int:
+    """
+    |see_cpython| `python:ord`.
+
+    Return the code point of a one-character string.
+    """
+    ...
 
 class _SupportsWriteAndFlush(SupportsWrite[_T_contra], SupportsFlush, Protocol[_T_contra]): ...
 
@@ -1838,6 +2184,11 @@ def pow(base: _SupportsSomeKindOfPow, exp: complex, mod: None = None) -> complex
 def quit(code: sys._ExitCode = None) -> NoReturn: ...
 
 class reversed(Generic[_T]):
+    """
+    |see_cpython| `python:reversed`.
+
+    Return a reverse iterator.
+    """
     @overload
     def __new__(cls, sequence: Reversible[_T], /) -> Iterator[_T]: ...  # type: ignore[misc]
     @overload
@@ -1846,7 +2197,13 @@ class reversed(Generic[_T]):
     def __next__(self) -> _T: ...
     def __length_hint__(self) -> int: ...
 
-def repr(obj: object, /) -> str: ...
+def repr(object, /) -> str:
+    """
+    |see_cpython| `python:repr`.
+
+    Return a printable representation of an object.
+    """
+    ...
 
 # See https://github.com/python/typeshed/pull/9141
 # and https://github.com/python/typeshed/pull/9151
@@ -1865,7 +2222,14 @@ def round(number: _SupportsRound2[_T], ndigits: SupportsIndex) -> _T: ...
 
 # See https://github.com/python/typeshed/pull/6292#discussion_r748875189
 # for why arg 3 of `setattr` should be annotated with `Any` and not `object`
-def setattr(obj: object, name: str, value: Any, /) -> None: ...
+def setattr(object, name, value, /) -> None:
+    """
+    |see_cpython| `python:setattr`.
+
+    Set a named attribute on an object to a given value.
+    """
+    ...
+
 @overload
 def sorted(iterable: Iterable[SupportsRichComparisonT], /, *, key: None = None, reverse: bool = False) -> list[SupportsRichComparisonT]: ...  # type: ignore
 @overload
@@ -1897,6 +2261,12 @@ def vars(object: type, /) -> types.MappingProxyType[str, Any]: ...
 def vars(object: Any = ..., /) -> dict[str, Any]: ...
 
 class zip(Generic[_T_co]):
+    """
+    |see_cpython| `python:zip`.
+
+    Iterate over several iterables in parallel.
+    """
+
     if sys.version_info >= (3, 10):
         @overload
         def __new__(cls, *, strict: bool = ...) -> zip[Any]: ...

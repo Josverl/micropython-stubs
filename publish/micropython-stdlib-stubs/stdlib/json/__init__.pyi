@@ -1,7 +1,7 @@
 """
 JSON encoding and decoding.
 
-MicroPython module: https://docs.micropython.org/en/v1.29.0/library/json.html
+MicroPython module: https://docs.micropython.org/en/v1.30.0/library/json.html
 
 CPython module: :mod:`python:json` https://docs.python.org/3/library/json.html .
 
@@ -46,6 +46,8 @@ def dump(obj: Any, stream: IOBase_mp | Incomplete, /) -> None:
     If specified, separators should be an ``(item_separator, key_separator)``
     tuple. The default is ``(', ', ': ')``. To get the most compact JSON
     representation, you should specify ``(',', ':')`` to eliminate whitespace.
+    The *separators* keyword argument is only available if the port/build
+    supports ``MICROPY_PY_JSON_SEPARATORS``.
     """
     ...
 
@@ -57,6 +59,8 @@ def dump(obj: Any, stream: IOBase_mp | Incomplete, separators: Tuple[str, str], 
     If specified, separators should be an ``(item_separator, key_separator)``
     tuple. The default is ``(', ', ': ')``. To get the most compact JSON
     representation, you should specify ``(',', ':')`` to eliminate whitespace.
+    The *separators* keyword argument is only available if the port/build
+    supports ``MICROPY_PY_JSON_SEPARATORS``.
     """
     ...
 
