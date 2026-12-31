@@ -17,6 +17,8 @@ peer = b"\xbb\xbb\xbb\xbb\xbb\xbb"
 e.add_peer(peer)
 
 
+# This exercises aioespnow through its stubs. See check_asyncio_core.py for the
+# separate Pyright diagnostic when checking the library's coroutine body (#931).
 # Send a periodic ping to a peer
 async def heartbeat(e, peer, period=30):
     while True:
