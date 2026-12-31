@@ -22,6 +22,22 @@ stdlib v="stable":
     python publish/micropython-stdlib-stubs/build.py --version {{v}}
 
 [script]
+store_pypi_token:
+    # /// script
+    # requires-python = ">=3.9"
+    # dependencies = ["keyring"]
+    # ///
+    import getpass
+    import keyring
+
+    token = getpass.getpass("PyPI API token: ").strip()
+    if not token:
+        raise SystemExit("No PyPI API token entered")
+
+    keyring.set_password("pypi", "uv_publish", token)
+    print("PyPI API token stored in the system keyring")
+
+[script]
 publish_stdlib:
     # /// script
     # requires-python = ">=3.9"
