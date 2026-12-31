@@ -195,6 +195,7 @@ class Boost:
     all: List[str] = field(default_factory=list)  # type: ignore
 
     def __post_init__(self):
+        """Fill in the source name and resolve the target within stdlib."""
         self.source = self.source or self.stub_name
         self.target = Path("stdlib") / (self.target or self.stub_name)
 
@@ -350,6 +351,7 @@ def add_type_ignore(folder: Path):
 
 
 def comment_out_lines(folder: Path):
+    """Comment out configured lines in the generated stub modules."""
     n = 0
     for mod, lines in COMMENT_OUT_LINES:
         file_path = folder / mod / "__init__.pyi"
@@ -679,6 +681,7 @@ def patch_micropython_runtime_interfaces(dist_stdlib_path: Path, version: str) -
         return
 
     def drop_members(body: cst.IndentedBlock, names: set[str]) -> list[cst.BaseStatement]:
+        """Remove named methods and attributes, including those in simple guards."""
         members = []
         for node in body.body:
             if isinstance(node, cst.FunctionDef) and node.name.value in names:
@@ -696,6 +699,7 @@ def patch_micropython_runtime_interfaces(dist_stdlib_path: Path, version: str) -
         return members
 
     def patch_view(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        """Model typing views as collections without unsupported set operators."""
         operators = {"__and__", "__or__", "__sub__", "__xor__", "__rand__", "__ror__", "__rsub__", "__rxor__", "__reversed__"}
         return cls.with_changes(
             bases=[
@@ -710,9 +714,11 @@ def patch_micropython_runtime_interfaces(dist_stdlib_path: Path, version: str) -
         )
 
     def patch_dict_view(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        """Remove unsupported members from concrete dictionary views."""
         return cls.with_changes(body=body.with_changes(body=drop_members(body, {"isdisjoint", "mapping"})))
 
     def patch_split(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        """Make the parameters of every str.rsplit overload positional-only."""
         methods = [node for node in body.body if isinstance(node, cst.FunctionDef) and node.name.value == "rsplit"]
         if not methods:
             raise RuntimeError("Cannot patch str.rsplit: no overloads found")
@@ -725,6 +731,7 @@ def patch_micropython_runtime_interfaces(dist_stdlib_path: Path, version: str) -
         return cls.with_changes(body=body.with_changes(body=[replacements.get(node, node) for node in body.body]))
 
     def patch_exception(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        """Remove CPython exception attributes and expose MicroPython's value and errno properties."""
         members = drop_members(body, {"__cause__", "__context__", "__suppress_context__", "value", "errno"})
         if cls.name.value == "BaseException":
             members[:0] = [cst.parse_statement(f"@property\ndef {name}(self) -> object: ...\n") for name in ("value", "errno")]
@@ -733,6 +740,7 @@ def patch_micropython_runtime_interfaces(dist_stdlib_path: Path, version: str) -
         return cls.with_changes(body=body.with_changes(body=members))
 
     def patch_module_type(cls: cst.ClassDef, body: cst.IndentedBlock) -> cst.ClassDef:
+        """Declare ModuleType.__path__ as a string rather than a sequence."""
         members = []
         count = 0
         for node in body.body:
@@ -835,6 +843,7 @@ def patch_micropython_oserror_subclasses(dist_stdlib_path: Path, version: str) -
 
     class RemoveBlockingIOErrorExport(cst.CSTTransformer):
         def leave_Assign(self, original_node: cst.Assign, updated_node: cst.Assign) -> cst.Assign:
+            """Remove BlockingIOError from literal __all__ assignments."""
             value = updated_node.value
             if isinstance(value, (cst.List, cst.Tuple)) and any(
                 isinstance(target.target, cst.Name) and target.target.value == "__all__" for target in updated_node.targets
@@ -945,21 +954,26 @@ def patch_micropython_ssl_context(dist_stdlib_path: Path) -> None:
 
     class PatchConstructor(cst.CSTTransformer):
         def __init__(self) -> None:
+            """Track class nesting and the number of constructors patched."""
             self.depth = 0
             self.count = 0
 
         def visit_ClassDef(self, node: cst.ClassDef) -> bool:
+            """Visit the SSLContext body without descending into nested classes."""
             self.depth += 1
             return self.depth == 1
 
         def leave_ClassDef(self, original_node: cst.ClassDef, updated_node: cst.ClassDef) -> cst.ClassDef:
+            """Restore the enclosing class depth after visiting a class."""
             self.depth -= 1
             return updated_node
 
         def visit_FunctionDef(self, node: cst.FunctionDef) -> bool:
+            """Skip function bodies; only declarations can be patched."""
             return False
 
         def leave_FunctionDef(self, original_node: cst.FunctionDef, updated_node: cst.FunctionDef) -> cst.FunctionDef:
+            """Require a positional protocol argument on SSLContext constructors."""
             if self.depth == 1 and original_node.name.value == "__new__":
                 self.count += 1
                 obsolete_comments = {
@@ -1168,6 +1182,25 @@ def update_stdlib_from_typeshed(dist_stdlib_path: Path, typeshed_path: Path):
             (pkg_stdlib_path / name).unlink()
 
 
+def _restore_builtin_parameters(target: Path, typeshed_builtins: cst.Module) -> None:
+    """Restore typed parameters lost during docstub enrichment without discarding docstrings."""
+    names = {"hasattr", "isinstance"}
+    parameters = {
+        node.name.value: node.params for node in typeshed_builtins.body if isinstance(node, cst.FunctionDef) and node.name.value in names
+    }
+    if parameters.keys() != names:
+        raise RuntimeError("Expected hasattr and isinstance in the typeshed builtins")
+
+    module = cst.parse_module(target.read_text(encoding="utf-8"))
+    body = [
+        node.with_changes(params=parameters[node.name.value])
+        if isinstance(node, cst.FunctionDef) and node.name.value in parameters
+        else node
+        for node in module.body
+    ]
+    target.write_text(module.with_changes(body=body).code, encoding="utf-8")
+
+
 def merge_docstubs_into_stdlib(
     *,
     dist_stdlib_path: Path,
@@ -1216,6 +1249,9 @@ def merge_docstubs_into_stdlib(
             else:
                 continue
         log.info(f"Enriching {target_path}")
+        original_builtins = (
+            cst.parse_module(target_path.read_text(encoding="utf-8")) if boost.stub_name == "builtins" and write_back else None
+        )
         result = enrich_folder(
             source_path,  # source
             target_path,  # desr
@@ -1225,6 +1261,8 @@ def merge_docstubs_into_stdlib(
             copy_params=True,
             copy_docstr=True,
         )
+        if original_builtins is not None:
+            _restore_builtin_parameters(target_path, original_builtins)
         if boost.all:
             update_public_interface(boost, target_path)
         if boost.source:
@@ -1344,6 +1382,7 @@ def sync_stdlib_history(rootpath: Path) -> int:
 
 
 def publish_stdlib(rootpath: Path, dist_stdlib_path: Path) -> None:
+    """Upload the stdlib distribution and record its version after a successful upload."""
     import keyring
 
     with (dist_stdlib_path / "pyproject.toml").open("rb") as project_file:

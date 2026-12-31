@@ -1819,7 +1819,7 @@ def globals() -> dict[str, Any]:
     """
     ...
 
-def hasattr(object, name, /) -> bool:
+def hasattr(obj: object, name: str, /) -> bool:
     """
     |see_cpython| `python:hasattr`.
 
@@ -1881,7 +1881,7 @@ if sys.version_info >= (3, 10):
 else:
     _ClassInfo: TypeAlias = type | tuple[_ClassInfo, ...]
 
-def isinstance(object, classinfo, /) -> bool:
+def isinstance(obj: object, class_or_tuple: _ClassInfo, /) -> bool:
     """
     |see_cpython| `python:isinstance`.
 

@@ -41,6 +41,32 @@ def test_update_module_vars_keeps_known_micropython_builtins(tmp_path: Path):
     ]
 
 
+def test_merge_builtins_keeps_typed_parameters_and_adds_docstrings(tmp_path: Path):
+    mod = _load_build_module()
+    target = tmp_path / "stdlib" / "builtins.pyi"
+    target.parent.mkdir()
+    target.write_text(
+        "def hasattr(obj: object, name: str, /) -> bool: ...\ndef isinstance(obj: object, class_or_tuple: _ClassInfo, /) -> bool: ...\n",
+        encoding="utf-8",
+    )
+    docstubs = tmp_path / "docstubs"
+    source = docstubs / "builtins" / "__init__.pyi"
+    source.parent.mkdir(parents=True)
+    source.write_text(
+        'def hasattr(object, name, /) -> bool:\n    """Check for an attribute."""\n    ...\n'
+        'def isinstance(object, classinfo, /) -> bool:\n    """Check the object type."""\n    ...\n',
+        encoding="utf-8",
+    )
+
+    mod.merge_docstubs_into_stdlib(dist_stdlib_path=tmp_path, docstubs_path=docstubs, boardstub_path=tmp_path / "board")
+
+    functions = {node.name: node for node in ast.parse(target.read_text(encoding="utf-8")).body if isinstance(node, ast.FunctionDef)}
+    assert ast.unparse(functions["hasattr"].args) == "obj: object, name: str, /"
+    assert ast.get_docstring(functions["hasattr"]) == "Check for an attribute."
+    assert ast.unparse(functions["isinstance"].args) == "obj: object, class_or_tuple: _ClassInfo, /"
+    assert ast.get_docstring(functions["isinstance"]) == "Check the object type."
+
+
 def test_patch_sys_print_exception_restricts_text_streams(tmp_path: Path):
     mod = _load_build_module()
     sys_stub = tmp_path / "stdlib" / "sys" / "__init__.pyi"
