@@ -367,7 +367,7 @@ class BLE:
         - ``'le_secure'``: Sets whether "LE Secure" pairing is required. Default is
           false (i.e. allow "Legacy Pairing").
         """
-    def irq(self, handler: Callable[[int, tuple[memoryview, ...]], Any], /) -> _IRQ:
+    def irq(self, handler: Callable[[int, tuple[Any, ...]], Any] | None, /) -> _IRQ:
         """
             Registers a callback for events from the BLE stack. The *handler* takes two
             arguments, ``event`` (which will be one of the codes below) and ``data``
@@ -626,6 +626,10 @@ class BLE:
         explicitly stopped), the ``_IRQ_SCAN_DONE`` event will be raised.
         """
         ...
+
+    @overload
+    def gap_connect(self, addr_type: None, /) -> None: ...
+    @overload
     def gap_connect(
         self,
         addr_type: int,
@@ -739,7 +743,7 @@ class BLE:
         :meth:`gatts_write <BLE.gatts_write>` or by a remote client).
         """
         ...
-    def gatts_write(self, value_handle: int, data: AnyReadableBuf, send_update: bool = False, /) -> None:
+    def gatts_write(self, value_handle: int, data: AnyReadableBuf, send_update: bool = False, /) -> int:
         """
         Writes the local value for this handle, which can be read by a client.
 

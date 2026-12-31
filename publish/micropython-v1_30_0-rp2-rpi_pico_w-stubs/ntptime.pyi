@@ -1,16 +1,9 @@
-"""
-Module: 'ntptime' on micropython-v1.30.0-rp2-RPI_PICO_W
-"""
-
-# MCU: {'mpy': 'v6.3', 'build': '', 'ver': '1.30.0', 'arch': 'armv6m', 'version': '1.30.0', 'port': 'rp2', 'board': 'RPI_PICO_W', 'family': 'micropython', 'board_id': 'RPI_PICO_W', 'variant': '', 'cpu': 'RP2040'}
-# Stubber: v1.30.2
-from __future__ import annotations
+# Micropython v1.30.0 frozen stubs
 
 from _typeshed import Incomplete
+host: str
+timeout: int
 
-timeout: int = 1
-host: str = "pool.ntp.org"
-
-def time(*args, **kwargs) -> Incomplete: ...
-def settime(*args, **kwargs) -> Incomplete: ...
+def time(): ...
+def settime() -> None: ...
 def gmtime(*args, **kwargs) -> Incomplete: ...

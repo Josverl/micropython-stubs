@@ -159,7 +159,7 @@ class BLE:
         :meth:`gatts_write <BLE.gatts_write>` or by a remote client).
         """
         ...
-    def gatts_write(self, value_handle: int, data: AnyReadableBuf, send_update: bool = False, /) -> None:
+    def gatts_write(self, value_handle: int, data: AnyReadableBuf, send_update: bool = False, /) -> int:
         """
         Writes the local value for this handle, which can be read by a client.
 
@@ -242,7 +242,7 @@ class BLE:
         As for the IRQs above, any required constants should be added to your Python code.
         """
         ...
-    def irq(self, handler: Callable[[int, tuple[memoryview, ...]], Any], /) -> _IRQ:
+    def irq(self, handler: Callable[[int, tuple[Any, ...]], Any] | None, /) -> _IRQ:
         """
             Registers a callback for events from the BLE stack. The *handler* takes two
             arguments, ``event`` (which will be one of the codes below) and ``data``
@@ -435,6 +435,10 @@ class BLE:
         program.
         """
         ...
+
+    @overload
+    def gap_connect(self, addr_type: None, /) -> None: ...
+    @overload
     def gap_connect(
         self,
         addr_type: int,

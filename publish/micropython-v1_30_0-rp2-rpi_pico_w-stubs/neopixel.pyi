@@ -1,3 +1,4 @@
+# Micropython v1.30.0 frozen stubs
 """
 Control of WS2812 / NeoPixel LEDs.
 
@@ -9,13 +10,8 @@ This module provides a driver for WS2818 / NeoPixel LEDs.
    ports. On STM32 / Pyboard and others, you can either install the
    ``neopixel`` package using :term:`mip`, or you can download the module
    directly from :term:`micropython-lib` and copy it to the filesystem.
-
----
-Module: 'neopixel' on micropython-v1.30.0-rp2-RPI_PICO_W
 """
 
-# MCU: {'mpy': 'v6.3', 'build': '', 'ver': '1.30.0', 'arch': 'armv6m', 'version': '1.30.0', 'port': 'rp2', 'board': 'RPI_PICO_W', 'family': 'micropython', 'board_id': 'RPI_PICO_W', 'variant': '', 'cpu': 'RP2040'}
-# Stubber: v1.30.2
 from __future__ import annotations
 
 from typing import Tuple
@@ -26,8 +22,6 @@ from machine import Pin
 from typing_extensions import Awaitable, TypeAlias, TypeVar
 
 _Color: TypeAlias = tuple[int, int, int] | tuple[int, int, int, int]
-
-def bitstream(*args, **kwargs) -> Incomplete: ...
 
 class NeoPixel(_NeoPixelBase):
     """
@@ -52,17 +46,11 @@ class NeoPixel(_NeoPixelBase):
     """
 
     ORDER: tuple = ()
-    def write(self) -> None:
-        """
-        Writes the current pixel data to the strip.
-        """
-        ...
-    def fill(self, pixel: _Color, /) -> None:
-        """
-        Sets the value of all pixels to the specified *pixel* value (i.e. an
-        RGB/RGBW tuple).
-        """
-        ...
+    pin: Incomplete
+    n: Incomplete
+    bpp: Incomplete
+    buf: Incomplete
+    timing: Incomplete
     def __init__(self, pin: Pin, n: int, bpp: int = 3, timing: int | tuple[int, int, int, int] = 1) -> None:
         """
         Construct an NeoPixel object.  The parameters are:
@@ -74,3 +62,31 @@ class NeoPixel(_NeoPixelBase):
               ``(high_time_0, low_time_0, high_time_1, low_time_1)`` of integer
               pulse durations in nanoseconds, as used by :func:`machine.bitstream`.
         """
+    def __len__(self) -> int:
+        """
+        Returns the number of LEDs in the strip.
+        """
+        ...
+    def __setitem__(self, i, v) -> None:
+        """
+        Set the pixel at *index* to the value, which is an RGB/RGBW tuple.
+        """
+        ...
+    def __getitem__(self, i) -> Tuple:
+        """
+        Returns the pixel at *index* as an RGB/RGBW tuple.
+        """
+        ...
+    def fill(self, v: _Color) -> None:
+        """
+        Sets the value of all pixels to the specified *pixel* value (i.e. an
+        RGB/RGBW tuple).
+        """
+        ...
+    def write(self) -> None:
+        """
+        Writes the current pixel data to the strip.
+        """
+        ...
+
+def bitstream(*args, **kwargs) -> Incomplete: ...
