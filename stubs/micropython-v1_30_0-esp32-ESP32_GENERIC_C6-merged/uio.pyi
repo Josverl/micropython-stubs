@@ -1,0 +1,19 @@
+# This umodule is a MicroPython reference to the stdlib module io
+from io import SEEK_CUR as SEEK_CUR
+from io import SEEK_END as SEEK_END
+from io import SEEK_SET as SEEK_SET
+from io import BufferedIOBase as BufferedIOBase
+from io import BufferedRandom as BufferedRandom
+from io import BufferedReader as BufferedReader
+from io import BufferedRWPair as BufferedRWPair
+from io import BufferedWriter as BufferedWriter
+from io import BytesIO as BytesIO
+from io import FileIO as FileIO
+from io import IOBase as IOBase
+from io import RawIOBase as RawIOBase
+from io import StringIO as StringIO
+from io import TextIOBase as TextIOBase
+from io import TextIOWrapper as TextIOWrapper
+from io import UnsupportedOperation as UnsupportedOperation
+from io import open as open
+from io import open_code as open_code
