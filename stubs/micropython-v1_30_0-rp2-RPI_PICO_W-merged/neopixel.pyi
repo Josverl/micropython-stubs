@@ -18,6 +18,7 @@ Module: 'neopixel' on micropython-v1.30.0-rp2-RPI_PICO_W
 # Stubber: v1.30.2
 from __future__ import annotations
 
+from binascii import Incomplete
 from typing import Tuple
 
 from _mpy_shed import _NeoPixelBase
