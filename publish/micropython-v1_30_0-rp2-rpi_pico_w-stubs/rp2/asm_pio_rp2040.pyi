@@ -5,8 +5,8 @@ This is the canonical, full declaration of the PIO assembler DSL. Two sibling
 modules exist:
 
 * :mod:`rp2.asm_pio_rp2040` — *this module* — RP2040 / PIO v0 (the baseline).
-* :mod:`rp2.asm_pio_rp2350` — RP2350 / PIO v1 overlay (re-exports this module
-  and adds ``prev``, ``next``, ``jmppin``, ``irq_prev``, ``irq_next``).
+* :mod:`rp2.asm_pio_rp2350` — RP2350 import path (re-exports the same DSL
+  for released firmware).
 * :mod:`rp2.asm_pio` — thin default that simply re-exports this module
   (``from rp2.asm_pio_rp2040 import *``), kept for backward compatibility
   with the historical ``from rp2.asm_pio import *`` idiom.
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     # Explicit RP2040 / PIO v0:
     # from rp2.asm_pio_rp2040 import *
 
-    # RP2350 / PIO v1:
+    # Explicit RP2350 (same DSL in released firmware):
     # from rp2.asm_pio_rp2350 import *
 # -----------------------------------------------
 ```
@@ -41,10 +41,9 @@ Python SDK, refer to:
 - Beginner-friendly reference: https://dernulleffekt.de/doku.php?id=raspberrypipico:pico_pio
 """
 
-from typing import Final, Optional
+from typing import Callable, Final, Optional
 
 from _typeshed import Incomplete
-from micropython import const  # type: ignore
 from typing_extensions import TYPE_CHECKING, Protocol, Self
 
 #  ref: https://github.com/Josverl/PIO_ASM_typing
@@ -79,7 +78,7 @@ if TYPE_CHECKING:
     # constants defined for PIO assembly
     # TODO: Make Final - or make const always return Final
 
-    gpio = const(0)
+    gpio: Final = 0
     # "pin": see below, translated to 1
     # "irq": see below function, translated to 2
     # source/dest constants for in_, out, mov, set
@@ -243,7 +242,7 @@ if TYPE_CHECKING:
         """
         ...
 
-    def wait(polarity: int, src: int, index: int, /) -> _PIOInstr:
+    def wait(polarity: int, src: int | Callable[[int], _PIOInstr], index: int, /) -> _PIOInstr:
         """rp2.PIO WAIT instruction.
 
         Stall until some condition is met.
@@ -261,7 +260,7 @@ if TYPE_CHECKING:
                 01: PIN: Input pin selected by Index. This state machine’s input IO mapping is applied first, and then Index
             selects which of the mapped bits to wait on. In other words, the pin is selected by adding Index to the
             PINCTRL_IN_BASE configuration, modulo 32.
-                10: IRQ: PIO IRQ flag selected by Index
+                10: IRQ: PIO IRQ flag selected by Index. Pass the ``irq`` instruction itself, not its result.
                 11: Reserved
 
             Index: which pin or bit to check.
@@ -440,7 +439,7 @@ if TYPE_CHECKING:
         """
         ...
 
-    def irq(mod, index: Incomplete | None = ...) -> _PIOInstr:
+    def irq(mod: int, index: int | None = None) -> _PIOInstr:
         """rp2.PIO instruction.
 
         Set or clear the IRQ flag selected by Index argument.
