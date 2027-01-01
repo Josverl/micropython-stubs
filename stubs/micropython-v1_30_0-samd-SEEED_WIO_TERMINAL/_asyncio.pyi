@@ -1,0 +1,19 @@
+"""
+Module: '_asyncio' on micropython-v1.30.0-samd-SEEED_WIO_TERMINAL
+"""
+
+# MCU: {'variant': '', 'build': '', 'arch': 'armv7emsp', 'port': 'samd', 'board': 'SEEED_WIO_TERMINAL', 'board_id': 'SEEED_WIO_TERMINAL', 'mpy': 'v6.3', 'ver': '1.30.0', 'family': 'micropython', 'cpu': 'SAMD51P19A', 'version': '1.30.0'}
+# Stubber: v1.30.2
+from __future__ import annotations
+
+from _typeshed import Incomplete
+
+class TaskQueue:
+    def push(self, *args, **kwargs) -> Incomplete: ...
+    def peek(self, *args, **kwargs) -> Incomplete: ...
+    def remove(self, *args, **kwargs) -> Incomplete: ...
+    def pop(self, *args, **kwargs) -> Incomplete: ...
+    def __init__(self, *args, **kwargs) -> None: ...
+
+class Task:
+    def __init__(self, *args, **kwargs) -> None: ...
