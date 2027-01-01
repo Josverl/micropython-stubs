@@ -641,6 +641,79 @@ class Flash(AbstractBlockDev):
         """
     def __init__(self, *, start: int = -1, len: int = -1) -> None: ...
 
+class HSTX:
+    """Gets the singleton object for accessing the RP2350 HSTX peripheral."""
+
+    # mp_available
+    csr: int
+    # mp_available
+    expand_shift: int
+    # mp_available
+    expand_tmds: int
+
+    def __init__(self) -> None: ...
+    @property
+    def bit(self) -> memoryview:
+        """Array-like view of the eight HSTX output bit registers."""
+        ...
+
+    def __int__(self) -> int:
+        """Return the HSTX DMA transfer-request selector."""
+        ...
+
+    def pack_csr(
+        self,
+        *,
+        default: int = ...,
+        enable: bool | int = ...,
+        expand_enable: bool | int = ...,
+        coupled_mode: bool | int = ...,
+        coupled_select: int = ...,
+        shift: int = ...,
+        n_shifts: int = ...,
+        clk_phase: int = ...,
+        clk_div: int = ...,
+    ) -> int: ...
+    def pack_bit(
+        self,
+        *,
+        default: int = ...,
+        sel_p: int = ...,
+        sel_n: int = ...,
+        inv: bool | int = ...,
+        clk: bool | int = ...,
+    ) -> int: ...
+    def pack_expand_shift(
+        self,
+        *,
+        default: int = ...,
+        raw_shift: int = ...,
+        raw_n_shifts: int = ...,
+        enc_shift: int = ...,
+        enc_n_shifts: int = ...,
+    ) -> int: ...
+    def pack_expand_tmds(
+        self,
+        *,
+        default: int = ...,
+        l0_rot: int = ...,
+        l0_nbits: int = ...,
+        l1_rot: int = ...,
+        l1_nbits: int = ...,
+        l2_rot: int = ...,
+        l2_nbits: int = ...,
+    ) -> int: ...
+    @staticmethod
+    def unpack_csr(value: int, /) -> dict[str, int]: ...
+    @staticmethod
+    def unpack_bit(value: int, /) -> dict[str, int]: ...
+    @staticmethod
+    def unpack_expand_shift(value: int, /) -> dict[str, int]: ...
+    @staticmethod
+    def unpack_expand_tmds(value: int, /) -> dict[str, int]: ...
+    def put(self, value: int, /) -> None: ...
+    def tx_fifo(self) -> int: ...
+
 class PIOASMError(Exception): ...
 
 class _PIO_ASM_Program:

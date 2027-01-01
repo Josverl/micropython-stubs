@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, overload
 
-from machine import Pin, SPI
+from machine.Pin import Pin
+from machine.SPI import SPI
 
 class WIZNET5K:
     """
-    This class allows you to control WIZnet5x00 Ethernet adaptors based on
-    the W5200 and W5500 chipsets.  The particular chipset that is supported
+    This class allows you to control WIZnet Ethernet adaptors based on
+    the W5100, W5100S, W5200, W5300, W5500, and W6100 chipsets. The particular chipset that is supported
     by the firmware is selected at compile-time via the MICROPY_PY_WIZNET5K
     option.
 
@@ -33,7 +34,10 @@ class WIZNET5K:
     It is possible to use other SPI buses and other pins for nSS and nRESET.
     """
 
-    def __init__(self, spi: SPI, pin_cs: Pin, pin_rst: Pin, /) -> None:
+    @overload
+    def __init__(self) -> None: ...
+    @overload
+    def __init__(self, spi: SPI, pin_cs: Pin, pin_rst: Pin, pin_intn: Pin = ..., /) -> None:
         """
         Create a WIZNET5K driver object, initialise the WIZnet5x00 module using the given
         SPI bus and pins, and return the WIZNET5K object.

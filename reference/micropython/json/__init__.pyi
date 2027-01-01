@@ -13,13 +13,12 @@ data format.
 # origin module:: repos/micropython/docs/library/json.rst
 from __future__ import annotations
 
-from typing import Any, AnyStr, Tuple, overload
+from typing import Any, AnyStr, Tuple
 from _typeshed import Incomplete
 
 from _mpy_shed import IOBase_mp
 
-@overload
-def dumps(obj: Any) -> str:
+def dumps(obj: Any, /, *, separators: Tuple[str, str] | None = None) -> str:
     """
     Return *obj* represented as a JSON string.
 
@@ -27,28 +26,7 @@ def dumps(obj: Any) -> str:
     """
     ...
 
-@overload
-def dumps(obj: Any, separators: Tuple[str, str]) -> str:
-    """
-    Return *obj* represented as a JSON string.
-
-    The arguments have the same meaning as in `dump`.
-    """
-    ...
-
-@overload
-def dump(obj: Any, stream: IOBase_mp | Incomplete, /) -> None:
-    """
-    Serialise *obj* to a JSON string, writing it to the given *stream*.
-
-    If specified, separators should be an ``(item_separator, key_separator)``
-    tuple. The default is ``(', ', ': ')``. To get the most compact JSON
-    representation, you should specify ``(',', ':')`` to eliminate whitespace.
-    """
-    ...
-
-@overload
-def dump(obj: Any, stream: IOBase_mp | Incomplete, separators: Tuple[str, str], /) -> None:
+def dump(obj: Any, stream: IOBase_mp | Incomplete, /, *, separators: Tuple[str, str] | None = None) -> None:
     """
     Serialise *obj* to a JSON string, writing it to the given *stream*.
 

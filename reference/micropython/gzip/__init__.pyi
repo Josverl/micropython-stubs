@@ -40,7 +40,7 @@ def GzipFile(fileobj) -> Incomplete:
     """
     ...
 
-def open(filename, mode: str = "rb", /) -> Incomplete:
+def open(filename, /, mode: str = "rb") -> Incomplete:
     """
     Wrapper around built-in :func:`open` returning a GzipFile instance.
     """
