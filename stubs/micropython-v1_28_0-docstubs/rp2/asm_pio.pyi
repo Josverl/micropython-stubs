@@ -27,11 +27,8 @@ cannot be combined:
         # Explicit RP2040 / PIO v0:
         # from rp2.asm_pio_rp2040 import *
 
-        # RP2350 / PIO v1 (adds prev, next, jmppin, irq_prev, irq_next):
+        # Explicit RP2350 (same DSL in released firmware):
         # from rp2.asm_pio_rp2350 import *
-
-See https://github.com/micropython/micropython/pull/18975 for the RP2350
-PIO v1 additions.
 """
 
 # Re-export the full RP2040 PIO v0 surface (constants, helpers, instruction
