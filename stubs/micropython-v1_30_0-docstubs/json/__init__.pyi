@@ -15,10 +15,9 @@ from __future__ import annotations
 from _typeshed import Incomplete
 from typing_extensions import TypeVar, TypeAlias, Awaitable
 from _mpy_shed import IOBase_mp
-from typing import Any, AnyStr, Tuple, overload
+from typing import Any, AnyStr, Tuple
 
-@overload
-def dump(obj: Any, stream: IOBase_mp | Incomplete, /) -> None:
+def dump(obj: Any, stream: IOBase_mp | Incomplete, /, *, separators: Tuple[str, str] | None = None) -> None:
     """
     Serialise *obj* to a JSON string, writing it to the given *stream*.
 
@@ -30,30 +29,7 @@ def dump(obj: Any, stream: IOBase_mp | Incomplete, /) -> None:
     """
     ...
 
-@overload
-def dump(obj: Any, stream: IOBase_mp | Incomplete, separators: Tuple[str, str], /) -> None:
-    """
-    Serialise *obj* to a JSON string, writing it to the given *stream*.
-
-    If specified, separators should be an ``(item_separator, key_separator)``
-    tuple. The default is ``(', ', ': ')``. To get the most compact JSON
-    representation, you should specify ``(',', ':')`` to eliminate whitespace.
-    The *separators* keyword argument is only available if the port/build
-    supports ``MICROPY_PY_JSON_SEPARATORS``.
-    """
-    ...
-
-@overload
-def dumps(obj: Any) -> str:
-    """
-    Return *obj* represented as a JSON string.
-
-    The arguments have the same meaning as in `dump`.
-    """
-    ...
-
-@overload
-def dumps(obj: Any, separators: Tuple[str, str]) -> str:
+def dumps(obj: Any, /, *, separators: Tuple[str, str] | None = None) -> str:
     """
     Return *obj* represented as a JSON string.
 
