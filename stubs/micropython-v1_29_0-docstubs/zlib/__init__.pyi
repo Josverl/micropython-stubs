@@ -36,7 +36,7 @@ from __future__ import annotations
 from _typeshed import Incomplete
 from typing_extensions import TypeVar, TypeAlias, Awaitable
 
-def decompress(data: bytes, wbits: int = 15, /) -> bytes:
+def decompress(data: bytes, /, wbits: int = 15) -> bytes:
     """
     Decompresses *data* into a bytes object.
 
@@ -58,7 +58,7 @@ def decompress(data: bytes, wbits: int = 15, /) -> bytes:
     """
     ...
 
-def compress(data: bytes, wbits: int = 15, /) -> bytes:
+def compress(data: bytes, /, wbits: int = 15) -> bytes:
     """
     Compresses *data* into a bytes object.
 
