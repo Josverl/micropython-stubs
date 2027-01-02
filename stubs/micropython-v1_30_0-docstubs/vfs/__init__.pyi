@@ -50,9 +50,9 @@ class VfsLfs1(AbstractBlockDev):
 
     See :ref:`filesystem` for more information.
     """
-    def __init__(self, block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32) -> None: ...
+    def __init__(self, block_dev: AbstractBlockDev, /, *, readsize: int = 32, progsize: int = 32, lookahead: int = 32) -> None: ...
     @staticmethod
-    def mkfs(block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32) -> None:
+    def mkfs(block_dev: AbstractBlockDev, /, *, readsize: int = 32, progsize: int = 32, lookahead: int = 32) -> None:
         """
             Build a Lfs1 filesystem on *block_dev*.
 
@@ -78,9 +78,11 @@ class VfsLfs2(AbstractBlockDev):
 
     See :ref:`filesystem` for more information.
     """
-    def __init__(self, block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32, mtime=True) -> None: ...
+    def __init__(
+        self, block_dev: AbstractBlockDev, /, *, readsize: int = 32, progsize: int = 32, lookahead: int = 32, mtime: bool = True
+    ) -> None: ...
     @staticmethod
-    def mkfs(block_dev: AbstractBlockDev, readsize=32, progsize=32, lookahead=32) -> None:
+    def mkfs(block_dev: AbstractBlockDev, /, *, readsize: int = 32, progsize: int = 32, lookahead: int = 32) -> None:
         """
             Build a Lfs2 filesystem on *block_dev*.
 
@@ -249,7 +251,7 @@ class AbstractBlockDev(ABC, _BlockDeviceProtocol):
         ...
 
 @overload
-def mount(fsobj, mount_point: str, *, readonly: bool = False) -> None:
+def mount(fsobj, mount_point: str, /, *, readonly: bool = False) -> None:
     """
     :noindex:
 
